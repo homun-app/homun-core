@@ -20,6 +20,20 @@
 // Le classi di DISPOSIZIONE non contano: flex, grid, items-*, justify-*,
 // gap-* dei token, posizione, overflow, w-full/min-w-0/flex-1, le misure
 // (h-*, min-h-*, w-*) e le larghezze dei token.
+//
+// Fase migrazione-catalogo (M1+M2, correzione segnalata in M0): il tetto conta
+// gli ELEMENTI VERI, con l'AST (@babel/parser, lo stesso di
+// scripts/migrazione/ast.mjs), non più tre regex sul testo:
+//   · un tag a mano è un elemento JSX: uno scritto in un commento o in una
+//     stringa non è un elemento e non conta (prima: 10);
+//   · le classi visive sono quelle scritte in un attributo className — una
+//     stringa o qualunque espressione: condizioni, template, oggetti — e
+//     dentro una chiamata cn(…), anche in una costante (prima le espressioni
+//     senza cn e le stringhe dopo una parentesi interna restavano fuori: 89).
+// Le regole restano le stesse (èDisposizione, èVisiva): cambia dove si guarda.
+// Restano fuori, e non entrano in questa fase, le classi scritte in costanti
+// FUORI da className e cn (una stima in docs/migrazione/mappa.md).
+import { parse, type ParserOptions } from '@babel/parser'
 import { leggiSorgenti } from './sorgenti'
 
 /** I file contati: il renderer, senza il catalogo, senza i test, senza la pagina demo dei componenti. */
@@ -82,21 +96,13 @@ export const èVisiva = (cls: string): boolean => {
   return false
 }
 
-// I tre modi in cui le classi entrano nel sorgente — e l'unico in cui entrano i tag.
-// Le espressioni sono condivise: matchAll() le clona e non sposta il loro lastIndex.
 /** i tag scritti a mano */
-export const TAG_A_MANO = /<(?:button|input|select|textarea)\b/g
-/** gli attributi className="…" e i template className={`…`} */
-export const RE_CLASSNAME = /className=(?:"([^"]*)"|\{`([^`]*)`\})/g
-/** le chiamate cn(…): fino alla prima parentesi chiusa */
-export const RE_CN = /cn\(([^)]*)\)/g
-/** le stringhe dentro cn(…), con apici singoli o doppi */
-export const RE_PEZZO = /'([^']*)'|"([^"]*)"/g
+export const TAG_A_MANO: ReadonlySet<string> = new Set(['button', 'input', 'select', 'textarea'])
 
 export interface Occorrenza {
   /** il punto del file (offset nel testo) in cui sta la classe, o il `<` del tag */
   indice: number
-  /** 'tag': un tag scritto a mano · 'className': un attributo o un template · 'cn': una stringa dentro cn(…) */
+  /** 'tag': un tag scritto a mano · 'className': una classe nell'espressione di un attributo className · 'cn': una classe dentro cn(…) */
   tipo: 'tag' | 'className' | 'cn'
   /** il nome del tag (per 'tag'), altrimenti la classe */
   classe: string
@@ -104,34 +110,105 @@ export interface Occorrenza {
   conta: boolean
 }
 
-const aggiungiClassi = (out: Occorrenza[], tipo: 'className' | 'cn', stringaClassi: string, base: number): void => {
-  // stesse classi di classiVisive(): i pezzi senza spazi, fuori quelle di disposizione
-  for (const pezzo of stringaClassi.matchAll(/\S+/g)) {
-    const cls = pezzo[0]
-    if (èDisposizione(cls)) continue
-    out.push({ indice: base + (pezzo.index ?? 0), tipo, classe: cls, conta: èVisiva(cls) })
+/** L'AST di un file TSX del renderer (chi lo ha già lo passa: non si legge due volte). */
+export type Ast = unknown
+
+type Nodo = { type: string; start: number; end: number } & Record<string, unknown>
+
+const OPZIONI: ParserOptions = { sourceType: 'module', plugins: ['typescript', 'jsx'] }
+const èNodo = (v: unknown): v is Nodo => typeof v === 'object' && v !== null && typeof (v as Nodo).type === 'string' && typeof (v as Nodo).start === 'number'
+/** I nomi JSX nella grafia `Jsx*`: Babel 7 li scrive JSXAttribute…, Babel 8 JsxAttribute. */
+const tipoDi = (n: Nodo): string => n.type.replace(/^JSX/, 'Jsx')
+// i campi di un nodo che non sono figli: la posizione, i commenti, i token
+const NON_FIGLI = new Set(['loc', 'range', 'extra', 'leadingComments', 'trailingComments', 'innerComments', 'comments', 'errors', 'tokens'])
+
+/** Visita in profondità, i figli nell'ordine del sorgente. */
+function scorri(radice: Nodo, fn: (n: Nodo) => void): void {
+  fn(radice)
+  for (const [campo, valore] of Object.entries(radice)) {
+    if (NON_FIGLI.has(campo)) continue
+    if (Array.isArray(valore)) {
+      for (const v of valore) if (èNodo(v)) scorri(v, fn)
+    } else if (èNodo(valore)) scorri(valore, fn)
   }
 }
 
-/** Tutto ciò che il tetto può contare in un file, una voce per occorrenza, col punto in cui sta. */
-export const occorrenzeDi = (testo: string): Occorrenza[] => {
+const dentro = (intervalli: Array<[number, number]>, indice: number): boolean => intervalli.some(([a, b]) => a <= indice && indice < b)
+
+/**
+ * Tutto ciò che il tetto può contare in un file, una voce per occorrenza, col
+ * punto in cui sta: gli elementi JSX con un tag a mano, le classi scritte in
+ * un attributo className (stringa o espressione) e dentro le chiamate cn(…).
+ */
+export const occorrenzeDi = (testo: string, ast?: Ast): Occorrenza[] => {
+  const albero = (ast ?? parse(testo, OPZIONI)) as Nodo
   const out: Occorrenza[] = []
-  // i TAG a mano (button, input, select, textarea)
-  for (const m of testo.matchAll(TAG_A_MANO)) out.push({ indice: m.index ?? 0, tipo: 'tag', classe: m[0].slice(1), conta: true })
-  // le classi negli attributi className="…" e template `…`
-  for (const m of testo.matchAll(RE_CLASSNAME)) {
-    const cls = m[1] ?? m[2] ?? ''
-    aggiungiClassi(out, 'className', cls, (m.index ?? 0) + m[0].indexOf(cls))
-  }
-  // le classi dentro cn(…), stringa per stringa
-  for (const m of testo.matchAll(RE_CN)) {
-    for (const pezzo of m[1].matchAll(RE_PEZZO)) {
-      const cls = pezzo[1] ?? pezzo[2] ?? ''
-      aggiungiClassi(out, 'cn', cls, (m.index ?? 0) + m[0].indexOf(m[1]) + pezzo.index + 1)
+  const gettoni = (tipo: Occorrenza['tipo'], raw: string, base: number): void => {
+    // stesse classi di classiVisive(): i pezzi senza spazi, fuori quelle di disposizione
+    for (const pezzo of raw.matchAll(/\S+/g)) {
+      const cls = pezzo[0]
+      if (èDisposizione(cls)) continue
+      out.push({ indice: base + (pezzo.index ?? 0), tipo, classe: cls, conta: èVisiva(cls) })
     }
   }
-  return out
+  // PRIMA PASSATA — i tag a mano e DOVE si cercano le classi: le chiamate cn(…), dovunque stiano, e l'espressione di un attributo className
+  const cn: Array<[number, number]> = []
+  const espressioni: Array<[number, number]> = []
+  scorri(albero, (n) => {
+    const callee = n.callee as Nodo | undefined
+    if (n.type === 'CallExpression' && callee?.type === 'Identifier' && callee.name === 'cn') cn.push([n.start, n.end])
+    else if (tipoDi(n) === 'JsxOpeningElement' || tipoDi(n) === 'JsxSelfClosingElement') {
+      const nome = (n.name as Nodo).name
+      if (typeof nome === 'string' && TAG_A_MANO.has(nome)) out.push({ indice: n.start, tipo: 'tag', classe: nome, conta: true })
+    } else if (tipoDi(n) === 'JsxAttribute' && (n.name as Nodo).name === 'className') {
+      const v = n.value as Nodo | null | undefined
+      if (!v) return
+      // className="…": le classi sono scritte lì
+      if (v.type === 'StringLiteral') gettoni('className', ((v.extra as { raw?: string } | undefined)?.raw ?? testo.slice(v.start, v.end)).slice(1, -1), v.start + 1)
+      // className={…}: le classi stanno nelle stringhe dell'espressione (seconda passata)
+      else if (v.type === 'JSXExpressionContainer') espressioni.push([v.start, v.end])
+    }
+  })
+  // SECONDA PASSATA — le classi nelle altre stringhe del sorgente (e nei pezzi fissi dei template), se stanno in uno di quei due posti
+  scorri(albero, (n) => {
+    if (n.type !== 'StringLiteral' && n.type !== 'TemplateLiteral') return
+    const tipo = dentro(cn, n.start) ? 'cn' : dentro(espressioni, n.start) ? 'className' : null
+    if (!tipo) return
+    if (n.type === 'StringLiteral') {
+      gettoni(tipo, ((n.extra as { raw?: string } | undefined)?.raw ?? testo.slice(n.start, n.end)).slice(1, -1), n.start + 1)
+      return
+    }
+    let da = n.start
+    for (const q of n.quasis as Array<{ value: { raw: string; cooked: string | null } }>) {
+      const inizio = testo.indexOf(q.value.raw, da)
+      gettoni(tipo, q.value.cooked ?? '', inizio)
+      da = inizio + q.value.raw.length
+    }
+  })
+  return out.sort((a, b) => a.indice - b.indice)
 }
 
 /** Le violazioni di un file: i tag scritti a mano e le classi visive nei className/cn(...). */
-export const violazioniDi = (testo: string): number => occorrenzeDi(testo).filter((o) => o.conta).length
+export const violazioniDi = (testo: string, ast?: Ast): number => occorrenzeDi(testo, ast).filter((o) => o.conta).length
+
+/**
+ * Il tetto ricalcolato sui file di oggi con le regole qui sopra — il contenuto
+ * di tetto-ui.json. L'ordine è quello di `precedente` (il json com'è): chi c'è
+ * resta al suo posto, anche a zero; chi non è più un file contato esce; un
+ * file nuovo con violazioni entra in coda. Così ricalcolare non rimescola il diff.
+ */
+export const tettoRicalcolato = (precedente: Record<string, number> = {}): Record<string, number> => {
+  const oggi = new Map(fileDelTetto().map((f) => [f.rel, violazioniDi(f.testo)] as const))
+  const out: Record<string, number> = { __totale: 0 }
+  const metti = (file: string): void => {
+    const n = oggi.get(file) ?? 0
+    out[file] = n
+    out.__totale += n
+  }
+  for (const file of Object.keys(precedente)) if (file !== '__totale' && oggi.has(file)) metti(file)
+  for (const [file, n] of oggi) if (!(file in out) && n > 0) metti(file)
+  return out
+}
+
+/** Il testo di tetto-ui.json: due spazi, `__totale` per primo, il fine riga in coda. */
+export const jsonDelTetto = (tetto: Record<string, number>): string => `${JSON.stringify(tetto, null, 2)}\n`

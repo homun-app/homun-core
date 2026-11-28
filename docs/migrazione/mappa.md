@@ -1,32 +1,32 @@
 # La mappa del tetto (fase migrazione-catalogo, M0)
 
-Generata da `scripts/migrazione/mappa.mjs --scrivi` il 2026-11-28 da HEAD `ec3af6683`: non si edita a mano, si rigenera. I dati completi — ogni voce con file, riga, tag, classi e forma del className — sono in `mappa.json`, accanto.
+Generata da `scripts/migrazione/mappa.mjs --scrivi` il 2026-11-28 da HEAD `746b87e00`: non si edita a mano, si rigenera. I dati completi — ogni voce con file, riga, tag, classi e forma del className — sono in `mappa.json`, accanto.
 
 Conta con le **stesse regole della guardia** (`src/__tests__/guardie/tetto-regole.ts`, importate): la somma per file coincide con `tetto-ui.json`, e lo script esce con 1 se non coincide.
 
 ## Le cifre
 
-- **totale 2988** (= `tetto-ui.json`): 2775 classi visive + 203 tag scritti a mano + 10 occorrenze in un commento (un `<button` scritto in un commento: il tetto lo conta, un elemento non c'è)
-- classi visive **statiche 2401 (80.4%)** · **dinamiche 374 (12.5%)**
-- 1230 voci (elementi con classi visive o con un tag a mano) in 401 combinazioni distinte di classi visive
-- **copertura del tetto**: prime 10 combinazioni **25.4%** (758) · prime 20 **31.2%** (933) · prime 40 **40.2%** (1200)
+- **totale 3064** (= `tetto-ui.json`): 2861 classi visive + 203 tag scritti a mano + 0 occorrenze in un commento (la guardia conta gli elementi veri, con l’AST: da M1+M2 devono essere zero)
+- classi visive **statiche 2403 (78.4%)** · **dinamiche 458 (14.9%)**
+- 1230 voci (elementi con classi visive o con un tag a mano) in 410 combinazioni distinte di classi visive
+- **copertura del tetto**: prime 10 combinazioni **24.8%** (760) · prime 20 **30.5%** (936) · prime 40 **39.3%** (1204)
 
 ## Per area
 
 | area | tetto | quota | classi statiche | classi dinamiche | tag a mano | voci | file |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| shell | 186 | 6.2% | 127 | 25 | 34 | 81 | 2 |
-| squadra | 166 | 5.6% | 135 | 22 | 9 | 69 | 2 |
-| impostazioni | 927 | 31.0% | 760 | 119 | 46 | 396 | 19 |
-| elenchi | 312 | 10.4% | 259 | 25 | 25 | 141 | 5 |
-| chat e card | 1397 | 46.8% | 1120 | 183 | 89 | 543 | 29 |
-| **totale** | **2988** | 100% | 2401 | 374 | 203 | 1230 | 57 |
+| shell | 200 | 6.5% | 127 | 39 | 34 | 81 | 2 |
+| squadra | 167 | 5.5% | 135 | 23 | 9 | 69 | 2 |
+| impostazioni | 939 | 30.6% | 760 | 133 | 46 | 396 | 19 |
+| elenchi | 317 | 10.3% | 261 | 31 | 25 | 141 | 5 |
+| chat e card | 1441 | 47.0% | 1120 | 232 | 89 | 543 | 29 |
+| **totale** | **3064** | 100% | 2403 | 458 | 203 | 1230 | 57 |
 
-- **shell**: App.tsx (33), components/Sidebar.tsx (153)
-- **squadra**: components/TeamAutonomySheet.tsx (49), components/TeamChat.tsx (117)
-- **impostazioni**: components/Settings.tsx (185), components/VaultSettings.tsx (41), components/plugin/ServerSecretRows.tsx (10), components/plugin/app-row.tsx (12), components/plugin/catalog-preview.tsx (62), components/plugin/developers-content.tsx (82), components/plugin/gateway-accounts.tsx (11), components/plugin/import-list.tsx (30), components/plugin/manual-servers.tsx (49), components/plugin/plugin-detail.tsx (17), components/plugin/skill-editor.tsx (128), components/settings/AddProviderSheet.tsx (61), components/settings/ApprovalsPage.tsx (64), components/settings/DiskSpaceSection.tsx (4), components/settings/EngineSection.tsx (15), components/settings/ModelsPage.tsx (123), components/settings/SettingsAdvanced.tsx (5), components/settings/SettingsGroup.tsx (6), components/settings/SettingsRow.tsx (22)
-- **elenchi**: components/ActivityPanel.tsx (20), components/ApprovalsCenter.tsx (60), components/LibraryPanel.tsx (84), components/PluginCard.tsx (35), components/PluginPanel.tsx (113)
-- **chat e card**: components/BotDialogs.tsx (75), components/BotScreen.tsx (49), components/BoxSetupProgress.tsx (42), components/BriefCard.tsx (7), components/Chat.tsx (130), components/ComposerApproval.tsx (1), components/ComputerActivity.tsx (50), components/ComputerFiles.tsx (47), components/ComputerPanel.tsx (12), components/ComputerPrepRow.tsx (17), components/ComputerTerminal.tsx (13), components/DocumentMarkdown.tsx (67), components/GuideComputerStep.tsx (43), components/GuideModelStep.tsx (218), components/GuideView.tsx (132), components/ImageGalleryCard.tsx (15), components/LibraryCards.tsx (56), components/MemoryEngineNotice.tsx (12), components/MemoryPanel.tsx (117), components/PageView.tsx (41), components/PipView.tsx (21), components/RightPanel.tsx (151), components/RoutineCreatedRow.tsx (1), components/ScreenThumb.tsx (23), components/ServerSetup.tsx (23), components/TakeoverCard.tsx (13), components/TaskCard.tsx (10), components/guide-model-pills.tsx (5), components/routine-tz-ask.tsx (6)
+- **shell**: App.tsx (33), components/Sidebar.tsx (167)
+- **squadra**: components/TeamAutonomySheet.tsx (50), components/TeamChat.tsx (117)
+- **impostazioni**: components/Settings.tsx (190), components/VaultSettings.tsx (41), components/plugin/ServerSecretRows.tsx (10), components/plugin/app-row.tsx (12), components/plugin/catalog-preview.tsx (62), components/plugin/developers-content.tsx (82), components/plugin/gateway-accounts.tsx (11), components/plugin/import-list.tsx (30), components/plugin/manual-servers.tsx (56), components/plugin/plugin-detail.tsx (17), components/plugin/skill-editor.tsx (128), components/settings/AddProviderSheet.tsx (61), components/settings/ApprovalsPage.tsx (64), components/settings/DiskSpaceSection.tsx (4), components/settings/EngineSection.tsx (15), components/settings/ModelsPage.tsx (124), components/settings/SettingsAdvanced.tsx (5), components/settings/SettingsGroup.tsx (6), components/settings/SettingsRow.tsx (21)
+- **elenchi**: components/ActivityPanel.tsx (19), components/ApprovalsCenter.tsx (59), components/LibraryPanel.tsx (85), components/PluginCard.tsx (37), components/PluginPanel.tsx (117)
+- **chat e card**: components/BotDialogs.tsx (80), components/BotScreen.tsx (52), components/BoxSetupProgress.tsx (51), components/BriefCard.tsx (7), components/Chat.tsx (133), components/ComposerApproval.tsx (1), components/ComputerActivity.tsx (49), components/ComputerFiles.tsx (46), components/ComputerPanel.tsx (15), components/ComputerPrepRow.tsx (17), components/ComputerTerminal.tsx (13), components/DocumentMarkdown.tsx (68), components/GuideComputerStep.tsx (43), components/GuideModelStep.tsx (221), components/GuideView.tsx (141), components/ImageGalleryCard.tsx (15), components/LibraryCards.tsx (56), components/MemoryEngineNotice.tsx (12), components/MemoryPanel.tsx (117), components/PageView.tsx (42), components/PipView.tsx (21), components/RightPanel.tsx (154), components/RoutineCreatedRow.tsx (1), components/ScreenThumb.tsx (28), components/ServerSetup.tsx (23), components/TakeoverCard.tsx (13), components/TaskCard.tsx (9), components/guide-model-pills.tsx (7), components/routine-tz-ask.tsx (6)
 
 ## Le 40 combinazioni più frequenti
 
@@ -40,8 +40,8 @@ Conta con le **stesse regole della guardia** (`src/__tests__/guardie/tetto-regol
 | 4 | `text-destructive text-small` | 37 | 74 | 18 | <p> 30 · <span> 6 · <figcaption> 1 | components/Chat.tsx:1144 · <p> | **Text size="small" tone="destructive"** (1/37) |
 | 5 | `font-medium text-body` | 29 | 59 | 19 | <span> 16 · <p> 9 · <PageColumn> 1 | components/ActivityPanel.tsx:110 · <span> | «manca» — quasi: Text weight="medium" (+min-w-0) (9) |
 | 6 | `text-body` | 29 | 30 | 18 | <p> 12 · <span> 7 · <div> 2 | components/ActivityPanel.tsx:117 · <span> | **Text** (2/29) |
-| 7 | `font-mono` | 14 | 14 | 5 | <span> 10 · <Input> 4 | components/ComputerActivity.tsx:193 · <span> | «manca» |
-| 8 | `bg-muted` | 13 | 19 | 6 | <span> 5 · <button> 4 · <div> 2 | components/BotDialogs.tsx:214 · <button> | «manca» |
+| 7 | `bg-muted` | 14 | 21 | 6 | <button> 5 · <span> 5 · <div> 2 | components/BotDialogs.tsx:214 · <button> | «manca» |
+| 8 | `font-mono` | 14 | 14 | 5 | <span> 10 · <Input> 4 | components/ComputerActivity.tsx:193 · <span> | «manca» |
 | 9 | `font-display font-semibold text-page` | 12 | 36 | 5 | <h1> 11 · <h2> 1 | components/GuideComputerStep.tsx:52 · <h1> | «manca» |
 | 10 | `text-body text-muted-foreground` | 12 | 25 | 10 | <p> 8 · <span> 3 · <button> 1 | components/ApprovalsCenter.tsx:324 · <span> | «manca» — quasi: Text tone="muted" (+min-w-0) (8) |
 | 11 | `font-semibold text-body` | 12 | 24 | 4 | <span> 5 · <label> 5 · <p> 2 | components/BotDialogs.tsx:242 · <span> | «manca» — quasi: Text weight="semibold" (+min-w-0) (2) |
@@ -49,9 +49,9 @@ Conta con le **stesse regole della guardia** (`src/__tests__/guardie/tetto-regol
 | 13 | `font-semibold text-title` | 10 | 20 | 8 | <h2> 3 · <strong> 3 · <span> 2 | components/Chat.tsx:1408 · <h2> | «manca» — quasi: Text size="title" weight="semibold" (+min-w-0) (1) |
 | 14 | `text-destructive` | 10 | 10 | 6 | <Button> 8 · <XCircle> 1 · <span> 1 | components/ComputerActivity.tsx:156 · <XCircle> | «manca» |
 | 15 | `text-muted-foreground text-reading` | 9 | 18 | 3 | <p> 9 | components/GuideComputerStep.tsx:53 · <p> | «manca» — quasi: Text size="reading" tone="muted" (+min-w-0) (9) |
-| 16 | `pt-1` | 9 | 9 | 8 | <div> 9 | App.tsx:343 · <div> | «manca» |
-| 17 | `bg-card` | 8 | 14 | 3 | <input> 6 · <span> 1 · <Button> 1 | components/LibraryCards.tsx:238 · <input> | «manca» |
-| 18 | `font-medium` | 8 | 8 | 5 | <span> 8 | components/ApprovalsCenter.tsx:156 · <span> | «manca» |
+| 16 | `font-medium` | 9 | 9 | 5 | <span> 9 | components/ApprovalsCenter.tsx:156 · <span> | «manca» |
+| 17 | `pt-1` | 9 | 9 | 8 | <div> 9 | App.tsx:343 · <div> | «manca» |
+| 18 | `bg-card` | 8 | 14 | 3 | <input> 6 · <span> 1 · <Button> 1 | components/LibraryCards.tsx:238 · <input> | «manca» |
 | 19 | `bg-muted p-4 rounded-surface` | 7 | 21 | 4 | <div> 7 | components/PluginPanel.tsx:447 · <div> | «manca» |
 | 20 | `font-medium text-caption text-muted-foreground` | 7 | 21 | 7 | <h3> 4 · <p> 3 | components/ApprovalsCenter.tsx:527 · <h3> | **Text size="caption" tone="muted" weight="medium"** (1/7) |
 | 21 | `text-body text-destructive` | 7 | 14 | 5 | <p> 5 · <div> 1 · <span> 1 | components/GuideComputerStep.tsx:105 · <p> | «manca» — quasi: Text tone="destructive" (+min-w-0) (5) |
@@ -65,19 +65,19 @@ Conta con le **stesse regole della guardia** (`src/__tests__/guardie/tetto-regol
 | 29 | `px-4 py-row-pad` | 6 | 12 | 2 | <div> 6 | components/settings/ApprovalsPage.tsx:154 · <div> | «manca» |
 | 30 | `rounded-full` | 6 | 9 | 6 | <button> 3 · <span> 2 · <Select> 1 | App.tsx:80 · <button> | **BotDot** (1/6) · **Switch** (1/6) |
 | 31 | `font-semibold` | 6 | 6 | 3 | <span> 2 · <h4> 1 · <h5> 1 | components/DocumentMarkdown.tsx:71 · <h4> | «manca» |
-| 32 | `px-4 text-body text-muted-foreground` | 5 | 15 | 3 | <div> 5 | components/Settings.tsx:563 · <div> | «manca» |
-| 33 | `bg-foreground/20 p-4` | 5 | 10 | 4 | <div> 5 | components/PluginPanel.tsx:892 · <div> | «manca» |
-| 34 | `border-border/50 px-1.5` | 5 | 10 | 3 | <div> 5 | components/ComputerActivity.tsx:163 · <div> | «manca» |
-| 35 | `px-4 py-3` | 5 | 10 | 3 | <div> 5 | components/ServerSetup.tsx:284 · <div> | «manca» |
-| 36 | `px-1.5` | 5 | 5 | 5 | <div> 5 | components/Chat.tsx:745 · <div> | «manca» |
-| 37 | `text-chart-2` | 5 | 5 | 3 | <Check> 2 · <span> 2 · <p> 1 | components/ComputerActivity.tsx:146 · <Check> | «manca» |
-| 38 | `text-foreground` | 5 | 5 | 4 | <Button> 2 · <Check> 1 · <span> 1 | components/BotDialogs.tsx:245 · <Check> | «manca» |
+| 32 | `text-foreground` | 6 | 6 | 5 | <Button> 2 · <Check> 1 · <div> 1 | components/BotDialogs.tsx:245 · <Check> | «manca» |
+| 33 | `px-4 text-body text-muted-foreground` | 5 | 15 | 3 | <div> 5 | components/Settings.tsx:563 · <div> | «manca» |
+| 34 | `bg-foreground/20 p-4` | 5 | 10 | 4 | <div> 5 | components/PluginPanel.tsx:892 · <div> | «manca» |
+| 35 | `border-border/50 px-1.5` | 5 | 10 | 3 | <div> 5 | components/ComputerActivity.tsx:163 · <div> | «manca» |
+| 36 | `px-4 py-3` | 5 | 10 | 3 | <div> 5 | components/ServerSetup.tsx:284 · <div> | «manca» |
+| 37 | `px-1.5` | 5 | 5 | 5 | <div> 5 | components/Chat.tsx:745 · <div> | «manca» |
+| 38 | `text-chart-2` | 5 | 5 | 3 | <Check> 2 · <span> 2 · <p> 1 | components/ComputerActivity.tsx:146 · <Check> | «manca» |
 | 39 | `bg-background font-medium outline-none px-4 py-3 rounded-surface text-foreground text-reading` | 4 | 36 | 1 | <input> 4 | components/GuideModelStep.tsx:322 · <input> | «manca» |
 | 40 | `font-semibold min-h-[44px] px-1.5 py-2 rounded-control text-body text-muted-foreground` | 4 | 32 | 1 | <button> 4 | components/GuideModelStep.tsx:308 · <button> | «manca» |
 
-Le combinazioni sono 401: dalla quarantunesima ogni insieme pesa 12 punti al massimo; le prime 40 sono 619 voci su 1122.
+Le combinazioni sono 410: dalla quarantunesima ogni insieme pesa 16 punti al massimo; le prime 40 sono 622 voci su 1135.
 
-Sull’intero tetto le voci con classi visive **identiche** a un oggetto del catalogo sono 12 su 1122 (0.7% del tetto, 20 punti); quelle a cui manca solo la disposizione («quasi») 208 (13.8%, 412 punti); «manca» 902.
+Sull’intero tetto le voci con classi visive **identiche** a un oggetto del catalogo sono 12 su 1135 (0.7% del tetto, 20 punti); quelle a cui manca solo la disposizione («quasi») 208 (13.4%, 412 punti); «manca» 915.
 
 ## I tag a mano
 
@@ -130,9 +130,9 @@ Raggruppati come le combinazioni, per tag e classi visive (le prime 40). Senza c
 
 ## Fuori dal conteggio della guardia
 
-L’AST vede altre 89 classi visive che la guardia non conta dentro un className o una cn() (espressioni senza cn, stringhe dopo una parentesi interna), e fino a 210 scritte fuori da className e cn — costanti, tabelle di varianti, clsx, e qualche selettore CSS che sembra una classe: una stima per eccesso. Il tetto non vedrà scendere né le une né le altre.
+Dentro un className o una cn() la guardia conta tutto (da M1+M2 legge l’AST: anche le classi scritte come espressioni): 0 classi visive restano fuori da lì, e devono essere zero. Fuori da className e cn restano fino a 210 classi — costanti, tabelle di varianti, clsx, e qualche selettore CSS che sembra una classe: una stima per eccesso. Non entrano in questa fase: il tetto non le vedrà scendere.
 
-File con qualcosa fuori dal conteggio (classi non contate in className/cn · non viste · in commento): components/ActivityPanel.tsx (0 · 5 · 1), components/ApprovalCard.tsx (0 · 1 · 0), components/ApprovalsCenter.tsx (0 · 0 · 1), components/BotDialogs.tsx (5 · 4 · 0), components/BotScreen.tsx (3 · 0 · 0), components/BoxSetupProgress.tsx (10 · 0 · 0), components/Chat.tsx (3 · 6 · 0), components/ComputerActivity.tsx (0 · 0 · 1), components/ComputerFiles.tsx (0 · 0 · 1), components/ComputerPanel.tsx (3 · 0 · 0), components/DocumentMarkdown.tsx (1 · 6 · 0), components/GuideModelStep.tsx (3 · 0 · 0), components/GuideView.tsx (10 · 1 · 0), components/LibraryCards.tsx (0 · 4 · 0), components/LibraryPanel.tsx (2 · 20 · 1), components/MemoryEngineNotice.tsx (0 · 6 · 0), components/MemoryPanel.tsx (1 · 10 · 1), components/PageView.tsx (1 · 4 · 0), components/PluginCard.tsx (2 · 7 · 0), components/PluginPanel.tsx (4 · 14 · 0), components/RightPanel.tsx (5 · 11 · 2), components/ScreenThumb.tsx (5 · 0 · 0), components/ServerSetup.tsx (0 · 5 · 0), components/Settings.tsx (5 · 6 · 0), components/Sidebar.tsx (14 · 24 · 0), components/TaskCard.tsx (0 · 5 · 0), components/TeamAutonomySheet.tsx (1 · 4 · 0), components/TeamChat.tsx (0 · 6 · 0), components/guide-model-pills.tsx (2 · 6 · 0), components/plugin/ServerSecretRows.tsx (0 · 5 · 0), components/plugin/app-row.tsx (0 · 1 · 0), components/plugin/developers-content.tsx (0 · 8 · 0), components/plugin/gateway-accounts.tsx (0 · 6 · 0), components/plugin/manual-servers.tsx (7 · 5 · 0), components/plugin/skill-editor.tsx (0 · 6 · 0), components/settings/AddProviderSheet.tsx (0 · 4 · 0), components/settings/ModelsPage.tsx (2 · 4 · 1), components/settings/SettingsRow.tsx (0 · 16 · 1).
+File con qualcosa fuori dal conteggio (classi non contate in className/cn · non viste · in commento): components/ActivityPanel.tsx (0 · 5 · 0), components/ApprovalCard.tsx (0 · 1 · 0), components/BotDialogs.tsx (0 · 4 · 0), components/Chat.tsx (0 · 6 · 0), components/DocumentMarkdown.tsx (0 · 6 · 0), components/GuideView.tsx (0 · 1 · 0), components/LibraryCards.tsx (0 · 4 · 0), components/LibraryPanel.tsx (0 · 20 · 0), components/MemoryEngineNotice.tsx (0 · 6 · 0), components/MemoryPanel.tsx (0 · 10 · 0), components/PageView.tsx (0 · 4 · 0), components/PluginCard.tsx (0 · 7 · 0), components/PluginPanel.tsx (0 · 14 · 0), components/RightPanel.tsx (0 · 11 · 0), components/ServerSetup.tsx (0 · 5 · 0), components/Settings.tsx (0 · 6 · 0), components/Sidebar.tsx (0 · 24 · 0), components/TaskCard.tsx (0 · 5 · 0), components/TeamAutonomySheet.tsx (0 · 4 · 0), components/TeamChat.tsx (0 · 6 · 0), components/guide-model-pills.tsx (0 · 6 · 0), components/plugin/ServerSecretRows.tsx (0 · 5 · 0), components/plugin/app-row.tsx (0 · 1 · 0), components/plugin/developers-content.tsx (0 · 8 · 0), components/plugin/gateway-accounts.tsx (0 · 6 · 0), components/plugin/manual-servers.tsx (0 · 5 · 0), components/plugin/skill-editor.tsx (0 · 6 · 0), components/settings/AddProviderSheet.tsx (0 · 4 · 0), components/settings/ModelsPage.tsx (0 · 4 · 0), components/settings/SettingsRow.tsx (0 · 16 · 0).
 
 ## Come si legge
 

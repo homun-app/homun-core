@@ -12,6 +12,8 @@
 //
 //   node scripts/migrazione/mappa.mjs           la prova: conta, confronta con tetto-ui.json, non scrive
 //   node scripts/migrazione/mappa.mjs --scrivi  e scrive anche i due docs
+//   node scripts/migrazione/mappa.mjs --tetto --scrivi  e prima ricalcola tetto-ui.json con le regole della guardia
+//                                               (cambia una regola, non una pagina: il tetto può anche salire)
 //
 // La somma per file deve coincidere con tetto-ui.json: se non coincide lo
 // script lo dice ed esce con 1.
@@ -26,13 +28,12 @@ import { report } from './report.mjs'
 
 // la radice del repo e le regole del tetto: dopo l'aggancio (node-ts.mjs)
 const { RADICE } = await import('../../src/__tests__/guardie/sorgenti.ts')
-const { fileDelTetto, occorrenzeDi, violazioniDi, èDisposizione, èVisiva } = await import('../../src/__tests__/guardie/tetto-regole.ts')
+const { fileDelTetto, jsonDelTetto, occorrenzeDi, tettoRicalcolato, violazioniDi, èDisposizione, èVisiva, TAG_A_MANO } = await import('../../src/__tests__/guardie/tetto-regole.ts')
 
 export const TETTO_JSON = 'src/__tests__/guardie/tetto-ui.json'
 export const DOC_MD = 'docs/migrazione/mappa.md'
 export const DOC_JSON = 'docs/migrazione/mappa.json'
 
-const TAG_A_MANO = new Set(['button', 'input', 'select', 'textarea'])
 /** Una classe conta nel tetto? L'ordine è quello della guardia: prima fuori la disposizione, poi è visiva. */
 export const èClasseVisiva = (classe) => !èDisposizione(classe) && èVisiva(classe)
 const PREFISSO_RENDERER = 'src/renderer/src/'
@@ -181,8 +182,8 @@ export function mappaDiFile(testo, rel = 'esempio.tsx') {
   const campi = elementi.filter((e) => e.espressioni.length).map((e) => [e, Math.min(...e.espressioni.map((x) => x.start)), Math.max(...e.espressioni.map((x) => x.end))])
   const padroneDel = (call) => campi.find(([, a, b]) => a <= call.start && call.start <= b)?.[0] ?? null
 
-  // LE OCCORRENZE DEL TETTO, una per una: le dà la regola, qui si dice solo dove stanno
-  const occorrenze = occorrenzeDi(testo)
+  // LE OCCORRENZE DEL TETTO, una per una: le dà la regola (sullo stesso AST), qui si dice solo dove stanno
+  const occorrenze = occorrenzeDi(testo, ast)
   const nonLocalizzate = []
   const riga = (o) => ({ riga: rigaDi(o.indice), tipo: o.tipo, classe: o.classe, conta: o.conta })
   for (const o of occorrenze) {
@@ -216,7 +217,8 @@ export function mappaDiFile(testo, rel = 'esempio.tsx') {
     voci.push(voceDi({ tipo: 'cn', file: rel, riga: rigaDi(c.start), tag: null, tagAMano: false, statico: formaDi(c.nodo).statico, forma: formaDi(c.nodo).forma }, gettoniDi(c.nodo, testo), c.occorrenze))
   }
 
-  // CIÒ CHE L'AST VEDE E LA GUARDIA NON CONTA: dentro className/cn (la regex lo salta) o fuori (costanti, altre chiamate)
+  // CIÒ CHE L'AST VEDE E LA GUARDIA NON CONTA: dentro className/cn (con la guardia sull'AST non dev'esserci più niente:
+  // se compare, la mappa e la guardia guardano diversamente) o fuori (costanti, altre chiamate)
   const viste = new Set(occorrenze.filter((o) => o.conta).map((o) => o.indice))
   const inClasse = chiamate.map((c) => [c.start, c.end]).concat(elementi.filter((e) => e.attr).map((e) => [e.attr.start, e.attr.end]))
   const nonContate = []
@@ -234,7 +236,7 @@ export function mappaDiFile(testo, rel = 'esempio.tsx') {
     else if (n.type === 'TemplateLiteral') { let da = n.start; for (const q of n.quasis) { const inizio = testo.indexOf(q.value.raw, da); gettoni(q.value.raw, inizio); da = inizio + q.value.raw.length } }
   })
 
-  const tetto = violazioniDi(testo)
+  const tetto = violazioniDi(testo, ast)
   const contato = voci.reduce((s, v) => s + v.peso + (v.tagAMano ? 1 : 0), 0) + nonLocalizzate.filter((o) => o.conta).length
   if (contato !== tetto) throw new Error(`${rel}: la mappa conta ${contato} occorrenze, la guardia ${tetto}`)
   return { file: rel, area: areaDi(rel), tetto, voci, nonLocalizzate, nonContate, nonViste }
@@ -404,6 +406,16 @@ export function mappaIntera() {
 
 function main() {
   const scrivi = process.argv.includes('--scrivi')
+  // --tetto: il json si ricalcola PRIMA della prova (la mappa deve coincidere col json nuovo)
+  if (process.argv.includes('--tetto')) {
+    const prima = readFileSync(join(RADICE, TETTO_JSON), 'utf8')
+    const dopo = jsonDelTetto(tettoRicalcolato(JSON.parse(prima)))
+    if (prima === dopo) console.log(`tetto-ui.json già giusto: ${JSON.parse(prima).__totale}`)
+    else {
+      writeFileSync(join(RADICE, TETTO_JSON), dopo)
+      console.log(`tetto-ui.json riscritto: ${JSON.parse(prima).__totale} → ${JSON.parse(dopo).__totale}`)
+    }
+  }
   const mappa = mappaIntera()
   if (mappa.differenze.length) {
     console.error('LA MAPPA NON COINCIDE CON tetto-ui.json:')

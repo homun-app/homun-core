@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { AREE, areaDi, formaDi, mappaDiFile, pesoTetto, sintesi } from '../migrazione/mappa.mjs'
 import { classiDelCatalogo, prodottiDelSorgente } from '../migrazione/catalogo.mjs'
-import { violazioniDi } from '../../src/__tests__/guardie/tetto-regole'
+import { occorrenzeDi, violazioniDi } from '../../src/__tests__/guardie/tetto-regole'
 
 const ROOT = join(import.meta.dirname, '..', '..')
 const SCRIPT = join(ROOT, 'scripts', 'migrazione', 'mappa.mjs')
@@ -30,7 +30,7 @@ const STATICO = [
   ''
 ].join('\n')
 
-// Un file DINAMICO: cn() con condizioni e variabili (anche attraverso una costante), un template, espressioni che la guardia non vede.
+// Un file DINAMICO: cn() con condizioni e variabili (anche attraverso una costante), un template, espressioni senza cn (M1+M2: la guardia le conta).
 const DINAMICO = [
   "const TONO = { ok: 'text-chart-2', no: 'text-destructive' }",
   '',
@@ -85,11 +85,8 @@ describe('migrazione-catalogo M0: la mappa di un file', () => {
       [5, 'button', true, true, 'stringa', ['bg-primary', 'px-2', 'py-1', 'rounded-full', 'text-white'], [], 5],
       [6, 'input', true, true, 'stringa', [], ['h-control', 'w-full'], 0]
     ])
-    // il <button> nel commento, col suo className: la guardia li conta (sono nel tetto), un elemento non c'è
-    expect(m.nonLocalizzate).toEqual([
-      { riga: 7, tipo: 'tag', classe: 'button', conta: true, dove: 'commento' },
-      { riga: 7, tipo: 'className', classe: 'bg-card', conta: true, dove: 'commento' }
-    ])
+    // il <button> nel commento (riga 7) non è un elemento: la guardia conta gli elementi veri (M1+M2), non cuenta più né quello né il suo className
+    expect(m.nonLocalizzate).toEqual([])
     expect(m.tetto).toBe(violazioniDi(STATICO))
     expect(somma(m)).toBe(m.tetto)
     expect(m.nonContate).toEqual([])
@@ -101,19 +98,34 @@ describe('migrazione-catalogo M0: la mappa di un file', () => {
     const perRiga = (riga: number) => m.voci.find((v) => v.riga === riga)!
     // le classi stanno in una costante (riga 4): la voce è l'elemento (riga 6), le occorrenze restano dove sono scritte
     expect(perRiga(6)).toMatchObject({ tag: 'li', statico: false, forma: 'variabile: cn+condizione+variabile', visive: ['bg-muted', 'p-1', 'rounded-control'], peso: 3, righe: [4] })
-    // espressioni senza cn(): l'AST le vede, la guardia no (peso 0)
-    expect(perRiga(7)).toMatchObject({ tag: 'span', statico: false, forma: 'espressione', visive: ['text-destructive', 'text-muted-foreground'], peso: 0, righe: [] })
+    // espressioni senza cn(): la guardia conta le classi scritte come espressioni (la correzione di M1+M2)
+    expect(perRiga(7)).toMatchObject({ tag: 'span', statico: false, forma: 'espressione', visive: ['text-destructive', 'text-muted-foreground'], peso: 2, righe: [7] })
     expect(perRiga(8)).toMatchObject({ tag: 'p', statico: false, forma: 'cn+className', visive: ['text-small'], peso: 1 })
-    expect(perRiga(9)).toMatchObject({ tag: 'a', statico: false, forma: 'template con espressioni', visive: ['bg-card'], peso: 0 })
-    // il tag a mano conta uno anche senza classi contate
-    expect(perRiga(10)).toMatchObject({ tag: 'button', tagAMano: true, visive: ['bg-card', 'outline-none'], peso: 0, righe: [10] })
+    expect(perRiga(9)).toMatchObject({ tag: 'a', statico: false, forma: 'template con espressioni', visive: ['bg-card'], peso: 1, righe: [9] })
+    // il tag a mano conta uno anche senza classi contate; qui le classi del bottone sono contate pure loro
+    expect(perRiga(10)).toMatchObject({ tag: 'button', tagAMano: true, visive: ['bg-card', 'outline-none'], peso: 2, righe: [10] })
     expect(m.voci).toHaveLength(5)
     expect(m.tetto).toBe(violazioniDi(DINAMICO))
     expect(somma(m)).toBe(m.tetto)
     expect(m.nonLocalizzate).toEqual([])
-    // dentro className ma non contate (5) e fuori da className e cn (le due della tabella TONO)
-    expect(m.nonContate.map((o) => `${o.riga} ${o.classe}`)).toEqual(['7 text-destructive', '7 text-muted-foreground', '9 bg-card', '10 bg-card', '10 outline-none'])
+    // dentro className e cn la guardia non lascia più niente fuori; fuori da className e cn restano le due della tabella TONO
+    expect(m.nonContate).toEqual([])
     expect(m.nonViste.map((o) => o.classe)).toEqual(['text-chart-2', 'text-destructive'])
+  })
+
+  it('la guardia conta gli elementi veri: un tag in un commento o in una stringa non è un elemento', () => {
+    const testo = [
+      '// <button className="bg-card">in un commento</button>',
+      "const html = '<input className=\"p-2\">'",
+      'export const A = () => <>',
+      '  <p className={`mt-1 ${aperto ? "bg-card" : ""}`}>x</p>',
+      '  <select className={aperto ? "text-small" : "text-body"} />',
+      '</>',
+    ].join('\n')
+    const occorrenze = occorrenzeDi(testo).filter((o) => o.conta)
+    // nell'ordine del sorgente: il `<` del tag viene prima delle sue classi
+    expect(occorrenze.map((o) => `${o.tipo} ${o.classe}`)).toEqual(['className bg-card', 'tag select', 'className text-small', 'className text-body'])
+    expect(violazioniDi(testo)).toBe(4)
   })
 
   it('la forma dice statico o dinamico', () => {
