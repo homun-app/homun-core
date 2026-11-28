@@ -13,16 +13,23 @@
 // contano.
 // Fase design (DS4): ai token di DS1 — misure di testo, distanze e i bottoni
 // del sistema; la logica non cambia.
+// K4a (fase conversione-chat): la card è LOGICA sopra ChatCard, il guscio di
+// ogni card in chat — il compito è il TITOLO (si clicca: apre il figlio),
+// «Aiutante» la riga grigia sotto, lo stato col suo segno contro il bordo
+// destro, il riquadro «aspetta te» è l'incavo d'attesa del catalogo (CardBlock
+// tone «waiting»), «Apri» e «Ferma» la riga delle azioni in fondo. Stessi
+// dati, testi, azioni e testid: cambia solo da dove viene l'aspetto.
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { useLingui, Trans } from '@lingui/react/macro'
 import { msg } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import type { TranscriptEntry, SendMessageMeta, SendMessagePayload, SubagentInfo } from '../../../shared/types'
-import { CardShell } from './DecidedRow'
 import { ApprovalCard } from './ApprovalCard'
 import { activityPhrase } from '../lib/activity'
 import { Button } from './ui/button'
+import { ChatCard, CardBlock } from './ui/chat-card'
+import { Text, type TextTone } from './ui/text'
 // P6 (fase uso-permessi): lo stato col SEGNO della barra, niente emoji
 import { StateSign } from './StateSign'
 
@@ -36,14 +43,15 @@ const STATUS_LABEL: Record<SubagentInfo['status'], MessageDescriptor> = {
   'stopped-loop': msg`interrotto`,
   expired: msg`scaduto`
 }
-const STATUS_CLS: Record<SubagentInfo['status'], string> = {
-  queued: 'text-muted-foreground',
-  running: 'text-primary',
-  done: 'text-chart-2',
-  failed: 'text-destructive',
-  stopped: 'text-muted-foreground',
-  'stopped-loop': 'text-destructive',
-  expired: 'text-destructive'
+/** K4a: il colore dello stato è un TONO del catalogo (Text): chi lavora nell'inchiostro dell'app, finito in verde, gli esiti negativi in rosso. */
+const STATUS_TONE: Record<SubagentInfo['status'], TextTone> = {
+  queued: 'muted',
+  running: 'primary',
+  done: 'ok',
+  failed: 'destructive',
+  stopped: 'muted',
+  'stopped-loop': 'destructive',
+  expired: 'destructive'
 }
 
 /**
@@ -97,47 +105,59 @@ export function SubagentCard({ entry }: { entry: TranscriptEntry }) {
 
   return (
     <>
-      {/* DS4: l'anatomia di una card della chat — etichetta e stato in cima
-          (text-caption), titolo text-body in peso medio, seconde righe
-          text-small grigie, i bottoni del sistema */}
-      <CardShell testid="card-aiutante">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-caption text-muted-foreground"><Trans>Aiutante</Trans></span>
-          {/* P6: il segno della barra accanto alla parola — mai emoji di stato */}
-          <span
-            className={`flex items-center gap-1.5 text-caption font-medium ${waiting ? 'text-waiting' : STATUS_CLS[status]}`}
-            data-testid="card-aiutante-stato"
-          >
-            <StateSign state={waiting ? 'aspetta-te' : STATUS_SIGN[status]} testid="card-aiutante-segno" />
-            {waiting ? t`aspetta te` : i18n.t(STATUS_LABEL[status])}
+      {/* K4a: il guscio è ChatCard — il compito è il titolo (si clicca: apre il
+          figlio), «Aiutante» la riga grigia sotto, lo stato col suo segno
+          contro il bordo destro, le azioni in fondo */}
+      <ChatCard
+        testId="card-aiutante"
+        titolo={
+          <span className="cursor-pointer transition hover:underline" onClick={() => openSubagent(message.subagentId)}>
+            {message.title}
           </span>
+        }
+        sottotitolo={<Trans>Aiutante</Trans>}
+        nota={
+          // P6: il segno della barra accanto alla parola — mai emoji di stato
+          <span className="flex items-center gap-1.5">
+            <StateSign state={waiting ? 'aspetta-te' : STATUS_SIGN[status]} testid="card-aiutante-segno" />
+            <Text size="caption" weight="medium" tone={waiting ? 'waiting' : STATUS_TONE[status]} testId="card-aiutante-stato">
+              {waiting ? t`aspetta te` : i18n.t(STATUS_LABEL[status])}
+            </Text>
+          </span>
+        }
+        azioni={
+          <>
+            <Button onClick={() => openSubagent(message.subagentId)}>
+              <Trans>Apri</Trans>
+            </Button>
+            {open && sub && (
+              <Button variant="ghost" onClick={() => stopSubagent(message.subagentId)}>
+                <Trans>Ferma</Trans>
+              </Button>
+            )}
+          </>
+        }
+      >
+        <div className="flex flex-col gap-0.5">
+          {sub && (
+            <Text size="small" tone="muted" testId="aiutante-tempo">
+              <Trans>{i18n.t(fmtAgo(sub.startedAt ?? sub.createdAt, now))} trascorsi · {sub.steps} {sub.steps === 1 ? t`passo` : t`passi`}{sub.status === 'done' && sub.summary ? ` — ${sub.summary.slice(0, 120)}` : ''}</Trans>
+            </Text>
+          )}
+          {sub && open && activity && (
+            <Text size="small" tone="muted" testId="aiutante-attivita">
+              {i18n.t(activityPhrase(activity, 'present', i18n.locale === 'en' ? 'en' : 'it'))}
+            </Text>
+          )}
         </div>
-        <p
-          className="mt-1.5 cursor-pointer text-body font-medium text-foreground transition hover:underline"
-          onClick={() => openSubagent(message.subagentId)}
-        >
-          {message.title}
-        </p>
-        {sub && (
-          <p className="mt-0.5 text-small text-muted-foreground" data-testid="aiutante-tempo">
-            <Trans>{i18n.t(fmtAgo(sub.startedAt ?? sub.createdAt, now))} trascorsi · {sub.steps} {sub.steps === 1 ? t`passo` : t`passi`}{sub.status === 'done' && sub.summary ? ` — ${sub.summary.slice(0, 120)}` : ''}</Trans>
-          </p>
-        )}
-        {sub && open && activity && (
-          <p className="mt-0.5 text-small text-muted-foreground" data-testid="aiutante-attivita">
-            {i18n.t(activityPhrase(activity, 'present', i18n.locale === 'en' ? 'en' : 'it'))}
-          </p>
-        )}
         {/* P4 (fase uso-permessi): l'aiutante che aspetta una decisione si VEDE
             qui, nella chat del padre — «aspetta te» (lo stato della barra) con
             la FRASE della richiesta e «Decidi» che apre il centro su di essa */}
         {waiting && (sub?.pendingApprovals?.length ?? 0) > 0 && (
-          <div className="mt-3 flex items-start justify-between gap-3 rounded-control bg-waiting/10 p-3" data-testid="card-aiutante-aspetta-te">
+          <CardBlock tone="waiting" className="flex items-start justify-between gap-3" testId="card-aiutante-aspetta-te">
             <div className="min-w-0">
-              <p className="text-body font-medium text-waiting"><Trans>aspetta te</Trans></p>
-              <p className="mt-0.5 line-clamp-2 text-small text-foreground">
-                {sub!.pendingApprovals![0]!.content}
-              </p>
+              <Text weight="medium" tone="waiting"><Trans>aspetta te</Trans></Text>
+              <Text size="small" className="mt-0.5 line-clamp-2">{sub!.pendingApprovals![0]!.content}</Text>
             </div>
             <Button
               className="self-center"
@@ -146,27 +166,17 @@ export function SubagentCard({ entry }: { entry: TranscriptEntry }) {
             >
               <Trans>Decidi</Trans>
             </Button>
-          </div>
+          </CardBlock>
         )}
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button onClick={() => openSubagent(message.subagentId)}>
-            <Trans>Apri</Trans>
-          </Button>
-          {open && sub && (
-            <Button variant="ghost" onClick={() => stopSubagent(message.subagentId)}>
-              <Trans>Ferma</Trans>
-            </Button>
-          )}
-        </div>
-      </CardShell>
+      </ChatCard>
       {/* AH2: le approvazioni del figlio, la STESSA card del suo transcript —
           decisa qui si risolve sul FIGLIO (entry.agentId) e, decisa altrove,
           sparisce da qui (il daemon emette subagents alla risoluzione) */}
       {(sub?.pendingApprovals ?? []).map((ap) => (
         <div key={ap.id} data-testid="aiutante-card-figlio" className="mt-3">
-          <p className="mb-1.5 text-small text-muted-foreground">
+          <Text size="small" tone="muted" className="mb-1.5">
             <Trans>L’aiutante «{message.title}» chiede:</Trans>
-          </p>
+          </Text>
           <ApprovalCard entry={ap} ownerName={message.title} />
         </div>
       ))}
