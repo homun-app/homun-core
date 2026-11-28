@@ -116,12 +116,16 @@ function specOfCard(message: McpServerMessage): McpServerSetupSpec | null {
  * La riga dell'errore nelle card di proposta: il segno, la FRASE in italiano,
  * e «chiudi» (il bottone di parole). K3 (fase conversione-chat): il testo
  * tecnico del daemon (inglese) sta chiuso nei «Dettagli tecnici» sotto.
+ * K4a, difetto: il trattino e «chiudi» stanno in UN gruppo che non va a capo —
+ * la frase lunga spezzava la riga proprio davanti al trattino, e «— chiudi»
+ * restava solo su una riga. Se la riga si spezza, lo fa PRIMA.
  */
 function RigaErrore({ errore, onChiudi }: { errore: { frase: string; tecnico: string | null }; onChiudi: () => void }): ReactNode {
   return (
     <>
       <Text size="small" tone="destructive">
-        <Icon icon={X} className="inline-block align-text-bottom" /> {errore.frase} — <Button variant="link" onClick={onChiudi}><Trans>chiudi</Trans></Button>
+        <Icon icon={X} className="inline-block align-text-bottom" /> {errore.frase}{' '}
+        <span className="whitespace-nowrap">— <Button variant="link" onClick={onChiudi}><Trans>chiudi</Trans></Button></span>
       </Text>
       {errore.tecnico !== null && <TechDetails testo={errore.tecnico} />}
     </>

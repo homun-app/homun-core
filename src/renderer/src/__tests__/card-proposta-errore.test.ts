@@ -6,7 +6,7 @@
 import './render-helper-install'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { createElement } from 'react'
-import { renderHtml, parseHtml, textOf } from './render-helper'
+import { renderHtml, parseHtml, textOf, findAll, type HtmlNode } from './render-helper'
 import { stubApiMethod } from './render-helper-install'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -149,4 +149,50 @@ describe('K3 (a): il motivo dell\'errore in italiano; il testo tecnico solo nei 
       expect(riga, firma).toContain('code?: string')
     }
   })
+})
+
+/** K4a: le classi di un nodo, come lista. */
+const classiDi = (node: HtmlNode): string[] => (node.attrs.class ?? '').split(/\s+/).filter((t) => t !== '')
+
+/**
+ * K4a, difetto: il CONTENITORE che porta il trattino davanti al bottone
+ * «chiudi». Risalendo dal bottone, è il primo antenato il cui testo PROPRIO
+ * contiene «—»: prima della correzione era la riga intera (il <p> della
+ * frase), e lì il trattino poteva andare a capo da solo, staccato dalla frase.
+ */
+const contenitoreDelTrattino = (bottone: HtmlNode): HtmlNode | null => {
+  for (let a = bottone.parent; a; a = a.parent) if (a.text.includes('—')) return a
+  return null
+}
+
+/** La parte visibile della card in errore (prima dei «Dettagli tecnici»), resa e letta. */
+const visibile = (card: unknown, entry: TranscriptEntry): HtmlNode => {
+  const html = renderHtml(createElement(card as never, { entry } as never))
+  const i = html.indexOf('<details')
+  expect(i, 'la card in errore porta i «Dettagli tecnici»').toBeGreaterThan(-1)
+  return parseHtml(html.slice(0, i))
+}
+
+describe('K4a, difetto: nella card di proposta in errore «— chiudi» resta attaccato alla fine della frase', () => {
+  for (const [nome, card, message] of [
+    ['McpServerCard', McpServerCard, SERVER],
+    ['PluginInstallProposal', PluginInstallProposal, PLUGIN]
+  ] as const) {
+    it(`${nome}: il trattino e il bottone «chiudi» stanno nello stesso contenitore, e quel contenitore non va a capo`, () => {
+      const albero = visibile(card, entryOf(message, { status: 'error', error: 'boom', errorCode: 'proposta.nonTrovata' }))
+      const bottone = findAll(albero, (n) => n.tag === 'button' && textOf(n) === 'chiudi')[0]
+      expect(bottone, 'il bottone «chiudi»').toBeTruthy()
+      const contenitore = contenitoreDelTrattino(bottone!)
+      expect(contenitore, 'il contenitore del trattino').toBeTruthy()
+      // il gruppo SENZA A CAPO: il trattino è scritto DENTRO questo contenitore, col bottone
+      expect(classiDi(contenitore!), 'il gruppo che non va a capo').toContain('whitespace-nowrap')
+      expect(contenitore!.text.trim()).toBe('—')
+      expect(findAll(contenitore!, (n) => n.tag === 'button')).toHaveLength(1)
+      expect(textOf(contenitore!)).toBe('— chiudi')
+      // e NON è la riga della frase: la frase sta tutta prima, nel testo proprio della riga
+      const riga = contenitore!.parent!
+      expect(riga.text.trim().endsWith('—')).toBe(false)
+      expect(riga.children.includes(contenitore!)).toBe(true)
+    })
+  }
 })
