@@ -58,6 +58,8 @@ import { PageToolbar } from '../components/ui/page-toolbar'
 import { ProposalCard } from '../components/ui/proposal-card'
 import { ChatCard, CardBlock } from '../components/ui/chat-card'
 import { Tag } from '../components/ui/tag'
+// K4a (fase conversione-chat): la riga-scelta di una domanda in chat
+import { ChoiceRow } from '../components/ui/choice-row'
 import { Disclosure, DisclosureSummary } from '../components/ui/disclosure'
 import { Code } from '../components/ui/code'
 import { TechDetails } from '../components/ui/tech-details'
@@ -181,6 +183,8 @@ export const SEZIONI = [
   { id: 'tag', titolo: 'tag — le etichette di stato', componenti: ['tag'] },
   // K3 (fase conversione-chat): il corpo di una card in chat — il titolo grande, l'incavo, la riga che si apre, il codice, i dettagli tecnici
   { id: 'card-corpo', titolo: 'chat-card, disclosure, code, tech-details — il corpo di una card in chat', componenti: ['chat-card', 'disclosure', 'code', 'tech-details'] },
+  // K4a (fase conversione-chat): la riga-scelta della domanda (ChoiceRow) con la risposta libera (Input dashed), la fascia d'attesa (CardBlock tone waiting) e la bozza in modifica (Textarea surface card)
+  { id: 'scelta', titolo: 'choice-row — la domanda con le scelte e i pezzi del corpo delle card', componenti: ['choice-row'] },
   { id: 'superfici', titolo: 'card e empty-state — superfici', componenti: ['card', 'empty-state'] },
   { id: 'schede', titolo: 'underline-tabs', componenti: ['underline-tabs'] },
   { id: 'dialogo', titolo: 'dialog aperto', componenti: ['dialog'] },
@@ -803,6 +807,49 @@ const Sezione = ({ id }: { id: IdSezione }) => {
         </Section>
       )}
 
+      {id === 'scelta' && (
+        <Section title="choice-row — la riga-scelta di una domanda in chat" testId="galleria-section-choice-row">
+          <div className="flex flex-col gap-6">
+            <Riga label="domanda a risposta sola: la risposta normale · quella raccomandata dal bot (primaria) · una disattivata — un clic sulla risposta decide, niente azioni in fondo">
+              <ChatCard className="w-96" titoloGrande titolo="Con chi preparo il preventivo?">
+                <ChoiceRow lettera="A">Preparare le fatture</ChoiceRow>
+                <ChoiceRow lettera="B" primaria>Sentire il commercialista</ChoiceRow>
+                <ChoiceRow lettera="C" disabled>Ci penso io</ChoiceRow>
+              </ChatCard>
+            </Riga>
+            <Riga label="domanda a più risposte: la scelta fatta (scelta) · da scegliere · la risposta libera (Input dashed, col secondario sulla card) · in fondo «Conferma» — accanto la fascia d’attesa (CardBlock tone «waiting») col tono primary, e la bozza in modifica (Textarea surface «card»)">
+              <ChatCard className="w-96" titoloGrande titolo="Chi avviso del ritardo?" azioni={<Button>Conferma (1)</Button>}>
+                <ChoiceRow lettera="A" scelta>Il cliente</ChoiceRow>
+                <ChoiceRow lettera="B">Il commercialista</ChoiceRow>
+                <div className="flex gap-2">
+                  <Input dashed className="min-w-0 flex-1" placeholder="Scrivi tu…" />
+                  <Button variant="secondary" surface="card">Invia</Button>
+                </div>
+              </ChatCard>
+              <ChatCard
+                className="w-96"
+                titolo="Riepiloga i preventivi 2026"
+                sottotitolo="Aiutante"
+                nota={<Text size="caption" weight="medium" tone="primary">al lavoro</Text>}
+                azioni={<><Button>Apri</Button><Button variant="ghost">Ferma</Button></>}
+              >
+                <CardBlock tone="waiting" className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <Text weight="medium" tone="waiting">aspetta te</Text>
+                    <Text size="small">Devo elencare i file della cartella Preventivi</Text>
+                  </div>
+                  <Button className="self-center">Decidi</Button>
+                </CardBlock>
+              </ChatCard>
+              {/* K4a: la bozza in modifica dentro la card (DraftCard) — l'incavo del corpo, modificabile */}
+              <ChatCard className="w-72" titolo="Email" nota={<Text size="small" tone="muted">in modifica</Text>}>
+                <Textarea min="md" surface="card" defaultValue="La bozza del bot, in modifica dentro la card." />
+              </ChatCard>
+            </Riga>
+          </div>
+        </Section>
+      )}
+
       {id === 'markdown-1' && (
         <Section title="DocumentBody — titoli, grassetti ed elenchi (1ª parte)" testId="galleria-section-markdown-1">
           <PageColumn width="reading">
@@ -845,10 +892,13 @@ const Sezione = ({ id }: { id: IdSezione }) => {
               <Text size="caption" tone="muted">Metadato · 12, orari e contatori</Text>
             </div>
           </Riga>
-          <Riga label="i toni">
+          <Riga label="i toni: normale · grigio · errore · riuscito · attesa · l’inchiostro dell’app">
             <Text>normale</Text>
             <Text tone="muted">grigio</Text>
             <Text tone="destructive">errore</Text>
+            <Text tone="ok">riuscito</Text>
+            <Text tone="waiting">attesa</Text>
+            <Text tone="primary">al lavoro</Text>
           </Riga>
           <Riga label="icon — le due misure dei token (16 nel testo, 20 nelle testate)">
             <div className="flex items-center gap-4 text-body">

@@ -121,14 +121,19 @@ export function ChatCard({ tone = 'muted', avviso, logo, nome, icona, titolo, ti
  * routine — su fondo card, col raggio di controllo (8: dentro una superficie
  * da 14) e il respiro di 12. Le righe dentro si scrivono con Text; il ritmo
  * lo decide chi lo riempie (flex-col e le distanze dei token).
+ * K4a: `tone` decide il fondo — `card`, l'incavo (il default) · `waiting`, la
+ * FASCIA D'ATTESA dentro una card tenue: la richiesta di chi aspetta te
+ * (l'aiutante fermo su un'approvazione), lo stesso ambra del tono della card.
  */
-export function CardBlock({ className, testId, children }: {
+export function CardBlock({ tone = 'card', className, testId, children }: {
+  /** il fondo: card, l'incavo su fondo card (il default) · waiting, la fascia d'attesa */
+  tone?: 'card' | 'waiting'
   className?: string
   testId?: string
   children: ReactNode
 }): ReactNode {
   return (
-    <div className={cn('rounded-control bg-card p-3', className)} {...(testId ? { 'data-testid': testId } : {})}>
+    <div className={cn('rounded-control', tone === 'card' ? 'bg-card' : 'bg-waiting/10', 'p-3', className)} {...(testId ? { 'data-testid': testId } : {})}>
       {children}
     </div>
   )

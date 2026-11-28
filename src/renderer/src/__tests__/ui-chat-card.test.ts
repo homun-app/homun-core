@@ -155,6 +155,13 @@ describe('K3 (fase conversione-chat): ChatCard — la superficie da sola, il tit
     expect(cls(findAll(parseHtml(renderHtml(ce(CardBlock, { className: 'mt-3 flex flex-col gap-1.5' }, 'x'))), (x) => x.tag === 'div')[0]!)).toEqual(['rounded-control', 'bg-card', 'p-3', 'mt-3', 'flex', 'flex-col', 'gap-1.5'])
   })
 
+  it('K4a: CardBlock tone="waiting" è la FASCIA D\'ATTESA dentro una card tenue — lo stesso ambra del tono della card al posto del fondo card; tutto il resto non cambia', async () => {
+    const { CardBlock } = await import('../components/ui/chat-card')
+    expect(cls(findAll(parseHtml(renderHtml(ce(CardBlock, { tone: 'waiting' }, 'x'))), (x) => x.tag === 'div')[0]!)).toEqual(['rounded-control', 'bg-waiting/10', 'p-3'])
+    // i toni sono chiusi: uno alla volta
+    expect(cls(findAll(parseHtml(renderHtml(ce(CardBlock, { tone: 'card' }, 'x'))), (x) => x.tag === 'div')[0]!)).toEqual(['rounded-control', 'bg-card', 'p-3'])
+  })
+
   it('SU_CARD (dal catalogo, con Button) è il secondario DENTRO una card in chat: fondo card, un passo più chiaro — si aggiunge a variant="secondary" senza togliergli il resto', async () => {
     const { SU_CARD, Button } = await import('../components/ui/button')
     expect(SU_CARD).toBe('bg-card hover:bg-card/80')
@@ -163,13 +170,14 @@ describe('K3 (fase conversione-chat): ChatCard — la superficie da sola, il tit
     expect(cls(n)).not.toContain('bg-muted')
   })
 
-  it('nessuna classe morta: nemmeno quelle del titolo grande, della superficie, dell\'incavo e del secondario sulla card', async () => {
+  it('nessuna classe morta: nemmeno quelle del titolo grande, della superficie, dell\'incavo (anche d\'attesa) e del secondario sulla card', async () => {
     const { ChatSurface, CardBlock } = await import('../components/ui/chat-card')
     const { SU_CARD, Button } = await import('../components/ui/button')
     const tutte = new Set<string>([
       ...tutto(root({ titolo: 'x', titoloGrande: true })),
       ...tutto(parseHtml(renderHtml(ce(ChatSurface, { tone: 'error' }, 'x')))),
       ...tutto(parseHtml(renderHtml(ce(CardBlock, {}, 'x')))),
+      ...tutto(parseHtml(renderHtml(ce(CardBlock, { tone: 'waiting' }, 'x')))),
       ...cls(findAll(parseHtml(renderHtml(ce(Button, { variant: 'secondary', className: SU_CARD }, 'x'))), (x) => x.tag === 'button')[0]!)
     ])
     const css = await compileRenderer([...tutte])

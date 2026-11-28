@@ -51,4 +51,10 @@ describe('C1: Text — le sei taglie dei token, il tono e il peso', () => {
       expect(c).not.toContain('text-destructive')
     }
   })
+
+  it('K4a (fase conversione-chat): l’inchiostro dell’app (primary) — lo stato che LAVORA («al lavoro») nella card dell’aiutante; un tono alla volta', () => {
+    const c = cls({ children: 'x', tone: 'primary' })
+    expect(c).toContain('text-primary')
+    for (const altro of ['text-muted-foreground', 'text-destructive', 'text-chart-2', 'text-waiting']) expect(c).not.toContain(altro)
+  })
 })

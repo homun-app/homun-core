@@ -25,11 +25,15 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive' | 
 export type ButtonSize = 'sm' | 'md'
 /** pill: rotonda (rounded-full) · control: rettangolare (rounded-control) */
 export type ButtonShape = 'pill' | 'control'
+/** K4a (fase conversione-chat): dove STA il bottone — sulla pagina (il default) · dentro una card in chat (ChatCard) */
+export type ButtonSurface = 'page' | 'card'
 
 export interface ButtonVariantProps {
   variant?: ButtonVariant
   size?: ButtonSize
   shape?: ButtonShape
+  /** K4a: `page` (il default) · `card`, dentro una card in chat: il secondario si fa un passo più chiaro */
+  surface?: ButtonSurface
   /** solo icona: quadrato quanto alto, nessun respiro laterale; l'icona dentro è 16 px */
   icon?: boolean
 }
@@ -59,6 +63,8 @@ const buttonClasses = cva(
       // l'altezza è la misura (h-), non padding + testo: due bottoni affiancati si allineano sempre
       size: { sm: 'h-control-sm', md: 'h-control' },
       shape: { pill: 'rounded-full', control: 'rounded-control' },
+      // K4a: dove sta il bottone — da solo non disegna niente: agisce solo composto con la variante (qui sotto)
+      surface: { page: '', card: '' },
       icon: { true: '', false: '' }
     },
     compoundVariants: [
@@ -70,7 +76,13 @@ const buttonClasses = cva(
       { size: 'md', icon: true, class: 'w-control' },
       // il bottone di parole: via l'altezza, il respiro e il peso del bottone —
       // sta in linea dentro la frase e va a capo con lei
-      { variant: 'link', class: 'inline h-auto px-0 font-normal whitespace-normal' }
+      { variant: 'link', class: 'inline h-auto px-0 font-normal whitespace-normal' },
+      // K4a: il secondario DENTRO una card in chat. La card è già `bg-muted`: con
+      // il suo fondo di fabbrica il bottone ci sparirebbe dentro. Sulla pagina è
+      // un passo più scuro del fondo; sulla card resta un passo più chiaro
+      // (fondo card), com'è sempre stato — ora come variante chiusa
+      // (`surface="card"`), non più come classi aggiunte a mano (le SU_CARD di K3)
+      { variant: 'secondary', surface: 'card', class: 'bg-card hover:bg-card/80' }
     ],
     defaultVariants: { variant: 'primary', size: 'md', icon: false }
   }
@@ -89,8 +101,8 @@ const shapeOf = (variant: ButtonVariant, icon: boolean): ButtonShape =>
  * Le classi del bottone, da sole (per esempio su un link reso a mano): le
  * stesse di <Button>, forma di tipo compresa.
  */
-export function buttonVariants({ variant = 'primary', size = 'md', icon = false, shape, className }: ButtonVariantProps & { className?: string } = {}): string {
-  return cn(buttonClasses({ variant, size, icon, shape: shape ?? shapeOf(variant, icon) }), className)
+export function buttonVariants({ variant = 'primary', size = 'md', icon = false, shape, surface = 'page', className }: ButtonVariantProps & { className?: string } = {}): string {
+  return cn(buttonClasses({ variant, size, icon, surface, shape: shape ?? shapeOf(variant, icon) }), className)
 }
 
 /**
@@ -108,6 +120,7 @@ export function Button({
   size = 'md',
   shape,
   icon = false,
+  surface = 'page',
   asChild = false,
   type,
   className,
@@ -126,7 +139,7 @@ export function Button({
     <Comp
       data-slot="button"
       type={type ?? (isButton ? 'button' : undefined)}
-      className={cn(buttonVariants({ variant, size, shape, icon }), className)}
+      className={cn(buttonVariants({ variant, size, shape, icon, surface }), className)}
       {...props}
     >
       {children}

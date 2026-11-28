@@ -296,3 +296,35 @@ describe('K2 (fase conversione-chat): Button link — il bottone di PAROLE', () 
     expect(deadClasses(css, [...tutte])).toEqual([])
   })
 })
+
+describe('K4a (fase conversione-chat): Button surface="card" — il secondario DENTRO una card in chat', () => {
+  it('il secondario sulla card è un passo più CHIARO (fondo card), non più quello di fabbrica che ci sparirebbe dentro; il resto del bottone non cambia', () => {
+    const cls = of({ variant: 'secondary', surface: 'card' }, 'Scarta')
+    for (const k of ['bg-card', 'hover:bg-card/80', 'text-foreground', 'h-control', 'rounded-control', 'text-body', 'font-medium']) expect(cls, k).toContain(k)
+    for (const k of ['bg-muted', 'hover:bg-muted/70']) expect(cls, k).not.toContain(k)
+    expect(cls.filter((c) => c.startsWith('bg-'))).toEqual(['bg-card'])
+  })
+
+  it('è la variante chiusa che prende il posto delle classi aggiunte a mano (le SU_CARD di K3): stesse classi, senza className', () => {
+    expect(of({ variant: 'secondary', surface: 'card' }, 'x')).toEqual(of({ variant: 'secondary', className: 'bg-card hover:bg-card/80' }, 'x'))
+  })
+
+  it('senza surface (la pagina, il default) il secondario resta quello di sempre; e surface non tocca le altre varianti', () => {
+    for (const k of ['bg-muted', 'hover:bg-muted/70']) expect(of({ variant: 'secondary' }, 'x'), k).toContain(k)
+    for (const variant of ['primary', 'ghost', 'destructive', 'link']) {
+      expect(of({ variant, surface: 'card' }, 'x'), variant).toEqual(of({ variant }, 'x'))
+    }
+  })
+
+  it('buttonVariants da solo conosce surface (le classi del bottone su una card, senza il pezzo)', () => {
+    const suCard = (buttonVariants({ variant: 'secondary', surface: 'card' }) ?? '').split(/\s+/)
+    for (const k of ['bg-card', 'hover:bg-card/80']) expect(suCard).toContain(k)
+    expect(suCard).not.toContain('bg-muted')
+  })
+
+  it('nessuna classe morta', async () => {
+    const tutte = new Set<string>(of({ variant: 'secondary', surface: 'card' }, 'x'))
+    const css = await compileRenderer([...tutte])
+    expect(deadClasses(css, [...tutte])).toEqual([])
+  })
+})
