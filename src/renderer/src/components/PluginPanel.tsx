@@ -81,6 +81,7 @@ import { CatalogPreview } from './plugin/catalog-preview'
 import { SKILL_CATEGORIES, searchSkillCatalog, skillCatalogDescription, skillCatalogInstallState, type SkillCategoryId } from '../../../shared/skill-catalog'
 import { humanizeSkillName as humanize } from '../../../shared/skill-md'
 import { logoUrlForName, LOGO_CLASS } from '../lib/app-logos'
+import { Text } from './ui/text'
 
 /** La lingua attiva come 'it' | 'en'. */
 function uiLang(): 'it' | 'en' {
@@ -442,10 +443,10 @@ export function PluginPanel({ initial }: { initial?: PluginPanelInitial }): Reac
         contentClassName="pb-6"
       >
         <div className="flex flex-col gap-block" data-testid="plugin-skill-import">
-          {importRows === null && <p className="text-small text-muted-foreground"><Trans>cerco…</Trans></p>}
+          {importRows === null && <Text size="small" tone="muted" shrink={false}><Trans>cerco…</Trans></Text>}
           {importRows !== null && rows.length === 0 && (
             <div className="rounded-surface bg-muted p-4" data-testid="plugin-skill-import-empty">
-              <p className="text-small text-muted-foreground"><Trans>Nessuna skill trovata nelle altre app.</Trans></p>
+              <Text size="small" tone="muted" shrink={false}><Trans>Nessuna skill trovata nelle altre app.</Trans></Text>
             </div>
           )}
           {rows.length > 0 && (
@@ -466,11 +467,11 @@ export function PluginPanel({ initial }: { initial?: PluginPanelInitial }): Reac
                     onChange={(e) => setImportPicks({ ...importPicks, [r.name]: e.target.checked })}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body font-medium">{r.name}</span>
-                    <span className="mt-0.5 block truncate text-small text-muted-foreground">{r.description || '—'}</span>
+                    <Text as="span" weight="medium" truncate shrink={false} className="block">{r.name}</Text>
+                    <Text as="span" size="small" tone="muted" truncate shrink={false} className="mt-0.5 block">{r.description || '—'}</Text>
                   </span>
-                  <span className="shrink-0 text-caption text-muted-foreground">{r.sources.join(', ')}</span>
-                  {r.existing && <span className="shrink-0 text-caption text-muted-foreground">{t`già presente`}</span>}
+                  <Text as="span" size="caption" tone="muted" shrink={false} className="shrink-0">{r.sources.join(', ')}</Text>
+                  {r.existing && <Text as="span" size="caption" tone="muted" shrink={false} className="shrink-0">{t`già presente`}</Text>}
                 </label>
               ))}
             </FlatList>
@@ -493,17 +494,17 @@ export function PluginPanel({ initial }: { initial?: PluginPanelInitial }): Reac
           </Button>
           {/* copia oppure usa la cartella originale (sola lettura) */}
           <div className="flex flex-col gap-2 rounded-surface bg-muted p-4" data-testid="plugin-skill-import-mode">
-            <label className="flex items-center gap-2 text-body">
+            <Text as="label" shrink={false} className="flex items-center gap-2">
               <input type="radio" name="plugin-skill-import-mode" className="shrink-0 accent-foreground" checked={importMode === 'copy'} onChange={() => setImportMode('copy')} />
               <span><Trans>Copia nella libreria di Homun</Trans></span>
-            </label>
-            <label className="flex items-center gap-2 text-body">
+            </Text>
+            <Text as="label" shrink={false} className="flex items-center gap-2">
               <input type="radio" name="plugin-skill-import-mode" className="shrink-0 accent-foreground" checked={importMode === 'link'} onChange={() => setImportMode('link')} />
-              <span><Trans>Usa la cartella originale</Trans> <span className="text-small text-muted-foreground"><Trans>(sola lettura: cambia con l'originale)</Trans></span></span>
-            </label>
+              <span><Trans>Usa la cartella originale</Trans> <Text as="span" size="small" tone="muted" shrink={false}><Trans>(sola lettura: cambia con l'originale)</Trans></Text></span>
+            </Text>
           </div>
           <div className="flex items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-small text-muted-foreground">{t`${picked.length} selezionate`}</span>
+            <Text as="span" size="small" tone="muted" truncate className="flex-1">{t`${picked.length} selezionate`}</Text>
             <Button
               disabled={picked.length === 0}
               data-testid="plugin-skill-import-apply"
@@ -578,14 +579,14 @@ export function PluginPanel({ initial }: { initial?: PluginPanelInitial }): Reac
               >
                 <button className={MENU_ITEM} onClick={() => { setAddOpen(false); setView('mcp') }}>
                   <span className="block"><Trans>Importa da altre app</Trans></span>
-                  <span className="block text-small text-muted-foreground"><Trans>Cursor, Codex, ZCode…</Trans></span>
+                  <Text as="span" size="small" tone="muted" shrink={false} className="block"><Trans>Cursor, Codex, ZCode…</Trans></Text>
                 </button>
                 <button className={MENU_ITEM} data-testid="plugin-add-mcp" onClick={() => { setAddOpen(false); setView('mcp') }}>
                   <Trans>Server MCP personalizzato</Trans>
                 </button>
                 <button className={MENU_ITEM} data-testid="plugin-add-skill-import" onClick={() => { setAddOpen(false); setView('skill-import'); void runImportScan() }}>
                   <span className="block"><Trans>Importa skill</Trans></span>
-                  <span className="block text-small text-muted-foreground"><Trans>Cursor, Codex, ZCode, Claude Code…</Trans></span>
+                  <Text as="span" size="small" tone="muted" shrink={false} className="block"><Trans>Cursor, Codex, ZCode, Claude Code…</Trans></Text>
                 </button>
                 {MENU_DIVIDER}
                 <button className={MENU_ITEM} onClick={() => { setAddOpen(false); setView('skill-new') }}>
@@ -675,9 +676,9 @@ export function PluginPanel({ initial }: { initial?: PluginPanelInitial }): Reac
             testId="plugin-yours"
           >
             {yourRows.length === 0 ? (
-              <p className="text-small text-muted-foreground">
+              <Text size="small" tone="muted" shrink={false}>
                 <Trans>Nulla di collegato: comincia dai consigliati qui sotto.</Trans>
-              </p>
+              </Text>
             ) : (
               <FlatList>
                 {yourRows.map((row) => (
@@ -752,7 +753,7 @@ export function PluginPanel({ initial }: { initial?: PluginPanelInitial }): Reac
               ))}
             </FlatList>
           ) : (
-            <p className="text-small text-muted-foreground"><Trans>Nessuna app trovata. Prova con un altro nome.</Trans></p>
+            <Text size="small" tone="muted" shrink={false}><Trans>Nessuna app trovata. Prova con un altro nome.</Trans></Text>
           )}
         </Section>
       )}
@@ -774,7 +775,7 @@ export function PluginPanel({ initial }: { initial?: PluginPanelInitial }): Reac
             </div>
           )}
           {skillRows.length === 0 && (
-            <p className="text-small text-muted-foreground"><Trans>Nessuna skill. Creane una, importala, o chiedi a un bot di salvarne una.</Trans></p>
+            <Text size="small" tone="muted" shrink={false}><Trans>Nessuna skill. Creane una, importala, o chiedi a un bot di salvarne una.</Trans></Text>
           )}
           {skillRows.length > 0 && (
             <FlatList>
@@ -795,7 +796,7 @@ export function PluginPanel({ initial }: { initial?: PluginPanelInitial }): Reac
               ))}
             </div>
             {(catalogRows.length === 0)
-              ? <p className="text-small text-muted-foreground"><Trans>Nessuna skill trovata</Trans></p>
+              ? <Text size="small" tone="muted" shrink={false}><Trans>Nessuna skill trovata</Trans></Text>
               : SKILL_CATEGORIES.filter((c) => catalogRows.some((e) => e.category === c)).map((c) => (
                 <Section key={c} title={t`${skillCategoryLabel(c)}`}>
                   <FlatList>
@@ -813,7 +814,7 @@ export function PluginPanel({ initial }: { initial?: PluginPanelInitial }): Reac
                           trailing={
                             <>
                               {state !== 'available' && <span className="rounded-full border border-border/50 px-2 py-0.5 text-caption text-muted-foreground"><Trans>Aggiunta</Trans></span>}
-                              {state === 'update' && <span className="text-caption text-waiting"><Trans>Aggiornamento disponibile</Trans></span>}
+                              {state === 'update' && <Text as="span" size="caption" tone="waiting" shrink={false}><Trans>Aggiornamento disponibile</Trans></Text>}
                             </>
                           }
                         />
@@ -839,11 +840,11 @@ export function PluginPanel({ initial }: { initial?: PluginPanelInitial }): Reac
             testId="plugin-connected-table"
           />
           {connectedRows.length === 0 && (
-            <p className="text-small text-muted-foreground"><Trans>Nessun collegamento con questi filtri.</Trans></p>
+            <Text size="small" tone="muted" shrink={false}><Trans>Nessun collegamento con questi filtri.</Trans></Text>
           )}
-          <p className="text-caption text-muted-foreground">
+          <Text size="caption" tone="muted" shrink={false}>
             <Trans>Cliccando una riga si apre la sua scheda. «Da sistemare» raccoglie quelli che non partono o hanno l'accesso scaduto, così non restano rotti in silenzio.</Trans>
-          </p>
+          </Text>
         </Section>
       )}
 
@@ -863,7 +864,7 @@ export function PluginPanel({ initial }: { initial?: PluginPanelInitial }): Reac
             onClick={() => setDevelopersOpen(true)}
           >
             <Trans>Per sviluppatori</Trans>
-            <span className="text-caption text-muted-foreground"><Trans>gateway, marketplace, registro, chiave</Trans></span>
+            <Text as="span" size="caption" tone="muted" shrink={false}><Trans>gateway, marketplace, registro, chiave</Trans></Text>
           </button>
         )}
       </section>
@@ -1022,10 +1023,10 @@ function YourRow({ row, lang, onOpen, onToggleActive }: {
         <span className="flex items-center gap-1.5">
           <span className="truncate">{shown}</span>
           {row.verified && (
-            <span className="flex shrink-0 items-center gap-0.5 text-caption text-muted-foreground" title={t`verificato`}>
+            <Text as="span" size="caption" tone="muted" shrink={false} className="flex shrink-0 items-center gap-0.5" title={t`verificato`}>
               <BadgeCheck className="size-4" aria-hidden="true" />
               <Trans>verificato</Trans>
-            </span>
+            </Text>
           )}
         </span>
       )}

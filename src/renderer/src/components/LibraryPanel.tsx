@@ -83,6 +83,7 @@ import { PageToolbar } from './ui/page-toolbar'
 import { SearchField } from './ui/search-field'
 import { FilterChipsMenu, FilterChipsInterruttore } from './ui/filter-chips'
 import type { LibraryItemInfo, LibraryContentInfo, SandbotApi } from '../../../shared/types'
+import { Text } from './ui/text'
 
 /** La scelta griglia/elenco resta nel localStorage (try/catch: può mancare). */
 const LIBRARY_VIEW_KEY = 'sandbot:library.view'
@@ -460,7 +461,7 @@ function LibraryList({ initial }: { initial?: LibraryPanelInitial }) {
           data-testid="library-bulk-bar"
           className="flex items-center gap-3 rounded-control border bg-card px-3 py-1.5"
         >
-          <span className="text-body font-medium"><Trans>{bulkIds.length} selezionati</Trans></span>
+          <Text as="span" weight="medium" shrink={false}><Trans>{bulkIds.length} selezionati</Trans></Text>
           <span className="min-w-2 flex-1" />
           <Button
             variant="secondary"
@@ -587,12 +588,12 @@ function LibraryList({ initial }: { initial?: LibraryPanelInitial }) {
                     <span className="flex items-center gap-1.5">
                       {i.pinned && <Star className="size-4 shrink-0 fill-current text-destructive" aria-hidden="true" />}
                       <span className="min-w-0 truncate" title={i.title}>{i.title}</span>
-                      {i.kind === 'document' && <span className="shrink-0 text-caption text-muted-foreground">v{i.currentVersion}</span>}
+                      {i.kind === 'document' && <Text as="span" size="caption" tone="muted" shrink={false} className="shrink-0">v{i.currentVersion}</Text>}
                       {i.tainted && (
-                        <span className="flex shrink-0 items-center gap-1 text-caption text-destructive" title={t`Proveniente da dati esterni`}>
+                        <Text as="span" size="caption" tone="destructive" shrink={false} className="flex shrink-0 items-center gap-1" title={t`Proveniente da dati esterni`}>
                           <TriangleAlert className="size-4" aria-hidden="true" />
                           {t`esterno`}
-                        </span>
+                        </Text>
                       )}
                     </span>
                   }
@@ -607,7 +608,7 @@ function LibraryList({ initial }: { initial?: LibraryPanelInitial }) {
                       )}{' · '}{nameOf(i.authorAgentId)}
                     </>
                   }
-                  trailing={<span className="shrink-0 text-caption text-muted-foreground">{formatDate(i.updatedAt)}</span>}
+                  trailing={<Text as="span" size="caption" tone="muted" shrink={false} className="shrink-0">{formatDate(i.updatedAt)}</Text>}
                 />
               </button>
               <LibraryItemMenu
@@ -928,16 +929,16 @@ function LibraryItemView({ id }: { id: string }) {
               <span>{content.authorName}</span>
               {/* il «⚠» di prima è l'icona dell'avviso; il testo dice il resto */}
               {item?.tainted && (
-                <span className="flex items-center gap-1 text-destructive">
+                <Text as="span" size="inherit" tone="destructive" shrink={false} className="flex items-center gap-1">
                   <TriangleAlert className="size-4" aria-hidden="true" />
                   {t`Proveniente da dati esterni`}
-                </span>
+                </Text>
               )}
             </span>
           ) : undefined}
           actions={item ? (
             <>
-              <span className="text-caption text-muted-foreground">{item.id}</span>
+              <Text as="span" size="caption" tone="muted" shrink={false}>{item.id}</Text>
               {/* B4: al posto dei bottoni (Esporta/Fissa/Rinomina/Cancella col confirm del browser) il «⋯» della voce; l'id resta */}
               <LibraryItemMenu item={item} where="view" showOpen={false} onChanged={() => void refresh(version ?? undefined)} onError={setErr} />
             </>
@@ -947,18 +948,18 @@ function LibraryItemView({ id }: { id: string }) {
       contentClassName="flex flex-col gap-block pt-4 pb-10"
     >
       {err && (
-        <div className="flex flex-wrap items-center gap-2 text-body text-destructive">
+        <Text as="div" tone="destructive" shrink={false} className="flex flex-wrap items-center gap-2">
           {err}
           <Button variant="ghost" size="sm" onClick={() => openLibrary('')}><Trans>torna alla lista</Trans></Button>
-        </div>
+        </Text>
       )}
-      {!body && !err && <p className="text-body text-muted-foreground">…</p>}
+      {!body && !err && <Text tone="muted" shrink={false}>…</Text>}
       {body && (
         <>
           {body.kind === 'document' && (
             <>
               {/* le versioni: un interruttore a pastiglie (come griglia/elenco in testata); il ripristino è un'azione a parte */}
-              <div className="flex flex-wrap items-center gap-2 text-small text-muted-foreground">
+              <Text as="div" size="small" tone="muted" shrink={false} className="flex flex-wrap items-center gap-2">
                 <Trans>Versioni:</Trans>
                 <div className="flex items-center rounded-full bg-muted p-0.5">
                   {body.versions.map((v) => (
@@ -985,7 +986,7 @@ function LibraryItemView({ id }: { id: string }) {
                     <Trans>Ripristina v{version} come nuova versione</Trans>
                   </Button>
                 )}
-              </div>
+              </Text>
               <DocumentBody
                 markdown={body.content ?? ''}
                 onOpenDoc={(docId) => openPage(docId, 'library')} docExists={(docId) => docIds.has(docId)}

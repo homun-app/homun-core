@@ -360,7 +360,7 @@ export function PluginCard({ app, server, initial, initialTab, directEnabledFor,
               {!stateOk && (
                 <span className={`block truncate ${stateTone}`} data-testid="plugin-card-state">{state.label}</span>
               )}
-              {why !== '' && <span className="block truncate text-muted-foreground" title={why} data-testid="plugin-card-why">{why}</span>}
+              {why !== '' && <Text as="span" size="inherit" tone="muted" truncate shrink={false} className="block" title={why} data-testid="plugin-card-why">{why}</Text>}
               {lastTest !== null && (
                 <span className={`block truncate ${lastTest.ok ? 'text-chart-2' : 'text-destructive'}`} title={lastTest.error ?? ''} data-testid="plugin-card-test-result">
                   {lastTest.ok ? t`collegato · ${(lastTest.tools ?? []).length} strumenti` : clipErrorText(lastTest.error ?? '')}
@@ -413,9 +413,9 @@ export function PluginCard({ app, server, initial, initialTab, directEnabledFor,
               <FlatList>
                 {/* la riga d'intestazione: nome del gruppo · N, il selettore del gruppo a destra */}
                 <div className="flex items-center justify-between gap-3 py-2" data-testid={`plugin-group-head-${g}`}>
-                  <h3 className="text-caption font-medium text-muted-foreground">
+                  <Text as="h3" size="caption" tone="muted" weight="medium" shrink={false}>
                     {label} <span>· {list.length}</span>
-                  </h3>
+                  </Text>
                   <GroupSelect
                     testid={`plugin-group-select-${g}`}
                     fixed={list.every((x) => x.fixedAsk !== null)}

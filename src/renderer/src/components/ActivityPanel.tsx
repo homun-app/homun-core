@@ -36,6 +36,7 @@ import { FilterChipsScelta } from './ui/filter-chips'
 import { FlatList } from './ui/flat-list'
 import { PageHeader } from './ui/page-header'
 import { PageShell } from './ui/page-shell'
+import { Text } from './ui/text'
 
 const FILTER_LABELS: Record<ActivityFilter, MessageDescriptor> = {
   all: msg`Tutti`,
@@ -107,17 +108,17 @@ function ActivityListRow({ row, onOpen }: { row: ActivityRow; onOpen(row: Activi
         <span className="flex items-center gap-2">
           {/* C3 (fase linguaggio): il nome del bot nel COLORE DEL TESTO — il colore del bot sta nel puntino (BotDot, la palette --bot-dot-*) */}
           <BotDot color={info.avatar.color} />
-          <span className="truncate text-body font-medium">{agent.name}</span>
-          {row.routine && <span className="shrink-0 text-small text-muted-foreground">· <Trans>routine</Trans></span>}
+          <Text as="span" weight="medium" truncate shrink={false}>{agent.name}</Text>
+          {row.routine && <Text as="span" size="small" tone="muted" shrink={false} className="shrink-0">· <Trans>routine</Trans></Text>}
           <span className="flex-1" />
           {/* lo stato non va a capo: cede il nome */}
           <span className={`shrink-0 whitespace-nowrap text-caption ${statusCls}`}>{statusText}</span>
         </span>
         {conTitolo && (
-          <span className="mt-0.5 block truncate text-body">{row.kind === 'waiting' ? <Trans>ha bisogno di te</Trans> : row.title}</span>
+          <Text as="span" truncate shrink={false} className="mt-0.5 block">{row.kind === 'waiting' ? <Trans>ha bisogno di te</Trans> : row.title}</Text>
         )}
         {row.status === 'done' && row.summary && (
-          <span className="mt-0.5 block truncate text-small text-muted-foreground">{row.summary}</span>
+          <Text as="span" size="small" tone="muted" truncate shrink={false} className="mt-0.5 block">{row.summary}</Text>
         )}
       </span>
     </button>
@@ -199,7 +200,7 @@ export function ActivityPanel({ activityInitial }: { activityInitial?: GlobalAct
         </div>
       )}
       {!failed && data === null ? (
-        <p className="text-small text-muted-foreground"><Trans>caricamento…</Trans></p>
+        <Text size="small" tone="muted" shrink={false}><Trans>caricamento…</Trans></Text>
       ) : data !== null && rows.length === 0 ? (
         <p className="pt-10 text-center text-body text-muted-foreground">
           <Trans>Nessun lavoro qui: i compiti dei bot e le loro routine finiscono in questo elenco.</Trans>

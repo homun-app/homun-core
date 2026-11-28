@@ -45,6 +45,7 @@ import { PageHeader } from './ui/page-header'
 import { PageShell } from './ui/page-shell'
 import { Section } from './ui/section'
 import { UnderlineTabs } from './ui/underline-tabs'
+import { Text } from './ui/text'
 
 /** Le etichette dei chip di categoria (come la coda della squadra, tavola 2). */
 const CATEGORY_LABEL: Record<SquadPendingApprovalInfo['category'], MessageDescriptor> = {
@@ -149,23 +150,23 @@ function CenterCard({ r, now }: { r: ApprovalsCenterRow; now: number }) {
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-muted px-2 py-0.5 text-caption">{i18n.t(CATEGORY_LABEL[r.category])}</span>
-        {r.why && <span className="text-caption text-muted-foreground">{i18n.t(WHY_LABEL[r.why]!)}</span>}
+        {r.why && <Text as="span" size="caption" tone="muted" shrink={false}>{i18n.t(WHY_LABEL[r.why]!)}</Text>}
       </div>
       {/* il titolo della card è il nome del bot (text-body, peso medio); il resto della riga (il sottoagente, l'attesa) è grigio, in text-small */}
-      <p className="mt-2 text-body">
-        <span className="font-medium">{r.botName}</span>
-        {r.fromSubagent && <span className="text-small text-muted-foreground"> · <Trans>tramite un sottoagente</Trans></span>}
-        <span className="text-small text-muted-foreground"> · <Trans>aspetta da {timeAgo(r.when, now)}</Trans></span>
-      </p>
-      <p className="mt-1 text-body">{r.phrase}</p>
+      <Text shrink={false} className="mt-2">
+        <Text as="span" size="inherit" weight="medium" shrink={false}>{r.botName}</Text>
+        {r.fromSubagent && <Text as="span" size="small" tone="muted" shrink={false}> · <Trans>tramite un sottoagente</Trans></Text>}
+        <Text as="span" size="small" tone="muted" shrink={false}> · <Trans>aspetta da {timeAgo(r.when, now)}</Trans></Text>
+      </Text>
+      <Text shrink={false} className="mt-1">{r.phrase}</Text>
       {r.preview && (
-        <p className="mt-1 text-small text-muted-foreground">
+        <Text size="small" tone="muted" shrink={false} className="mt-1">
           {r.preview.to && <Trans>A: {r.preview.to}</Trans>}
           {r.preview.to && r.preview.subject ? ' · ' : ''}
           {r.preview.subject && <Trans>Oggetto: {r.preview.subject}</Trans>}
           {r.preview.url && (r.preview.url.startsWith('http') ? r.preview.url.replace(/^https?:\/\//, '') : r.preview.url)}
           {r.preview.origin && r.preview.origin.replace(/^https?:\/\//, '')}
-        </p>
+        </Text>
       )}
       {editing && (
         <div className="mt-3">
@@ -321,9 +322,9 @@ function GroupSection({ g, now }: { g: ApprovalsGroup; now: number }) {
         {hidden.map((h) => (
           // la riga quieta delle altre: alta 40 (come le righe di solo testo), col bottone «Vedi» dentro
           <div key={h.category} className="flex items-center justify-between gap-3 rounded-surface bg-muted/50 py-1 pl-4 pr-1">
-            <span className="min-w-0 flex-1 truncate text-body text-muted-foreground">
+            <Text as="span" tone="muted" truncate className="flex-1">
               +{h.rows.length} {h.rows[0]!.phrase.replace(/\.$/, '').slice(0, 60)}{h.rows[0]!.phrase.length > 60 ? '…' : ''}, <Trans>di {h.rows[0]!.botName}</Trans>
-            </span>
+            </Text>
             <Button variant="ghost" size="sm" onClick={() => setExpanded((v) => ({ ...v, [h.category]: true }))}>
               <Trans>Vedi</Trans>
             </Button>
@@ -451,7 +452,7 @@ export function ApprovalsCenter({ registroInitial }: { registroInitial?: Registr
             {/* la rassicurazione in fondo all'elenco: l'azione «Registro di oggi» sta in testata */}
             <div className="flex items-center gap-3 rounded-surface bg-muted/50 p-4">
               <ShieldCheck className="size-4 shrink-0 text-muted-foreground" />
-              <p className="text-small text-muted-foreground"><Trans>Nessuna richiesta di dati tuoi, pagamenti o invii passa senza di te.</Trans></p>
+              <Text size="small" tone="muted" shrink={false}><Trans>Nessuna richiesta di dati tuoi, pagamenti o invii passa senza di te.</Trans></Text>
             </div>
           </>
         )}
@@ -498,16 +499,16 @@ function RegistroView({ log, grants, filter, reload }: {
             secondary={r.choiceDomain ?? undefined}
           />
         )
-        return r.decision === 'deny' || r.decision === 'expired' ? <span className="text-muted-foreground">{esito}</span> : esito
+        return r.decision === 'deny' || r.decision === 'expired' ? <Text as="span" size="inherit" tone="muted" shrink={false}>{esito}</Text> : esito
       }
     }
   ]
 
   return (
     <div className="flex flex-col gap-section" data-testid="approvals-registro">
-      {log === null && <p className="text-small text-muted-foreground"><Trans>caricamento…</Trans></p>}
+      {log === null && <Text size="small" tone="muted" shrink={false}><Trans>caricamento…</Trans></Text>}
       {log !== null && rows.length === 0 && (
-        <p className="text-small text-muted-foreground"><Trans>Nessuna decisione registrata.</Trans></p>
+        <Text size="small" tone="muted" shrink={false}><Trans>Nessuna decisione registrata.</Trans></Text>
       )}
       {days.map((d) => (
         // il giorno è l'indice della tabella: «oggi», «ieri», la data (l'iniziale in maiuscolo la mette capitalize)
@@ -517,18 +518,18 @@ function RegistroView({ log, grants, filter, reload }: {
       ))}
       {/* «Consentiti sempre»: le grant attive, ciascuna con Revoca */}
       <Section size="body" testId="approvals-registro-grants" title={<Trans>Consentiti sempre</Trans>}>
-        <p className="text-small text-muted-foreground"><Trans>Ciò che i bot possono fare senza chiedere. Revoca e la chiamata successiva torna a chiedere.</Trans></p>
+        <Text size="small" tone="muted" shrink={false}><Trans>Ciò che i bot possono fare senza chiedere. Revoca e la chiamata successiva torna a chiedere.</Trans></Text>
         {grants !== null && grants.length === 0 && (
-          <p className="text-small text-muted-foreground"><Trans>Nessun consenso sempre attivo.</Trans></p>
+          <Text size="small" tone="muted" shrink={false}><Trans>Nessun consenso sempre attivo.</Trans></Text>
         )}
         {groupGrantsByBot(grants ?? []).map((group) => (
           // un'etichetta per bot (U7: il gruppo del bot, «Tutti i bot» per ultimo), sotto le sue concessioni a filo
           <div key={group.agentId ?? 'tutti'}>
-            <h3 className="text-caption font-medium text-muted-foreground">
+            <Text as="h3" size="caption" tone="muted" weight="medium" shrink={false}>
               {group.agentId === null
                 ? <Trans>Tutti i bot</Trans>
                 : agents.find((a) => a.id === group.agentId)?.name ?? group.agentId}
-            </h3>
+            </Text>
             <FlatList>
               {group.grants.map((g) => (
                 <FlatRow
