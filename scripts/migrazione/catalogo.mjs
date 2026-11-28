@@ -17,8 +17,8 @@ import { èFunzione, leggi, nomeTag, senzaParentesi, scorri, tipoDi } from './as
 // le regole del tetto (quali classi sono visive, quali di disposizione): dopo l'aggancio, vedi node-ts.mjs
 const { èDisposizione, èVisiva } = await import('../../src/__tests__/guardie/tetto-regole.ts')
 
-/** Sopra questo numero di combinazioni di varianti un componente non si legge. */
-export const MAX_COMBINAZIONI = 4096
+/** Sopra questo numero di combinazioni di varianti un componente non si legge. (Text, con `as` che non cambia le classi, arriva a 8316: i prodotti restano 504.) */
+export const MAX_COMBINAZIONI = 10_000
 
 /** I valori veri dei pacchetti esterni con cui il catalogo compone le classi. */
 const ESTERNI = { 'class-variance-authority': { cva }, clsx: { clsx } }
@@ -211,6 +211,8 @@ function propsDi(tipo, mod, visti) {
   const props = new Map()
   if (!tipo || visti.has(tipo)) return props
   visti.add(tipo)
+  // un alias (`type P = …`): le proprietà di ciò a cui è uguale (le sue parti generiche, come `AttributiDi<TAG>`, non ne hanno di leggibili)
+  if (tipo.type === 'TSTypeAliasDeclaration') return propsDi(tipo.typeAnnotation, mod, visti)
   const membri = tipo.members ?? (Array.isArray(tipo.body) ? tipo.body : [])  // TSTypeLiteral.members · TSInterfaceBody.body
   for (const m of membri) if (m.type === 'TSPropertySignature' && m.typeAnnotation) props.set(m.key.name ?? String(m.key.value), m.typeAnnotation.typeAnnotation)
   if (tipo.type === 'TSIntersectionType') for (const parte of tipo.types) for (const [k, v] of propsDi(parte, mod, visti)) if (!props.has(k)) props.set(k, v)
@@ -261,8 +263,11 @@ function variantiDi(fn, mod) {
       else if (p.type === 'AssignmentPattern' && p.left.type === 'Identifier') lega(p.left.name, p.right)
     }
   } else if (pattern.type === 'Identifier') for (const nome of props.keys()) lega(nome, null)
+  // un generico della funzione (`TAG extends TextTag`) vale come il suo vincolo: è così che si legge `as?: TAG`
+  const tipi = new Map(mod.tipi)
+  for (const p of fn.typeParameters?.params ?? []) if (p.constraint) tipi.set(p.name, { type: 'TSTypeAliasDeclaration', typeAnnotation: p.constraint })
   for (const nome of out.nomi) {
-    const valori = valoriDiTipo(props.get(nome), mod, new Set())
+    const valori = valoriDiTipo(props.get(nome), { tipi }, new Set())
     // senza default si prova anche «non data» (undefined): è il prodotto col nome dell'oggetto solo
     if (valori) out.valori[nome] = out.defaults[nome] === undefined ? [undefined, ...valori] : valori
   }
@@ -316,6 +321,9 @@ function analizzaComponente(nome, fn, mod) {
   const fissa = attr.value.type === 'StringLiteral'
   const prodotti = new Map()
   let errore = null
+  // il tag di default: quello che rende la combinazione scritta con meno prop esplicite (`as` non dato)
+  let tagDefault = null
+  let minEsplicite = Infinity
   for (const combo of fissa ? [{}] : cartesiani(liste)) {
     const a = { mod, valori: { className: '', ...combo }, locali: new Map(), cache: new Map() }
     raccogliLocali(fn.body, a)
@@ -333,13 +341,22 @@ function analizzaComponente(nome, fn, mod) {
       const chiave = chiaveClassi(String(cls))
       const esplicite = liste.filter((l) => !omessa(combo[l.nome], defaults[l.nome])).length
       const visto = prodotti.get(chiave)
-      if (!visto || esplicite < visto.esplicite) prodotti.set(chiave, { classi: chiave.split(' '), etichetta: etichettaDi(nomi, combo, defaults), props: Object.fromEntries(liste.filter((l) => !omessa(combo[l.nome], defaults[l.nome])).map((l) => [l.nome, combo[l.nome]])), tag, esplicite })
+      const prodotto = { etichetta: etichettaDi(nomi, combo, defaults), props: Object.fromEntries(liste.filter((l) => !omessa(combo[l.nome], defaults[l.nome])).map((l) => [l.nome, combo[l.nome]])), tag, esplicite }
+      // lo stesso insieme di classi con più tag (una prop `as`, M1 di migrazione-catalogo): UN prodotto, con tutti i tag che lo rendono;
+      // il rappresentante è chi dà quelle classi con meno prop esplicite
+      if (!visto) prodotti.set(chiave, { classi: chiave ? chiave.split(' ') : [], ...prodotto, tags: new Set([tag]) })
+      else {
+        visto.tags.add(tag)
+        if (esplicite < visto.esplicite) Object.assign(visto, prodotto)
+      }
+      if (tag != null && esplicite < minEsplicite) { tagDefault = tag; minEsplicite = esplicite }
     } catch (e) { errore ??= e.message }
   }
   if (!prodotti.size) return { ...esito, tag: èRiferimento(tagNodo) ? null : nomeTag(tagNodo, mod.testo), stato: 'non letto', motivo: errore }
-  // di ogni prodotto: le classi visive (l'ordine della guardia: non di disposizione) e tutte quelle fuori la disposizione
-  esito.prodotti = [...prodotti.values()].map(({ esplicite, ...p }) => ({ ...p, visive: p.classi.filter((c) => !èDisposizione(c) && èVisiva(c)), proprie: p.classi.filter((c) => !èDisposizione(c)) }))
-  esito.tag = esito.prodotti.find((p) => p.tag)?.tag ?? null
+  // di ogni prodotto: le classi visive (l'ordine della guardia: non di disposizione) e tutte quelle fuori la disposizione; i tag con cui si rende
+  esito.prodotti = [...prodotti.values()].map(({ esplicite, tags, ...p }) => ({ ...p, tags: [...tags].sort(), visive: p.classi.filter((c) => !èDisposizione(c) && èVisiva(c)), proprie: p.classi.filter((c) => !èDisposizione(c)) }))
+  // il tag dell'oggetto è quello di default; `tags` di ogni prodotto sono tutti quelli con cui si rende
+  esito.tag = tagDefault ?? esito.prodotti[0].tag
   if (errore) { esito.stato = 'parziale'; esito.motivo = `${errore} (in ${prodotti.size} prodotti letti su ${quante} combinazioni)` }
   return esito
 }

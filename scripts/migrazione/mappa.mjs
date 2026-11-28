@@ -264,16 +264,17 @@ function indiceDelCatalogo(catalogo) {
  * visive col suo tag: IDENTICI quelli le cui classi ci sono già tutte
  * sull'elemento — sostituirlo lascia lo stesso DOM; VICINI quelli che portano
  * in più SOLO classi di disposizione (per esempio `Text` porta min-w-0). Chi
- * porta altro (stati, cursori…) o rende un tag diverso non viene.
+ * porta altro (stati, cursori…) o rende un tag diverso senza una prop che lo renda non viene.
  */
 function corrispondenzeDi(voce, indice) {
   const identiche = [], vicine = []
   if (voce.tag == null) return { identiche, vicine }
   const classe = new Set([...voce.visive, ...voce.disposizione, ...voce.altre])
   for (const { oggetto, prodotto } of indice.get(chiaveClassi(voce.visive.join(' '))) ?? []) {
-    if (prodotto.tag !== voce.tag) continue
+    // il tag: l'oggetto lo rende di default, o con una prop (`as` di Text, M1)
+    if (prodotto.tag !== voce.tag && !prodotto.tags?.includes(voce.tag)) continue
     const inPiu = prodotto.classi.filter((c) => !classe.has(c))
-    const nome = [oggetto, prodotto.etichetta].filter(Boolean).join(' ')
+    const nome = [oggetto, prodotto.tag === voce.tag ? '' : `as="${voce.tag}"`, prodotto.etichetta].filter(Boolean).join(' ')
     if (!inPiu.length) identiche.push(nome)
     else if (inPiu.every(èDisposizione)) vicine.push({ nome, inPiu })
   }

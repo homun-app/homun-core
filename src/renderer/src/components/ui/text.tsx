@@ -4,14 +4,24 @@
 // components/ui/ non si sceglie più la taglia di un testo col className: si
 // chiede il pezzo. Il peso resta al chiamante SOLO come variante chiusa
 // (normal, medium, semibold — i tre del tema).
+//
+// Fase migrazione-catalogo (M1): il testo non è sempre un paragrafo. Per
+// spostare sulle pagine il testo scritto a mano SENZA cambiare un pixel
+// (codemod «testo», M2; applicazione, M3) Text rende anche il tag che quel
+// testo ha già (`as`) e sa non mettere la taglia (`size="inherit"`) né il
+// min-w-0 (`shrink={false}`). Con le prop di prima le classi sono quelle di
+// prima, byte per byte.
 import type { ReactNode } from 'react'
 import { cn } from '../../lib/utils'
 
-export type TextSize = 'page' | 'title' | 'body' | 'small' | 'caption' | 'reading'
+export type TextSize = 'page' | 'title' | 'body' | 'small' | 'caption' | 'reading' | 'inherit'
 export type TextTone = 'normal' | 'muted' | 'destructive' | 'ok' | 'waiting' | 'primary'
 export type TextWeight = 'normal' | 'medium' | 'semibold'
+/** Il tag che il testo è davvero: un paragrafo (il default), un pezzo di riga, un'etichetta, un titolo, una voce… */
+export type TextTag = 'p' | 'span' | 'div' | 'label' | 'h2' | 'h3' | 'strong' | 'li' | 'figcaption' | 'legend'
 
-const SIZE: Record<TextSize, string> = {
+/** Le taglie con una classe loro: `inherit` non ce l'ha (la taglia viene dal padre). */
+const SIZE: Record<Exclude<TextSize, 'inherit'>, string> = {
   page: 'text-page',
   title: 'text-title',
   body: 'text-body',
@@ -39,13 +49,13 @@ const WEIGHT: Record<TextWeight, string> = {
   semibold: 'font-semibold'
 }
 
-/**
- * Il testo: taglia dei token (con la sua interlinea), tono e peso come
- * varianti chiuse. `truncate` e `wrap` decidono se la riga si taglia o va a
- * capo (il default dipende dalla taglia: i titoli si troncano, il corpo no).
- */
-export function Text({ size = 'body', tone = 'normal', weight = 'normal', truncate, className, children, testId, ...rest }: {
-  /** la taglia: page 28 · title 20 · body 14 (default) · small 13 · caption 12 · reading 16 */
+/** Gli attributi del tag che Text rende — quelli del PADRE no: `ref` non si passa (le voci con ref restano a mano). */
+type AttributiDi<TAG extends TextTag> = TAG extends keyof React.JSX.IntrinsicElements ? Omit<React.JSX.IntrinsicElements[TAG], 'ref'> : never
+
+export type TextProps<TAG extends TextTag = 'p'> = {
+  /** il tag: p (default) · span · div · label (con `htmlFor`) · h2 · h3 · strong · li · figcaption · legend */
+  as?: TAG
+  /** la taglia: page 28 · title 20 · body 14 (default) · small 13 · caption 12 · reading 16 · inherit (nessuna classe: viene dal padre) */
   size?: TextSize
   /** il tono: normale · grigio (le seconde righe) · errore · riuscito · attesa · l'inchiostro dell'app (chi lavora) */
   tone?: TextTone
@@ -53,17 +63,29 @@ export function Text({ size = 'body', tone = 'normal', weight = 'normal', trunca
   weight?: TextWeight
   /** su una riga sola, col ellissi */
   truncate?: boolean
+  /** può stringersi sotto il suo contenuto in una riga flessibile (default): porta min-w-0; `false` quando il testo deve tenere la sua larghezza */
+  shrink?: boolean
   children: ReactNode
   className?: string
   testId?: string
-} & React.HTMLAttributes<HTMLParagraphElement>): ReactNode {
+} & AttributiDi<TAG>
+
+/**
+ * Il testo: taglia dei token (con la sua interlinea), tono e peso come
+ * varianti chiuse, nel tag che è davvero (`as`). `truncate` decide se la riga
+ * si taglia; `shrink` se può stringersi (min-w-0). Gli altri attributi —
+ * quelli del tag scelto — passano al tag (di una label anche `htmlFor`).
+ */
+export function Text<TAG extends TextTag = 'p'>({ as, size = 'body', tone = 'normal', weight = 'normal', truncate, shrink = true, className, children, testId, ...rest }: TextProps<TAG>): ReactNode {
+  const Tag = as ?? 'p'
   return (
-    <p
-      className={cn('min-w-0', SIZE[size], TONE[tone], WEIGHT[weight], truncate && 'truncate', className)}
+    <Tag
+      className={cn(shrink && 'min-w-0', size === 'inherit' ? null : SIZE[size], TONE[tone], WEIGHT[weight], truncate && 'truncate', className)}
       {...(testId ? { 'data-testid': testId } : {})}
-      {...rest}
+      // gli attributi passano al tag qualunque sia: il tipo giusto per quel tag lo controlla chi chiama (AttributiDi<TAG>)
+      {...(rest as React.HTMLAttributes<HTMLElement>)}
     >
       {children}
-    </p>
+    </Tag>
   )
 }

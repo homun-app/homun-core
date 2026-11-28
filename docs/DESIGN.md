@@ -232,7 +232,7 @@ La riga dell'impaginazione (NON la riga di elenco: quella è ListRow): figli uno
 Galleria: impaginazione.
 
 ### text
-Il testo del catalogo: le sei taglie dei token (page 28 · title 20 · body 14, il default · small 13 · caption 12 · reading 16), ognuna con la sua interlinea; `tone` normale · grigio (le seconde righe) · errore · riuscito · attesa · l'inchiostro dell'app (`primary`: chi lavora — «al lavoro» nella card dell'aiutante, K4a); `weight` i tre pesi del tema (400 · 500 etichette e titoli di riga · 600 titoli); `truncate` per la riga che si taglia. Fuori da ui/ non si sceglie più la taglia di un testo col className.
+Il testo del catalogo: le sei taglie dei token (page 28 · title 20 · body 14, il default · small 13 · caption 12 · reading 16), ognuna con la sua interlinea; `tone` normale · grigio (le seconde righe) · errore · riuscito · attesa · l'inchiostro dell'app (`primary`: chi lavora — «al lavoro» nella card dell'aiutante, K4a); `weight` i tre pesi del tema (400 · 500 etichette e titoli di riga · 600 titoli); `truncate` per la riga che si taglia. Fuori da ui/ non si sceglie più la taglia di un testo col className. Il tag è quello che il testo è davvero — `as`: p (il default) · span · div · label (con `htmlFor`) · h2 · h3 · strong · li · figcaption · legend; `size="inherit"` quando la taglia viene dal padre; `shrink={false}` quando non deve stringersi (niente `min-w-0`): con le prop di prima le classi sono quelle di prima.
 Galleria: testo.
 
 ### app-logo

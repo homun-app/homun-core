@@ -174,7 +174,12 @@ describe('migrazione-catalogo M0: il catalogo letto dal sorgente', () => {
     const per = (nome: string) => catalogo.find((o) => o.nome === nome)!
     expect(per('Text').tag).toBe('p')
     expect(per('Text').prodotti.find((p) => p.etichetta === 'size="small" tone="muted"')!.classi).toEqual(['min-w-0', 'text-muted-foreground', 'text-small'])
-    expect(per('Text').prodotti).toHaveLength(6 * 6 * 3 * 2)
+    // M1 (migrazione-catalogo): 7 taglie (c'è inherit) × 6 toni × 3 pesi × shrink sì/no × truncate sì/no; `as` non cambia le classi,
+    // così ogni prodotto ha UN insieme di classi e i dieci tag con cui Text lo rende (il default è p)
+    expect(per('Text').prodotti).toHaveLength(7 * 6 * 3 * 2 * 2)
+    expect(per('Text').prodotti.every((p) => p.tags.length === 10)).toBe(true)
+    expect(per('Text').prodotti.find((p) => p.etichetta === 'size="inherit" shrink={false}')!.classi).toEqual([])
+    expect(per('Text').prodotti.find((p) => p.etichetta === 'size="inherit" tone="muted" shrink={false}')!.props).toEqual({ size: 'inherit', tone: 'muted', shrink: false })
     expect(per('Tag').prodotti.find((p) => p.etichetta === '')!.classi).toEqual(['bg-muted', 'inline-flex', 'items-center', 'px-1.5', 'py-0.5', 'rounded-control', 'shrink-0', 'text-caption', 'text-muted-foreground'])
     expect(per('Card').prodotti.map((p) => p.etichetta).sort()).toEqual(['', 'padding="none"'])
     // Button compone con cva: la forma di tipo (primary è una pillola), il respiro che cresce con l'altezza, l'icona senza respiro
