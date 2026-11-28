@@ -162,23 +162,23 @@ describe('K3 (fase conversione-chat): ChatCard — la superficie da sola, il tit
     expect(cls(findAll(parseHtml(renderHtml(ce(CardBlock, { tone: 'card' }, 'x'))), (x) => x.tag === 'div')[0]!)).toEqual(['rounded-control', 'bg-card', 'p-3'])
   })
 
-  it('SU_CARD (dal catalogo, con Button) è il secondario DENTRO una card in chat: fondo card, un passo più chiaro — si aggiunge a variant="secondary" senza togliergli il resto', async () => {
-    const { SU_CARD, Button } = await import('../components/ui/button')
-    expect(SU_CARD).toBe('bg-card hover:bg-card/80')
-    const n = findAll(parseHtml(renderHtml(ce(Button, { variant: 'secondary', className: SU_CARD }, 'Rifiuta'))), (x) => x.tag === 'button')[0]!
+  it('K4a: il secondario DENTRO una card in chat è la variante chiusa di Button (surface="card"): fondo card, un passo più chiaro — senza classi aggiunte a mano (le SU_CARD di K3 sono via)', async () => {
+    const { Button } = await import('../components/ui/button')
+    expect(Object.keys(await import('../components/ui/button'))).not.toContain('SU_CARD')
+    const n = findAll(parseHtml(renderHtml(ce(Button, { variant: 'secondary', surface: 'card' }, 'Rifiuta'))), (x) => x.tag === 'button')[0]!
     for (const k of ['bg-card', 'hover:bg-card/80', 'h-control', 'rounded-control', 'text-foreground', 'font-medium']) expect(cls(n), k).toContain(k)
     expect(cls(n)).not.toContain('bg-muted')
   })
 
   it('nessuna classe morta: nemmeno quelle del titolo grande, della superficie, dell\'incavo (anche d\'attesa) e del secondario sulla card', async () => {
     const { ChatSurface, CardBlock } = await import('../components/ui/chat-card')
-    const { SU_CARD, Button } = await import('../components/ui/button')
+    const { Button } = await import('../components/ui/button')
     const tutte = new Set<string>([
       ...tutto(root({ titolo: 'x', titoloGrande: true })),
       ...tutto(parseHtml(renderHtml(ce(ChatSurface, { tone: 'error' }, 'x')))),
       ...tutto(parseHtml(renderHtml(ce(CardBlock, {}, 'x')))),
       ...tutto(parseHtml(renderHtml(ce(CardBlock, { tone: 'waiting' }, 'x')))),
-      ...cls(findAll(parseHtml(renderHtml(ce(Button, { variant: 'secondary', className: SU_CARD }, 'x'))), (x) => x.tag === 'button')[0]!)
+      ...cls(findAll(parseHtml(renderHtml(ce(Button, { variant: 'secondary', surface: 'card' }, 'x'))), (x) => x.tag === 'button')[0]!)
     ])
     const css = await compileRenderer([...tutte])
     expect(deadClasses(css, [...tutte])).toEqual([])

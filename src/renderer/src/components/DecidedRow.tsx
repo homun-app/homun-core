@@ -16,22 +16,20 @@
 //
 // K3 (fase conversione-chat): il file non disegna più. La riga che si apre è
 // Disclosure (ui/disclosure.tsx), il testo per il modello è Code (ui/code.tsx).
-// CardShell, CardBlock e SU_CARD restano qui come NOMI DI PRIMA per le card
-// non ancora convertite (K4: bozze, domande, aiutanti, presa di controllo…;
-// K5: la chat) e sono già pezzi del catalogo: la superficie di ChatCard
-// senza il suo ritmo (ChatSurface), l'incavo dentro la card (CardBlock). Le
-// card convertite usano ChatCard e i pezzi di components/ui/ direttamente;
-// questi nomi spariscono con l'ultima.
+// K4a: è rimasto UN nome di prima, CardShell — la superficie di ChatCard
+// senza il suo ritmo (ChatSurface) — per le card non ancora convertite (K4b,
+// K5: presa di controllo, immagini, il compito, il task, la chat). Le card
+// convertite usano ChatCard e i pezzi di components/ui/ direttamente (l'incavo
+// è CardBlock del catalogo, il secondario sulla card è Button
+// surface="card"); questo nome sparisce con l'ultima.
 import { useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { Check, X } from 'lucide-react'
 import { formatTime } from '../lib/i18n'
 import { cn } from '../lib/utils'
 import { Disclosure, DisclosureSummary } from './ui/disclosure'
-import { ChatSurface, CardBlock as Block } from './ui/chat-card'
+import { ChatSurface } from './ui/chat-card'
 import { Code } from './ui/code'
-
-export { SU_CARD } from './ui/button'
 
 /**
  * Una riga di sistema che si apre (DS4): le righe di sistema sono Notice
@@ -102,7 +100,7 @@ export function DecidedRow({
   )
 }
 
-/** K3: la superficie di ChatCard senza il suo ritmo (ChatSurface) — per le card non ancora convertite (K4, K5). */
+/** K3: la superficie di ChatCard senza il suo ritmo (ChatSurface) — per le card non ancora convertite (K4b, K5). */
 export function CardShell({
   tone = 'muted',
   className,
@@ -121,18 +119,5 @@ export function CardShell({
     <ChatSurface tone={tone === 'bot' ? 'muted' : tone} className={className} testId={testid}>
       {children}
     </ChatSurface>
-  )
-}
-
-/** K3: l'incavo dentro una card (CardBlock del catalogo), col nome di prima. */
-export function CardBlock({ className, testid, children }: {
-  className?: string
-  testid?: string
-  children: React.ReactNode
-}): React.ReactNode {
-  return (
-    <Block className={className} testId={testid}>
-      {children}
-    </Block>
   )
 }
