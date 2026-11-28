@@ -13,6 +13,7 @@ import { ShieldCheck } from 'lucide-react'
 import { useStore } from '../store'
 import type { GroupAutonomy, GroupInfo } from '../../../shared/types'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog'
+import { Text } from './ui/text'
 
 const btn = 'rounded-full px-4 py-2 text-body transition'
 
@@ -99,12 +100,12 @@ export function TeamAutonomySheet({ group, onClose }: { group: GroupInfo; onClos
             <ShieldCheck className="size-5 text-muted-foreground" />
             <Trans>Autonomia del team</Trans>
           </DialogTitle>
-          <p className="text-body text-muted-foreground">
+          <Text tone="muted" shrink={false}>
             <Trans>{group.name} · vale per tutti i bot del team, finché il team esiste</Trans>
-          </p>
+          </Text>
         </DialogHeader>
         <fieldset className="space-y-2">
-          <legend className="mb-1 text-caption font-semibold text-muted-foreground"><Trans>Quanto fa da sola</Trans></legend>
+          <Text as="legend" size="caption" tone="muted" weight="semibold" shrink={false} className="mb-1"><Trans>Quanto fa da sola</Trans></Text>
           {AUTONOMY_CHOICES.map((c) => (
             <label
               key={c.value}
@@ -118,33 +119,33 @@ export function TeamAutonomySheet({ group, onClose }: { group: GroupInfo; onClos
                 onChange={() => setValue(c.value)}
               />
               <span className="min-w-0">
-                <span className="text-body font-medium">
+                <Text as="span" weight="medium" shrink={false}>
                   {i18n.t(c.title)}
                   {c.recommended ? <span className="ml-2 rounded-full bg-foreground/10 px-2 py-0.5 text-caption font-normal text-muted-foreground"><Trans>consigliata</Trans></span> : null}
-                </span>
-                <span className="mt-0.5 block text-small text-muted-foreground">{i18n.t(c.description)}</span>
+                </Text>
+                <Text as="span" size="small" tone="muted" shrink={false} className="mt-0.5 block">{i18n.t(c.description)}</Text>
               </span>
             </label>
           ))}
         </fieldset>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-surface bg-muted/60 p-4">
-            <p className="text-body font-semibold"><Trans>Fa da sola</Trans></p>
+            <Text weight="semibold" shrink={false}><Trans>Fa da sola</Trans></Text>
             <ul className="mt-1.5 space-y-1 text-small text-foreground/80">
-              {FA_DA_SOLA.map((r, i) => <li key={i} className="flex gap-2"><span aria-hidden className="text-muted-foreground">✓</span>{i18n.t(r)}</li>)}
+              {FA_DA_SOLA.map((r, i) => <li key={i} className="flex gap-2"><Text as="span" size="inherit" tone="muted" shrink={false} aria-hidden>✓</Text>{i18n.t(r)}</li>)}
             </ul>
           </div>
           <div className="rounded-surface bg-muted/60 p-4">
-            <p className="text-body font-semibold"><Trans>Chiede sempre a te</Trans></p>
+            <Text weight="semibold" shrink={false}><Trans>Chiede sempre a te</Trans></Text>
             <ul className="mt-1.5 space-y-1 text-small text-foreground/80">
-              {CHIEDE_SEMPRE.map((r, i) => <li key={i} className="flex gap-2"><span aria-hidden className="text-muted-foreground">•</span>{i18n.t(r)}</li>)}
+              {CHIEDE_SEMPRE.map((r, i) => <li key={i} className="flex gap-2"><Text as="span" size="inherit" tone="muted" shrink={false} aria-hidden>•</Text>{i18n.t(r)}</li>)}
             </ul>
-            <p className="mt-2 text-caption text-muted-foreground"><Trans>Questa colonna non si può svuotare.</Trans></p>
+            <Text size="caption" tone="muted" shrink={false} className="mt-2"><Trans>Questa colonna non si può svuotare.</Trans></Text>
           </div>
         </div>
-        <p className="text-caption text-muted-foreground">
+        <Text size="caption" tone="muted" shrink={false}>
           <Trans>Decidono regole fisse e, se scelto, un revisore che vede solo la tua richiesta e l'azione. Il coordinatore non approva al posto tuo: legge le pagine del web, e una pagina ostile potrebbe convincerlo.</Trans>
-        </p>
+        </Text>
         <DialogFooter>
           <button className={`${btn} bg-muted`} onClick={onClose}>
             <Trans>Annulla</Trans>

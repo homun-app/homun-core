@@ -44,6 +44,7 @@ import { BotMarkdown, proseWithText } from './DocumentMarkdown'
 import { Button } from './ui/button'
 import { Notice } from './ui/notice'
 import { PageColumn } from './ui/page-shell'
+import { Text } from './ui/text'
 
 // le due funzioni pure delle menzioni (lib/mentions.ts): da qui le importano i test
 export { mapText, splitMentions }
@@ -113,8 +114,8 @@ function TeamBotMessage({ m, group }: { m: GroupMessageInfo; group: GroupInfo })
       <div className={RIGA_BOT}>
         {info && <Bot family={info.avatar.family} color={info.avatar.color} state="idle" size={34} track={false} />}
         <div className="min-w-0 rounded-surface px-4 py-3" style={{ background: `color-mix(in oklab, ${color} 12%, var(--muted))` }}>
-          <p className="text-caption font-medium" style={{ color }}>{m.authorName} · <Trans>riepilogo per te</Trans></p>
-          <p className="mt-1 whitespace-pre-wrap text-reading">{mapText(m.text, pill)}</p>
+          <Text size="caption" weight="medium" shrink={false} style={{ color }}>{m.authorName} · <Trans>riepilogo per te</Trans></Text>
+          <Text size="reading" shrink={false} className="mt-1 whitespace-pre-wrap">{mapText(m.text, pill)}</Text>
         </div>
       </div>
     )
@@ -123,9 +124,9 @@ function TeamBotMessage({ m, group }: { m: GroupMessageInfo; group: GroupInfo })
     <div className={RIGA_BOT}>
       {info && <Bot family={info.avatar.family} color={info.avatar.color} state={info.state} size={34} track={false} dimmed={info.dimmed} />}
       <div className="min-w-0">
-        <p className="mb-1 text-small font-medium" style={{ color }}>
+        <Text size="small" weight="medium" shrink={false} className="mb-1" style={{ color }}>
           {m.authorName}{isCoord ? <span className="ml-1 text-caption font-normal text-muted-foreground">· <Trans>coordinatore</Trans></span> : null}
-        </p>
+        </Text>
         <div className={BOLLA_BOT}>
           <BotMarkdown text={m.text} components={components} />
         </div>
@@ -143,12 +144,12 @@ function RelayRow({ m }: { m: GroupMessageInfo }) {
   let p: RelayPayload = {}
   try { p = JSON.parse(m.text) as RelayPayload } catch { p = { text: m.text } }
   return (
-    <p className="flex items-center gap-row-gap text-small text-muted-foreground" data-testid="relay-row">
+    <Text size="small" tone="muted" shrink={false} className="flex items-center gap-row-gap" data-testid="relay-row">
       <span className="grid size-4 shrink-0 place-items-center" aria-hidden="true"><ArrowRight className="size-4" /></span>
       <span className="min-w-0 truncate">
-        <span className="font-medium">{m.authorName}</span> → <span className="font-medium">{p.toName ?? '…'}</span>: {p.text}
+        <Text as="span" size="inherit" weight="medium" shrink={false}>{m.authorName}</Text> → <Text as="span" size="inherit" weight="medium" shrink={false}>{p.toName ?? '…'}</Text>: {p.text}
       </span>
-    </p>
+    </Text>
   )
 }
 
@@ -174,9 +175,9 @@ function ArtifactCard({ m, agents }: { m: GroupMessageInfo; agents: Agent[] }) {
         >
           <FileText className="size-4 shrink-0" aria-hidden /> {p.title ?? 'file'}
         </button>
-        <p className="text-caption text-muted-foreground">
+        <Text size="caption" tone="muted" shrink={false}>
           {m.authorName} · {isDoc ? <Trans>apri a lato</Trans> : <Trans>si apre qui</Trans>}
-        </p>
+        </Text>
       </div>
       {preview !== null && (
         <pre className="max-h-40 flex-1 overflow-auto scroll-thin whitespace-pre-wrap rounded-control bg-card px-3 py-2 text-caption">{preview}</pre>
@@ -191,10 +192,10 @@ function TimelineApprovalCard({ c }: { c: { agentId: string; agentName: string; 
   return (
     // K3, difetto (f): la card è una VOCE della lista della timeline (role="listitem" — riga per R2)
     <div role="listitem" className="w-fit max-w-[85%] rounded-surface bg-card px-4 py-3 shadow-soft" data-testid="timeline-approval">
-      <p className="text-caption text-muted-foreground">
+      <Text size="caption" tone="muted" shrink={false}>
         {c.agentName} · <Trans>chiede a te</Trans>{c.fixed ? <> · <Trans>sempre a te</Trans></> : null}
-      </p>
-      <p className="mt-1 text-reading">{c.phrase}</p>
+      </Text>
+      <Text size="reading" shrink={false} className="mt-1">{c.phrase}</Text>
       {c.pending ? (
         <div className="mt-3 flex gap-2">
           <Button size="sm" onClick={() => resolveGroupApproval(c.agentId, c.approvalId, 'allow', 'once')}>
@@ -222,9 +223,9 @@ function MemberActivity({ agentId }: { agentId: string }) {
         <Bot family={info.avatar.family} color={info.avatar.color} state={info.state === 'thinking' ? 'thinking' : 'speaking'} size={34} track={false} />
         <span aria-hidden="true" className="mt-1 h-1.5 w-7 rounded-full bg-foreground/10" />
       </span>
-      <span aria-live="polite" className="text-body text-muted-foreground">
+      <Text as="span" tone="muted" shrink={false} aria-live="polite">
         {info.agent.name}{' '}{i18n.t(d)}
-      </span>
+      </Text>
     </div>
   )
 }
@@ -352,12 +353,12 @@ export function TeamChat() {
                  stesso nome li prende il controllo dei duplicati della galleria */
               onClick={() => setRightPanel(!rightPanel)}
             >
-              <span className="truncate text-body font-medium">{group.name}</span>
+              <Text as="span" weight="medium" truncate shrink={false}>{group.name}</Text>
               {coordinator && (
-                <span className="truncate text-small text-muted-foreground">· <Trans>Risponde {coordinator.name}</Trans></span>
+                <Text as="span" size="small" tone="muted" truncate shrink={false}>· <Trans>Risponde {coordinator.name}</Trans></Text>
               )}
               {/* Q1 (fase squadra): l'autonomia della squadra, come nel disegno */}
-              <span className="shrink-0 truncate text-small text-muted-foreground">· <Trans>Autonomia:</Trans> {autonomyShortLabel(group.autonomy, i18n)}</span>
+              <Text as="span" size="small" tone="muted" truncate shrink={false} className="shrink-0">· <Trans>Autonomia:</Trans> {autonomyShortLabel(group.autonomy, i18n)}</Text>
             </button>
           </span>
           {rightPanel ? (
@@ -401,10 +402,10 @@ export function TeamChat() {
                 chi le chiede, con «Rivedi tutte» (tavola 1) */}
             {groupPending.length > 0 && (
               <div className="rounded-surface bg-card px-4 py-3 shadow-soft" data-testid="team-pending-bar">
-                <p className="text-body">
-                  <span className="font-semibold"><Trans>{groupPending.length} azioni aspettano te</Trans></span>
-                  <span className="text-muted-foreground"> · {groupPending.slice(0, 3).map((r) => pendingWantsLine(r, i18n)).join(' · ')}{groupPending.length > 3 ? ' · …' : ''}</span>
-                </p>
+                <Text shrink={false}>
+                  <Text as="span" size="inherit" weight="semibold" shrink={false}><Trans>{groupPending.length} azioni aspettano te</Trans></Text>
+                  <Text as="span" size="inherit" tone="muted" shrink={false}> · {groupPending.slice(0, 3).map((r) => pendingWantsLine(r, i18n)).join(' · ')}{groupPending.length > 3 ? ' · …' : ''}</Text>
+                </Text>
                 <Button variant="ghost" size="sm" className="mt-1" onClick={() => setApprovalsQueueOpen(true)}>
                   <Trans>Rivedi tutte</Trans>
                 </Button>
@@ -486,8 +487,8 @@ export function TeamChat() {
                       className={cn('flex h-control-sm w-full items-center gap-2 rounded-control px-3 text-left text-body transition', i === mentionIdx ? 'bg-muted' : 'hover:bg-muted/60')}
                       onClick={() => pickMention(m.name)}
                     >
-                      <span className="text-muted-foreground">@</span>{m.name}
-                      {group.coordinatorId === m.agentId && <span className="ml-auto text-caption text-muted-foreground"><Trans>coordinatore</Trans></span>}
+                      <Text as="span" size="inherit" tone="muted" shrink={false}>@</Text>{m.name}
+                      {group.coordinatorId === m.agentId && <Text as="span" size="caption" tone="muted" shrink={false} className="ml-auto"><Trans>coordinatore</Trans></Text>}
                     </button>
                   ))}
                 </div>
