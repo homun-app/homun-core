@@ -1,3 +1,220 @@
+# fase-conversione-chat (chiusa a K4a)
+
+Base: `main` al commit `17f3d6bd` (la tappa 5 di fase-memoria-engramma-v0619). Ultimo commit di codice: `366fe03d1`. Tag di chiusura: `fase-conversione-chat`, annotato, sul commit di questo REPORT. Spec: `fase-conversione-chat.md`.
+
+La fase si chiude a K4a per decisione di Fabio del 28/11/2026. K4b, K5 e K6 non si fanno: le sostituisce fase-migrazione-catalogo, che sposta tutto a pixel identici con uno script. La sonda delle card non si fa: l'uniformità arriverà con il ridisegno.
+
+Questa chiusura non tocca codice: cambia il solo REPORT. Nessun test e nessuna sonda rilanciati.
+
+## I commit della fase (K1–K4a)
+
+`git log --oneline 17f3d6bd..HEAD` filtrato su «conversione-chat»: 29 commit, qui dal più vecchio al più nuovo. I soggetti più lunghi di 170 lettere sono tagliati con «…»: il testo intero è in `git log`.
+
+Fra `17f3d6bd` e HEAD ci sono 34 commit. Gli altri 5 non sono di questa fase e stanno in mezzo ai suoi: `4c50f4bde`, `8c0c36828`, `f3dad1f9d` e `0b2773b31` (fase memoria-engramma v0.6.19 e v0.6.20, fra `2723e315f` e `3e14ae6b0`) e `2e4390b7d` (CHANGELOG: beta.23, fra `c5f4bd7b4` e `dae2f3d8e`). Nessuno dei 29 tocca `CHANGELOG.md`: `git log --oneline 17f3d6bd..HEAD -- CHANGELOG.md` dà il solo `2e4390b7d`.
+
+**K1** (1)
+
+- `087b2e3cf` K1: prima si vede tutto — la sezione «Card in chat» e la scena chat-squadra-coda
+
+**K2** (5)
+
+- `d54c228e6` K2 (difetto): la card di proposta in errore dice il MOTIVO. Visto in K1: una card di proposta (server MCP, plugin) …
+- `a80451890` K2 (catalogo): ChatCard, il guscio di ogni card in chat — e Tag, Button link, i toni di Text, Notice fill. …
+- `06998fec8` K2 (card di proposta): ConnectorCards13 e ConnectorCard su ProposalCard — tetto 85 → 0 e 36 → 0. …
+- `9bf57c9aa` K2 (PluginCard, il testo): le righe di testo della scheda del plugin sono Text del catalogo — tetto 55 → 35. PluginCard. …
+- `2723e315f` K2 (galleria): riapprovate le scene cambiate dalla conversione delle card di proposta (chiaro e scuro), più le due nuove. Guardate prima con --solo, senza --approva: …
+
+**K3** (15)
+
+- `3e14ae6b0` K3 (catalogo): il corpo di una card in chat — Disclosure, Code, TechDetails; ChatCard prende il titolo grande, la superficie da sola e l'incavo; …
+- `92984a2d2` K3 (DecidedRow): il file non disegna più — la riga che si apre è Disclosure, il testo per il modello è Code — tetto 15 → 0
+- `e570f3ff7` K3 (RuleProposalCard): la regola proposta sta nel guscio (ChatCard) — tetto 7 → 0
+- `0b2159de4` K3 (ApprovalCard): la card di approvazione è LOGICA sopra ChatCard — tetto 62 → 0
+- `1beb9a8d7` K3 (ComposerApproval): il riquadro del campo è la card che il pezzo unico disegna da sé — tetto 3 → 1
+- `bd62313a4` K3 (ApprovalsQueue): la coda della squadra è fatta con ListGroup, ListRow, ProposalCard e Button — tetto 22 → 0
+- `d073a0b24` K3 (ApprovalsBanner): il riquadro «+N altrove» è Card con dentro Notice — tetto 7 → 0
+- `3acbcc2e3` K3, difetto (a): il motivo dell'errore delle card di proposta in italiano; il testo tecnico del daemon solo nei «Dettagli tecnici»
+- `8fbd5c0ac` K3, difetto (b): «messaggi tra bot del team» dice chi con i NOMI dei bot; via la maschera magenta da chat-squadra-coda
+- `4a75758d8` K3, difetto (c): la card scaduta dice «Scaduta: il bot non aspetta più», non «expired»
+- `bb84a194a` K3, difetto (e): «Rifiuta» è rosso pieno OVUNQUE — la regola del catalogo (Button destructive), non più secondario nella card
+- `cbd6e26e1` K3, difetto (d): i plurali di «Fatto da soli, senza chiederti» — «1 comando nel computer, senza rete», non «1 comandi»
+- `a47a3ec59` K3, difetto (f): le card di approvazione della timeline della squadra sono righe (role="listitem"); le richieste seminate tornano con squadId
+- `613f47bef` K3, correzione di (e): il commento del Rifiuta finiva RESO nella riga delle azioni
+- `c5f4bd7b4` K3 (galleria): riapprovate a mano le 20 catture cambiate da K3 (18) e le 2 nuove; la corsa intera dà 162 su 162 uguali, 0 rosse
+
+**K4a** (8)
+
+- `dae2f3d8e` K4a (difetto): nella card di proposta in errore «— chiudi» non va più a capo da solo
+- `d31bade51` K4a (catalogo): ChoiceRow (la riga-scelta di una domanda), Input dashed, il tono primary di Text, CardBlock d'attesa, Textarea e Button sulla card
+- `eef7177e4` K4a (DraftCard): la bozza da inviare sta nel guscio (ChatCard) — tetto 45 → 0
+- `bf4d069fd` K4a (WidgetCard): la domanda con le scelte sta nel guscio (ChatCard) — tetto 24 → 0
+- `dec10b6ff` K4a (SubagentCard): l'aiutante sta nel guscio (ChatCard) — tetto 22 → 0
+- `d7f7dee90` K4a (pulizia): via SU_CARD e i nomi di prima di DecidedRow — non li prende più nessuno
+- `13f916db1` K4a (galleria): riapprovate a mano, una scena per corsa, le 8 scene cambiate da K4a (16 catture) e la nuova componenti-scelta (2)
+- `366fe03d1` K4a (galleria, la barra della chat dietro): riapprovate a mano, una scena per corsa, le 16 scene che cambiano SOLO per la barra di scorrimento della chat
+
+## Il tetto: prima e dopo
+
+Prima: `git show 17f3d6bd:src/__tests__/guardie/tetto-ui.json`. Dopo: lo stesso file a `366fe03d1`. I file sono quelli della tabella della spec, nello stesso ordine, tutti in `src/renderer/src/components/`. I numeri sono quelli scritti nel file: qui non è stato ricalcolato nessuno.
+
+| file | prima | dopo | Δ |
+|---|---|---|---|
+| `Chat.tsx` | 130 | 130 | 0 |
+| `TeamChat.tsx` | 117 | 117 | 0 |
+| `ConnectorCards13.tsx` | 85 | 0 | −85 |
+| `DocumentMarkdown.tsx` | 67 | 67 | 0 |
+| `ApprovalCard.tsx` | 62 | 0 | −62 |
+| `PluginCard.tsx` | 55 | 35 | −20 |
+| `DraftCard.tsx` | 45 | 0 | −45 |
+| `ConnectorCard.tsx` | 36 | 0 | −36 |
+| `WidgetCard.tsx` | 24 | 0 | −24 |
+| `ApprovalsQueue.tsx` | 22 | 0 | −22 |
+| `SubagentCard.tsx` | 22 | 0 | −22 |
+| `DecidedRow.tsx` | 16 | 0 | −16 |
+| `ImageGalleryCard.tsx` | 15 | 15 | 0 |
+| `TakeoverCard.tsx` | 13 | 13 | 0 |
+| `TaskCard.tsx` | 10 | 10 | 0 |
+| `ApprovalsBanner.tsx` | 7 | 0 | −7 |
+| `BriefCard.tsx` | 7 | 7 | 0 |
+| `RuleProposalCard.tsx` | 7 | 0 | −7 |
+| `routine-tz-ask.tsx` | 6 | 6 | 0 |
+| `ComposerApproval.tsx` | 3 | 1 | −2 |
+| `RoutineCreatedRow.tsx` | 1 | 1 | 0 |
+| **Totale della tabella** | **750** | **402** | **−348** |
+| **`__totale` del file** (67 voci) | **3344** | **2988** | **−356** |
+
+- Dieci file sono a 0: `ConnectorCards13`, `ApprovalCard`, `DraftCard`, `ConnectorCard`, `WidgetCard`, `ApprovalsQueue`, `SubagentCard`, `DecidedRow`, `ApprovalsBanner`, `RuleProposalCard`.
+- Fuori dalla tabella cambiano solo `PluginPanel.tsx` 114 → 113 e `settings/SettingsRow.tsx` 23 → 22. Sono i tre numeri che `9bf57c9aa` ha allineato a quelli veri, insieme a `DecidedRow` 16 → 15: il 16 della base era già 15.
+- Il `__totale` della base era 6 sopra la somma delle sue voci (3344 contro 3338; a `06998fec8` 3223 contro 3217). Da `9bf57c9aa` in poi coincide (3194 su 3194, poi 2988 su 2988). Per questo il file scende di 356 e la tabella di 348.
+- I 402 che restano: `Chat.tsx` 130, `TeamChat.tsx` 117, `DocumentMarkdown.tsx` 67 e `ComposerApproval.tsx` 1 (K5: 315), `PluginCard.tsx` 35, e le sei card di K4b: `ImageGalleryCard.tsx` 15, `TakeoverCard.tsx` 13, `TaskCard.tsx` 10, `BriefCard.tsx` 7, `routine-tz-ask.tsx` 6, `RoutineCreatedRow.tsx` 1 (52). Dove vanno: più sotto.
+
+## Gli oggetti nuovi del catalogo
+
+Sei oggetti nuovi. Ognuno ha il test di rendering, la voce in `docs/DESIGN.md` (righe 294–318 a `366fe03d1`), la sezione nella pagina dei componenti (`src/renderer/src/galleria/componenti.tsx`: `card-in-chat`, `tag`, `card-corpo`, `scelta`) e la scena in galleria.
+
+| oggetto | tappa | file | cos'è |
+|---|---|---|---|
+| `ChatCard` | K2 | `components/ui/chat-card.tsx` | IL guscio di ogni card in chat: superficie (raggio di superficie, respiro 16, nessun bordo, massimo 85% della colonna), tono chiuso (tenue · attesa · errore), la testata (il segno da 32, il titolo, il sottotitolo grigio, la nota contro il bordo destro), l'avviso in cima, il corpo, la riga delle azioni. In K3 prende `titoloGrande` (il titolo è la frase da leggere prima di decidere), `ChatSurface` (la superficie da sola, per i gusci non ancora convertiti) e `CardBlock` (l'incavo dentro la card); in K4a `CardBlock` ha il tono `waiting`. |
+| `Tag` | K2 | `components/ui/tag.tsx` | L'etichetta di stato nei quattro toni. |
+| `Disclosure` | K3 | `components/ui/disclosure.tsx` | La riga di sistema che si apre: segno · testo · metadato · freccia. `DisclosureSummary` è la riga `<summary>` di un `<details>` nativo. |
+| `Code` | K3 | `components/ui/code.tsx` | Il testo in monospazio della chat: la riga che scorre (il comando da approvare), il blocco che va a capo, il pezzo inline. |
+| `TechDetails` | K3 | `components/ui/tech-details.tsx` | I dettagli tecnici, chiusi: la riga «Dettagli tecnici» e sotto `Code` che va a capo. L'unico posto dell'interfaccia dove si vede un testo tecnico grezzo. |
+| `ChoiceRow` | K4a | `components/ui/choice-row.tsx` | La riga-scelta di una domanda in chat: alta 36, la lettera nel quadratino da 20. Stati: normale · scelta · primaria. |
+
+Oggetti che c'erano già e prendono varianti nuove:
+
+- `Button`: la variante `link`, e `text-body` passa alle quattro varianti a riquadro (K2); `surface="card"`, il secondario dentro una card (K4a), che prende il posto delle classi `SU_CARD` (K3), tolte in `d7f7dee90`.
+- `Text`: i toni `ok` e `waiting` (K2) e `primary` (K4a).
+- `Notice`: la variante `fill` (K2); `size` e `weight` 400 · 500 · 600 (K3).
+- `ProposalCard` sta sopra `ChatCard` (K2). `PageColumn` prende `sottoTestata` (K3). `Input` prende `dashed` e `Textarea` prende `surface="card"` (K4a).
+
+Test di rendering nuovi, in `src/renderer/src/__tests__/`: `ui-chat-card` e `ui-tag` (K2), `ui-disclosure`, `ui-code` e `ui-tech-details` (K3), `ui-choice-row` (K4a). Le varianti nuove sono nei test di `button`, `text`, `notice` e `proposal-card` (K2), `chat-card`, `notice` e `page-shell` (K3).
+
+Scene del catalogo, chiare e scure: `componenti-card-in-chat` e `componenti-tag` (K2), `componenti-card-corpo` (K3), `componenti-scelta` (K4a). La scena `proposta` mostra `ProposalCard` alla nuova API.
+
+## I difetti corretti
+
+Difetti del prodotto. Ognuno è stato visto ROSSO prima da un test nuovo, poi verde (lo dicono i commit):
+
+| commit | tappa | il difetto | com'è ora |
+|---|---|---|---|
+| `d54c228e6` | K2 | Una card di proposta (server MCP, plugin) risalita dal transcript con status `error` mostrava solo «✕ — chiudi»: il motivo era andato perduto. | Il daemon lo salva nell'entry (`meta.error`); la card lo legge da lì (`erroreOfMeta` in `lib/ui-text.ts`) e senza motivo dice «Non riuscito». |
+| `3acbcc2e3` | K3 (a) | La card in errore diceva l'inglese grezzo del daemon («✕ not installable here: …»). | Il daemon manda un codice; la card dice la frase del catalogo in italiano, e il testo tecnico sta solo nei «Dettagli tecnici». |
+| `8fbd5c0ac` | K3 (b) | In «Fatto da soli, senza chiederti» la riga dei messaggi fra bot diceva «a, b»: gli id, non i nomi. | I nomi dei bot. Via la maschera magenta che K1 aveva messo su `chat-squadra-coda`. |
+| `4a75758d8` | K3 (c) | La riga di una richiesta scaduta diceva «expired · git status». | «Scaduta: il bot non aspetta più». |
+| `cbd6e26e1` | K3 (d) | «1 comandi nel computer, senza rete», «1 pagine web lette». | Il plurale giusto, una voce per attività (`Plural` di Lingui). |
+| `bb84a194a`, `613f47bef` | K3 (e) | «Rifiuta» era un secondario nella card dei messaggi e nel riquadro sopra il campo, rosso pieno nel centro e nella coda: due regole per la stessa azione. | Rosso pieno ovunque (`Button destructive`). La correzione: due righe di commento `//` scritte dentro il JSX finivano rese come testo nella riga delle azioni. |
+| `a47a3ec59` | K3 (f) | La card «timeline-approval» di `TeamChat` non era marcata come riga: per R2 due approvazioni con gli stessi bottoni erano un doppione, e per questo K1 seminava le richieste senza `meta.squadId`. | Le card sono righe (`role="listitem"`); le richieste seminate tornano con `squadId`. |
+| `dae2f3d8e` | K4a | Nella card di proposta in errore la frase lunga spezzava la riga davanti al trattino: «— chiudi» restava solo. | Il trattino e «chiudi» stanno in un gruppo senza a capo. |
+
+Difetti della galleria, corretti in K1 (`087b2e3cf`): la pagina dei componenti, aperta, nasconde l'app sotto di sé (R2 contava anche l'«Invia» coperto del campo di scrittura); con `--solo`, `--approva` non cancella più le approvate delle scene che non hanno corso (in una corsa ne aveva tolte 118); le sezioni a campioni dicono quanto sono alte. In `c5f4bd7b4` la sezione nuova stava troppo alta (986 su 800): ora in 650 circa.
+
+## Le scene riapprovate, e il perché
+
+Le catture approvate della galleria stanno in `galleria/approvate/`: 46 della fase a `366fe03d1`, chiaro e scuro per 23 scene. La cartella `docs/catture/fase-conversione-chat/` della spec non esiste. Il PRIMA di K1 si legge in git: `git show 087b2e3cf:galleria/approvate/<scena>-chiaro.png`.
+
+I numeri sono quelli dei file nel repository (aggiunti e riscritti in `galleria/approvate/`) e coincidono con quelli dei messaggi di commit. Il perché è preso dai messaggi.
+
+| commit | tappa | aggiunte | riscritte | perché |
+|---|---|---|---|---|
+| `087b2e3cf` | K1 | 38 | 0 | È il PRIMA: le card del prodotto, non convertite, con dati finti e fissi. |
+| `2723e315f` | K2 | 4 | 12 | Le card di proposta sono diventate logica sopra `ProposalCard` e `ChatCard`. |
+| `c5f4bd7b4` | K3 | 2 | 18 | Le card delle approvazioni stanno nel guscio; la coda della squadra è `ListGroup`, `ListRow`, `ProposalCard` e `Button`. |
+| `13f916db1` | K4a | 2 | 16 | Bozza, domanda e aiutante stanno nel guscio. |
+| `366fe03d1` | K4a | 0 | 32 | Cambia solo la cima della barra di scorrimento della chat che sta dietro. |
+
+**K1 — `087b2e3cf`.** 18 scene `componenti-card-*` (aiutante, aiutante-aspetta, approvazione-1, approvazione-2, attivita, bozza-1, bozza-2, compito, compositore, connettore, in-corso, plugin, presa, proposta-1, proposta-2, regola, routine, widget) e `chat-squadra-coda`. Un campione per stato, largo 612 com'è una card nella chat a 1280. `PluginCard` e `ApprovalsQueue` restano fuori, col perché: sono pagine intere, già nelle scene `plugin-scheda`, `plugin-autorizzazioni`, `plugin-account` e in `chat-squadra-coda`. Galleria intera: 156 scene, 156 uguali, 0 rosse, 0 nuove.
+
+**K2 — `2723e315f`.** Guardate prima con `--solo`, senza `--approva`: 16 catture, 12 diverse, 4 nuove, 0 rosse, 0 errori (R1–R3 verdi).
+
+- `componenti-card-proposta-1` (McpServerCard): la card in errore dice il motivo (prima solo «✕ — chiudi»); «chiudi» è il bottone link (prima rosso e sempre sottolineato); nella card «non fidato» la fasca rossa delle letture esterne sta a 8 px dal titolo (12) e l'indirizzo del sito resta troncato nella riga grigia. Il resto com'era.
+- `componenti-card-proposta-2` (PluginInstallProposal, McpWindowCard): la didascalia «homun-skills» va contro il bordo destro (prima appresso al titolo); la card in errore dice il motivo; «repository» è il bottone link. McpWindowCard com'era.
+- `componenti-card-plugin` (EnablePluginCard): il nome e la riga grigia stanno a 8 px dal logo (12); «Vedi perché» è il bottone link.
+- `componenti-card-connettore` (ConnectorCard): le righe grigie vengono PRIMA del perché (l'ordine di `ProposalCard`: la cosa, poi perché) e a 4 px l'una dall'altra; «Riprova» sta a 8 px da «Non riuscito» (12); «token scaduto» è `Tag`, stesse misure.
+- `componenti-card-in-corso` (ConnectorCard in attesa del login e collegata): stesso cambio d'ordine; «Annulla» a 8 px dal testo (12). Bozza e approvazione non cambiano.
+- `componenti-proposta` (`ProposalCard` nella pagina dei componenti): la demo alla nuova API. Titolo in peso medio (prima semibold), la testata del guscio, la fasca rossa è `Notice` fill, le card non superano l'85% della colonna.
+- NUOVE: `componenti-card-in-chat` (il guscio nei suoi tre segni, i toni attesa ed errore con l'avviso in cima, la riga delle azioni col bottone link, la card chiusa in una riga) e `componenti-tag` (le etichette nei quattro toni).
+
+**K3 — `c5f4bd7b4`.** Guardate prima con `--solo`, poi ogni cattura copiata a mano in `approvate/`. R1–R3 verdi su tutte, `chat-squadra-coda` compresa. La corsa intera: 162 su 162 uguali, 0 rosse.
+
+- `componenti-card-approvazione-1` (ApprovalCard in attesa, 4 campioni): la card è il guscio `ChatCard` col titolo grande com'era, ma col ritmo del guscio. Il blocco del comando a 8 px dal titolo (12), le righe grigie a 8 (4), il motivo a 8, le azioni a 16 come prima; l'incavo degli argomenti Composio ha etichetta e valore affiancati, a 8 px (12). «Rifiuta» è rosso pieno. Il comando è `Code` su fondo card: stesso aspetto.
+- `componenti-card-approvazione-2` (dopo la decisione): le righe `DecidedRow` sono quelle di sempre. Cambia il testo della scaduta («Scaduta: il bot non aspetta più») e la card riaperta in sola lettura, che è il guscio (il motivo a 8 px dal titolo; 4).
+- `componenti-card-in-corso`: solo il campione dell'approvazione col menu «Altre scelte» aperto.
+- `componenti-card-regola` (RuleProposalCard): prima l'etichetta era una didascalia verde con l'icona da 16. Ora è il guscio: il segno (Zap · Ban) nella casa da 32, l'etichetta come titolo, la regola a 8 px, il perché a 8 (4), le azioni in fondo a 16.
+- `componenti-card-compositore`: il riquadro del campo è la card di approvazione-1; la barretta «+2 altrove» ha il respiro di `Card` (16; prima 12).
+- `componenti-card-proposta-1` e `-2` (difetto a): la card in errore dice la frase del catalogo in italiano e sotto una riga chiusa «Dettagli tecnici» col testo inglese com'è. Il resto identico.
+- `chat-squadra-coda`: le tre sezioni sono `ListGroup`; ogni richiesta è `ProposalCard` in tono attesa; il nome del bot è il titolo e l'etichetta di categoria è `Tag` in alto a destra; i contatori sono `ListRow` su due righe, coi plurali e i nomi dei bot giusti. Con le card più alte «Lasciato passare dal revisore» sta sotto il bordo della scena (la pagina scorre).
+- `componenti-card-aiutante-aspetta`: sotto la SubagentCard la richiesta dell'aiutante è la card di approvazione nuova.
+- NUOVA `componenti-card-corpo`: `ChatCard` col titolo grande, `Code` su fondo card, l'incavo `CardBlock`, `TechDetails` e le tre `Disclosure`.
+- Le altre 142 catture sono identiche: 0 differenze.
+
+**K4a — `13f916db1`.** Guardate prima con `--solo`, approvate con una corsa della galleria intera per scena. Le altezze sono quelle della prima card a sinistra, prima → dopo.
+
+- `componenti-card-bozza-1` (DraftCard): la testata ha il segno del canale nella casa da 32 (prima l'icona nuda da 16) e lo stato della bozza contro il bordo destro; i blocchi a 8 px (prima 12). La card: 260 → 268.
+- `componenti-card-bozza-2`: come sopra; l'account («da lavoro») è la riga grigia sotto il titolo; i «Dettagli» chiusi sono `TechDetails`, strumento ed esito in UN blocco di codice. La card: 296 → 310.
+- `componenti-card-widget` (WidgetCard): la domanda è il titolo grande del guscio; domanda, aiuto e scelte a 8 px (prima 6 e 12); le scelte sono `ChoiceRow`, stesse misure; «Scrivi tu…» è `Input` dashed; «Invia» è il secondario sulla card. La card: 260 → 258.
+- `componenti-card-aiutante` (SubagentCard): il compito è il titolo del guscio (prima «Aiutante» in cima e il compito sotto); «Aiutante» è la riga grigia sotto il titolo; lo stato col suo segno è contro il bordo destro. La card: 162 → 164.
+- `componenti-card-aiutante-aspetta`: come sopra; il riquadro «aspetta te» è la fascia d'attesa del catalogo (`CardBlock` in tono `waiting`, stesse misure), a 8 px dalle righe grigie (prima 12). La card: 218 → 216.
+- `componenti-card-in-corso`: cambia solo la bozza in modifica. La testata col segno, e l'area di modifica è `Textarea` surface «card» (prima un `<textarea>` senza bordo scritto a mano). La card: 302 → 306.
+- `componenti-card-proposta-2`: niente di visibile. 43 px di antialias su «ndo —» nella riga d'errore: il difetto di K4a.
+- `componenti-testo`: la riga «i toni» è completa (riuscito · attesa · al lavoro).
+- NUOVA `componenti-scelta`: la sezione di `choice-row`. Risposta sola, più risposte, risposta libera con `Input` dashed, la fascia d'attesa, il tono `primary`, la bozza in modifica.
+
+**K4a — `366fe03d1`.** Nella corsa intera restavano 32 catture diverse (16 scene, chiare e scure), tutte nello stesso modo: 21 px in un riquadro di 6×5 sulla cima della barra di scorrimento della chat che sta dietro (l'estremità sale di 2 px: 292 → 290). Il perché, verificato nel commit e non presunto: la trascrizione seminata della chat principale contiene la card della domanda del focus dell'onboarding («Su cosa vuoi che ti aiuti per primo?», sotto la piega), che K4a ha convertito. Alta 2 px meno, la barra si allunga. Con l'app di `2e4390b7d` le stesse scene danno «uguale»; l'HTML reso di Button, Text, Input, Textarea, ChatCard e DecidedRow è byte-identico fra `2e4390b7d` e HEAD. Non è un difetto: è la stessa card, vista dalla barra.
+
+- Cambia la sola cima della barra in: `barra` · `chat` · `chat-avvisi` · `chat-pannello` · `menu-account` · `popover-chiedi` · `dialogo-nuovo` · `impostazioni-approvazioni` · `impostazioni-cassaforte` · `impostazioni-cassaforte-plugin` · `impostazioni-generali` · `impostazioni-modelli` · `impostazioni-routine` · `impostazioni-uso` · `pannello-attivita` · `pannello-libreria`.
+- `componenti-card-presa-scuro` è sempre risultata uguale nelle 25 corse intere di K4a. `plugin-connettori` è risultata diversa da sola e poi uguale: instabile, fuori da K4a.
+
+**Mai cambiate.** Le scene delle card che K4a non ha convertito (`componenti-card-attivita`, `-compito`, `-presa`, `-routine`) hanno ancora le catture di K1: `git diff 087b2e3cf HEAD` su quegli otto file è vuoto. Sono le scene di K4b.
+
+## Cosa non si è fatto, e dove va
+
+Per la decisione del 28/11/2026 K4b, K5 e K6 vanno a fase-migrazione-catalogo, che sposta tutto a pixel identici con uno script. Nel tetto restano 402.
+
+- **K4b, le sei card di K4 che K4a non ha convertito:** `ImageGalleryCard` 15, `TakeoverCard` 13, `TaskCard` 10, `BriefCard` 7, `routine-tz-ask` 6, `RoutineCreatedRow` 1. Sono 52, com'era alla base. Disegnano ancora con `CardShell`, che `d7f7dee90` lascia apposta per loro e per K5. → fase-migrazione-catalogo.
+- **K5, la chat:** `Chat.tsx` 130, `TeamChat.tsx` 117, `DocumentMarkdown.tsx` 67, il campo di scrittura e l'1 di `ComposerApproval` (l'`outline-none` sul bersaglio del fuoco: `1beb9a8d7` lo lascia a K5). Sono 315. L'oggetto del catalogo per il testo dei messaggi e dei documenti (`Prose` nella spec) non è nato; `ChatSurface` resta per loro. → fase-migrazione-catalogo.
+- **K6, la sonda delle card:** non si fa. `scripts/fase-conversione-chat-probe.mjs` non esiste e non c'è una misura ROSSA sulla base. Le ancore che K1 ha messo nei campioni (`data-testid="galleria-card-<card>"`, `data-card`, `data-stato`) ci sono e nessuno le legge. → non va da nessuna parte.
+- **K6, la chiusura della spec:** il tetto della tabella non è a 0 (402, detti sopra). La prova 4 (le catture prima e dopo in `docs/catture/fase-conversione-chat/`) non è stata fatta: il prima è in git, il dopo in `galleria/approvate/`.
+- **`PluginCard`, i 35 che restano:** `9bf57c9aa` li ha lasciati col perché. È la scheda della pagina Plugin, non una card in chat. Il menu «⋯» (5 `<button>` a mano), il `<select>` di gruppo, `FactGroup` e il filetto di Rimuovi, le righe in monospazio, l'intestazione di gruppo: portarli al catalogo cambia il DOM che i test leggono senza DOM e cambia pixel in scene fuori dalla tappa. Il commit li lasciava a «una tappa sua, con le sue scene riapprovate». → Domande aperte.
+
+## La chiusura
+
+Visto in questa sessione, prima del commit:
+
+- HEAD era `366fe03d1` su `main`. `git status --short` dava solo `out-review/` e `scripts/vetrina/`, non tracciati e non toccati.
+- Processi del repo per eseguibile (`ps -axo pid=,comm=`): 0.
+- Il commit della chiusura tocca il solo `REPORT.md`. `CHANGELOG.md` resta com'era a `366fe03d1`.
+- La coda del REPORT: `tail -c` dei 2546132 byte di prima, contro il file di prima, con `cmp`: identica.
+- Temporanee: una cartella di lavoro (`mktemp -d` in `/var/folders/nb/r6fbsdsn3z58bkbb9w55nn780000gn/T/`), cancellata prima del commit con `rm` dei file e `rmdir` (`rm -rf` è negato). Nessuna residua.
+- Tag annotato `fase-conversione-chat` sul commit di questo REPORT. Nessun push, nessun tag `v*`.
+
+## Domande aperte
+
+Nessuna blocca la chiusura. Due cose che la decisione del 28/11 non dice:
+
+1. **I 35 di `PluginCard.tsx`.** Sono nella tabella della spec, ma `PluginCard` non sta in K4b, K5 né K6. Vanno a fase-migrazione-catalogo come il resto?
+2. **La corsa di `fatto.mjs --sonde` (prova 5 della spec).** Nei messaggi dei 29 commit non c'è una corsa registrata. L'ultima VERDE in questo REPORT è quella della fase memoria-engramma v0.6.20 (2026-11-27 20:57:49 → 21:24:03 CET, sull'albero a `f3dad1f9`), che precede i 24 commit della fase da `2723e315f` a `366fe03d1`. Qui non si corre, come dice la tappa. Si corre prima di fase-migrazione-catalogo, o alla sua fine?
+
 # REPORT FASE MEMORIA-ENGRAMMA v0.6.20: chiusura — Homun passa da Engramma v0.4.3 a v0.6.20 (il lock al tag fase-v0.6.20), e prepare-engramma copia in vendor file coi modi normali
 
 Base: `main` al commit `fd494b8b` («CHANGELOG: beta.22», subito sopra il tag `fase-ci-percorso-temporanei`). Tag di chiusura: `fase-memoria-engramma-v0620`, annotato, sul commit di questo REPORT. Spec: `fase-memoria-engramma-v0619.md` — il nome della spec dice v0.6.19; la fase è poi arrivata al motore **v0.6.20** (tappa 6), e il tag segue il motore agganciato. Freeze 0.3.1002: si aggiorna solo il motore, nessuna funzione nuova. CHANGELOG invariato (la sezione la scrive Fabio al rilascio). Nessun push, nessun tag `v*`.
