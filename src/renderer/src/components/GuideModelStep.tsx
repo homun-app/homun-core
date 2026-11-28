@@ -25,6 +25,7 @@ import { ModelPicker } from './ui/ModelPicker'
 // C0 (fase linguaggio): le pillole dei modelli del pannello con chiave, in un file loro
 import { GuideModelPills } from './guide-model-pills'
 import { ProviderMark } from './settings/AddProviderSheet'
+import { Text } from './ui/text'
 
 /** I fatti del passo modello per la scena (umore e nuvoletta). */
 export interface ModelStepFacts {
@@ -76,8 +77,8 @@ function ProviderCard({ id, label, desc, badge, logoKind, icon, onPick }: {
           <span className="rounded-full bg-guide-good/15 px-2 py-0.5 text-caption font-semibold text-guide-good">{badge}</span>
         )}
       </span>
-      <span className="text-body font-semibold">{label}</span>
-      <span className="text-small text-muted-foreground">{desc}</span>
+      <Text as="span" weight="semibold" shrink={false}>{label}</Text>
+      <Text as="span" size="small" tone="muted" shrink={false}>{desc}</Text>
     </button>
   )
 }
@@ -301,9 +302,9 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
       <div key={panel} className="guide-stepin flex w-full max-w-xl flex-col gap-5 text-left" data-testid="guide-step-model">
         <div>
           <h1 className="m-0 font-display text-page font-semibold">{t`Collega un modello`}</h1>
-          <p className="m-0 mt-3 text-reading text-muted-foreground">
+          <Text size="reading" tone="muted" shrink={false} className="m-0 mt-3">
             {t`È quello che fa pensare il tuo bot. Si prova subito, prima di salvare.`}
-          </p>
+          </Text>
         </div>
         <button
           type="button"
@@ -317,7 +318,7 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
           {needsAddress && (
             <>
               {/* U6: il Nome — precompilato con l'host dell'indirizzo, modificabile */}
-              <label className="flex flex-col gap-2 text-body font-semibold">
+              <Text as="label" weight="semibold" shrink={false} className="flex flex-col gap-2">
                 {t`Il nome del servizio`}
                 <input
                   data-testid="guide-name-input"
@@ -326,8 +327,8 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
                   value={setup.name}
                   onChange={(e) => setup.setName(e.target.value)}
                 />
-              </label>
-              <label className="flex flex-col gap-2 text-body font-semibold">
+              </Text>
+              <Text as="label" weight="semibold" shrink={false} className="flex flex-col gap-2">
                 {t`L'indirizzo del servizio`}
                 <input
                   data-testid="guide-baseurl-input"
@@ -340,10 +341,10 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
                 <span className="text-caption font-normal text-muted-foreground" data-testid="guide-probe-url">
                   <Trans>La prova chiama {openAiCompatBase({ baseUrl: setup.baseUrl || 'http://…' }) + '/models'}</Trans>
                 </span>
-              </label>
+              </Text>
             </>
           )}
-          <label className="flex flex-col gap-2 text-body font-semibold">
+          <Text as="label" weight="semibold" shrink={false} className="flex flex-col gap-2">
             <span className="flex items-center justify-between gap-3">
               {needsAddress ? t`La chiave (facoltativa)` : t`La chiave di ${providerLabel}`}
               {keyUrl && (
@@ -373,7 +374,7 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
                 {setup.probe.probing ? t`Provo…` : t`Prova`}
               </button>
             </span>
-          </label>
+          </Text>
           {setup.probe.ok === true && (
             <div className="guide-stepin flex flex-col gap-3">
               <p className="m-0 rounded-surface bg-guide-good/15 px-3 py-2 text-body text-guide-good" data-testid="guide-probe-ok">
@@ -400,7 +401,7 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
               </div>
               {(manualModelOpen || setup.probe.models.length === 0) && (
                 /* U6: /models manca o è vuoto, o l'utente vuole scrivere a mano */
-                <label className="flex flex-col gap-2 text-body font-semibold">
+                <Text as="label" weight="semibold" shrink={false} className="flex flex-col gap-2">
                   {setup.probe.models.length === 0 ? t`Il servizio non elenca i modelli: scrivi il nome del modello` : t`Il nome del modello`}
                   <input
                     data-testid="guide-manual-model"
@@ -409,7 +410,7 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
                     value={selectedModel ?? ''}
                     onChange={(e) => setSelectedModel(e.target.value.trim() || null)}
                   />
-                </label>
+                </Text>
               )}
             </div>
           )}
@@ -429,9 +430,9 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
       <div key="ollama" className="guide-stepin flex w-full max-w-xl flex-col gap-5 text-left" data-testid="guide-step-model">
         <div>
           <h1 className="m-0 font-display text-page font-semibold">{t`Collega un modello`}</h1>
-          <p className="m-0 mt-3 text-reading text-muted-foreground">
+          <Text size="reading" tone="muted" shrink={false} className="m-0 mt-3">
             {t`È quello che fa pensare il tuo bot. Si prova subito, prima di salvare.`}
-          </p>
+          </Text>
         </div>
         <button
           type="button"
@@ -442,9 +443,9 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
           ← <Trans>Altri provider</Trans>
         </button>
         <div className="flex flex-col gap-2 rounded-surface bg-card p-5">
-          <span className="text-body font-semibold">{t`Ho trovato questi modelli sul tuo Mac`}</span>
-          {ollamaModels === null && <p className="m-0 text-body text-muted-foreground">{t`Cerco…`}</p>}
-          {ollamaModels?.length === 0 && <p className="m-0 text-body text-muted-foreground">{t`Nessun modello: aprilo e ricrea uno di questi modelli, poi riprova.`}</p>}
+          <Text as="span" weight="semibold" shrink={false}>{t`Ho trovato questi modelli sul tuo Mac`}</Text>
+          {ollamaModels === null && <Text tone="muted" shrink={false} className="m-0">{t`Cerco…`}</Text>}
+          {ollamaModels?.length === 0 && <Text tone="muted" shrink={false} className="m-0">{t`Nessun modello: aprilo e ricrea uno di questi modelli, poi riprova.`}</Text>}
           {ollamaModels?.map((m) => {
             const withTools = m.tools !== false
             const firstWithTools = ollamaModels.find((x) => x.tools !== false)?.id
@@ -458,10 +459,10 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
                 className={`flex min-h-[44px] items-center justify-between gap-3 rounded-surface px-4 py-2 text-left transition ${ollamaModel === m.id ? 'bg-background shadow-[inset_0_0_0_2px_var(--foreground)]' : 'hover:bg-background/60'} ${withTools ? '' : 'cursor-not-allowed opacity-45'}`}
                 onClick={() => setOllamaModel(m.id)}
               >
-                <span className="min-w-0 truncate font-semibold">{m.id}</span>
-                <span className="shrink-0 text-small text-muted-foreground">
+                <Text as="span" size="inherit" weight="semibold" truncate>{m.id}</Text>
+                <Text as="span" size="small" tone="muted" shrink={false} className="shrink-0">
                   {withTools ? (m.id === firstWithTools ? t`usa i tool · consigliato` : t`usa i tool`) : t`non usa i tool: non adatto`}
-                </span>
+                </Text>
               </button>
             )
           })}
@@ -477,9 +478,9 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
       <div key="local" className="guide-stepin flex w-full max-w-xl flex-col gap-5 text-left" data-testid="guide-step-model">
         <div>
           <h1 className="m-0 font-display text-page font-semibold">{t`Collega un modello`}</h1>
-          <p className="m-0 mt-3 text-reading text-muted-foreground">
+          <Text size="reading" tone="muted" shrink={false} className="m-0 mt-3">
             {t`È quello che fa pensare il tuo bot. Si prova subito, prima di salvare.`}
-          </p>
+          </Text>
         </div>
         <button
           type="button"
@@ -490,13 +491,13 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
           ← <Trans>Altri provider</Trans>
         </button>
         <div className="flex flex-col gap-3 rounded-surface bg-card p-5" data-testid="guide-local-panel">
-          <p className="m-0 text-body">
+          <Text shrink={false} className="m-0">
             <Trans>Scarico un modello adatto a questo Mac ({localSizeGb ?? '—'} GB). Gira tutto qui: niente costi, ma è più lento dei modelli cloud.</Trans>
-          </p>
+          </Text>
           <div className="h-2.5 overflow-hidden rounded-full bg-background">
             <div className="h-full rounded-full bg-foreground transition-[width]" style={{ width: `${pct}%` }} />
           </div>
-          <span className="flex items-center justify-between gap-3 text-small text-muted-foreground">
+          <Text as="span" size="small" tone="muted" shrink={false} className="flex items-center justify-between gap-3">
             <span data-testid="guide-local-label">
               {localState === 'ready' ? t`Scaricato e provato.` : localState === 'downloading' ? `${t`Scarico…`} ${pct}%` : t`Pronto a scaricare.`}
             </span>
@@ -519,12 +520,12 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
                 <Trans>Scarica</Trans>
               </button>
             ) : null}
-          </span>
-          {localInstallError && <p className="m-0 text-body text-destructive">{t`Non posso ora: controlla lo spazio e riprova.`}</p>}
+          </Text>
+          {localInstallError && <Text tone="destructive" shrink={false} className="m-0">{t`Non posso ora: controlla lo spazio e riprova.`}</Text>}
           {localDownloadError !== null && (
-            <p className="m-0 text-body text-destructive" data-testid="guide-local-download-error">
+            <Text tone="destructive" shrink={false} className="m-0" data-testid="guide-local-download-error">
               {t`Il download del modello non è riuscito.`} {localDownloadError}
-            </p>
+            </Text>
           )}
         </div>
       </div>
@@ -537,9 +538,9 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
       <div key="others" className="guide-stepin flex w-full max-w-xl flex-col gap-5 text-left" data-testid="guide-step-model">
         <div>
           <h1 className="m-0 font-display text-page font-semibold">{t`Collega un modello`}</h1>
-          <p className="m-0 mt-3 text-reading text-muted-foreground">
+          <Text size="reading" tone="muted" shrink={false} className="m-0 mt-3">
             {t`È quello che fa pensare il tuo bot. Si prova subito, prima di salvare.`}
-          </p>
+          </Text>
         </div>
         <button
           type="button"
@@ -559,8 +560,8 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
               onClick={() => setPanel(k)}
             >
               <ProviderMark kind={k} name={KIND_LABELS[k] ?? k} size="sm" />
-              <span className="flex-1 text-body">{KIND_LABELS[k] ?? k}</span>
-              {k === 'openai-compatible' && <span className="text-small text-muted-foreground">{t`chiede anche l'indirizzo`}</span>}
+              <Text as="span" shrink={false} className="flex-1">{KIND_LABELS[k] ?? k}</Text>
+              {k === 'openai-compatible' && <Text as="span" size="small" tone="muted" shrink={false}>{t`chiede anche l'indirizzo`}</Text>}
             </button>
           ))}
         </div>
@@ -581,9 +582,9 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
     <div key="grid" className="guide-stepin flex w-full max-w-xl flex-col gap-8 text-left" data-testid="guide-step-model">
       <div>
         <h1 className="m-0 font-display text-page font-semibold">{t`Collega un modello`}</h1>
-        <p className="m-0 mt-3 text-reading text-muted-foreground">
+        <Text size="reading" tone="muted" shrink={false} className="m-0 mt-3">
           {t`È quello che fa pensare il tuo bot. Si prova subito, prima di salvare.`}
-        </p>
+        </Text>
       </div>
       <div className="grid grid-cols-3 gap-4">
         {cards.map((c) => (

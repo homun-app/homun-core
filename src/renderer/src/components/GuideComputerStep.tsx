@@ -15,6 +15,7 @@ import type { BoxSetupState } from '../../../shared/types'
 import { boxSetupPlanBytes, type BoxSetupRowId } from '../../../shared/box-setup-plan'
 import { BoxSetupProgress } from './BoxSetupProgress'
 import { boxSetupActive } from '../lib/box-setup-rows'
+import { Text } from './ui/text'
 
 export function GuideComputerStep() {
   const { i18n } = useLingui()
@@ -50,9 +51,9 @@ export function GuideComputerStep() {
     <div key="computer" className="guide-stepin flex w-full max-w-xl flex-col gap-8 text-left" data-testid="guide-step-computer">
       <div className="flex flex-col gap-4">
         <h1 className="m-0 font-display text-page font-semibold">{i18n.t(msg`Il computer del bot`)}</h1>
-        <p className="m-0 text-reading text-muted-foreground">
+        <Text size="reading" tone="muted" shrink={false} className="m-0">
           {i18n.t(msg`Un computer tutto suo, dentro il tuo Mac: lavora lì senza toccare i tuoi file, e tu decidi cosa può vedere.`)}
-        </p>
+        </Text>
       </div>
 
       {!running && phase !== 'ready' && (
@@ -102,7 +103,7 @@ export function GuideComputerStep() {
 
       {phase === 'error' && state?.error && (
         <div className="flex flex-col gap-3 rounded-surface bg-destructive/10 p-4" data-testid="guide-computer-error">
-          <p className="m-0 text-body text-destructive">{state.error.message}</p>
+          <Text tone="destructive" shrink={false} className="m-0">{state.error.message}</Text>
           <button
             type="button"
             data-testid="guide-computer-retry"

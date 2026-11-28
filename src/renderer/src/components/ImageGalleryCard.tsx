@@ -11,6 +11,7 @@ import { Portal as PortalPrimitive } from 'radix-ui'
 import type { TranscriptEntry, SendMessageMeta, SendMessagePayload } from '../../../shared/types'
 import { galleryCardRows } from '../../../shared/chat-images'
 import { CardShell } from './DecidedRow'
+import { Text } from './ui/text'
 
 export function ImageGalleryCard({ entry }: { entry: TranscriptEntry }) {
   const meta = (entry.meta ?? {}) as Partial<SendMessageMeta>
@@ -37,14 +38,14 @@ export function ImageGalleryCard({ entry }: { entry: TranscriptEntry }) {
               {/* il src è SEMPRE homun:// (galleryCardRows scarta tutto il resto) */}
               <img src={r.src} alt={r.alt} loading="lazy" className="h-24 w-full object-cover" />
             </button>
-            <figcaption className="mt-1 flex items-center justify-between gap-1 text-caption text-muted-foreground">
+            <Text as="figcaption" size="caption" tone="muted" shrink={false} className="mt-1 flex items-center justify-between gap-1">
               <span className="truncate">{r.domain}</span>
               {r.pageUrl && (
                 <a href={r.pageUrl} target="_blank" rel="noreferrer" className="shrink-0 underline decoration-dotted">
                   <Trans>pagina</Trans>
                 </a>
               )}
-            </figcaption>
+            </Text>
           </figure>
         ))}
       </div>

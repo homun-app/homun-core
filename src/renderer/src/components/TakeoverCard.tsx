@@ -13,6 +13,7 @@ import { i18n } from '../lib/i18n'
 import type { TranscriptEntry, SendMessageMeta } from '../../../shared/types'
 import { DecidedRow, CardShell } from './DecidedRow'
 import { Button } from './ui/button'
+import { Text } from './ui/text'
 
 export function TakeoverCard({ entry }: { entry: TranscriptEntry }) {
   const { t } = useLingui()
@@ -32,17 +33,17 @@ export function TakeoverCard({ entry }: { entry: TranscriptEntry }) {
       <p className="text-title font-semibold text-foreground">
         <Trans>{agent?.name ?? ''} ha bisogno di te sullo schermo</Trans>
       </p>
-      {reason && <p className="mt-2 wrap-anywhere whitespace-pre-wrap text-body">{reason}</p>}
-      <p className="mt-2 text-small text-muted-foreground">
+      {reason && <Text shrink={false} className="mt-2 wrap-anywhere whitespace-pre-wrap">{reason}</Text>}
+      <Text size="small" tone="muted" shrink={false} className="mt-2">
         <Trans>Accedi tu sul suo schermo, poi premi «Ho finito». La password non passa dal bot.</Trans>
-      </p>
+      </Text>
       {status === 'pending' && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {/* il bottone del sistema, tinto col colore del bot: lo sfondo lo decide lo stile in linea */}
           <Button style={{ background: color }} onClick={() => setComputerPanel(true, 'screen', 'control')}>
             <Trans>Apri lo schermo</Trans>
           </Button>
-          <span className="min-w-0 flex-1 text-small text-muted-foreground">{t`Il bot è in attesa: chiudi con «Ho finito» quando hai terminato.`}</span>
+          <Text as="span" size="small" tone="muted" className="flex-1">{t`Il bot è in attesa: chiudi con «Ho finito» quando hai terminato.`}</Text>
         </div>
       )}
     </>
@@ -66,10 +67,10 @@ export function TakeoverCard({ entry }: { entry: TranscriptEntry }) {
   return (
     // la card della presa di controllo: tinta col colore del bot (S6)
     <div className="max-w-[85%] min-w-0 rounded-surface p-4 wrap-anywhere" style={{ background: `color-mix(in oklab, ${color} 10%, var(--muted))` }}>
-      <div className="flex items-center gap-2 text-caption text-muted-foreground">
+      <Text as="div" size="caption" tone="muted" shrink={false} className="flex items-center gap-2">
         <Monitor className="size-4" />
         <span><Trans>Presa di controllo dello schermo</Trans></span>
-      </div>
+      </Text>
       <div className="mt-2">{content}</div>
     </div>
   )

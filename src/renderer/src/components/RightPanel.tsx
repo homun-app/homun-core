@@ -66,6 +66,7 @@ import { Section } from './ui/section'
 import { FlatList, FlatRow } from './ui/flat-list'
 import { UnderlineTabs } from './ui/underline-tabs'
 import { cn } from '../lib/utils'
+import { Text } from './ui/text'
 
 /**
  * Lo scorrimento di colonna del pannello (il corpo di Attività e Libreria, e
@@ -152,7 +153,7 @@ function RowButton({ onClick, children }: { onClick(): void; children: React.Rea
 function KvRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 py-2 text-body">
-      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <Text as="span" size="inherit" tone="muted" shrink={false} className="shrink-0">{label}</Text>
       <span className="min-w-0 truncate text-right text-foreground">{children}</span>
     </div>
   )
@@ -200,7 +201,7 @@ function ProfileTab({ onAvatar }: { onAvatar(): void }) {
         <KvRow label={i18n.t(msg`Modello`)}>
           {resolved
             ? `${providers.find((p) => p.id === resolved.providerId)?.name ?? resolved.providerId} · ${resolved.model}`
-            : <span className="text-muted-foreground"><Trans>da scegliere</Trans></span>}
+            : <Text as="span" size="inherit" tone="muted" shrink={false}><Trans>da scegliere</Trans></Text>}
         </KvRow>
         <KvRow label={i18n.t(msg`Memoria`)}>
           <button className="transition hover:text-foreground" onClick={() => setMemoryOpen(true)}>
@@ -223,7 +224,7 @@ function ProfileTab({ onAvatar }: { onAvatar(): void }) {
             ? <Trans>Principale</Trans>
             : coordinates.length > 0
               ? <Trans>Coordina «{coordinates[0]!.name}»</Trans>
-              : <span className="text-muted-foreground">—</span>}
+              : <Text as="span" size="inherit" tone="muted" shrink={false}>—</Text>}
         </KvRow>
       </div>
       <div>
@@ -233,14 +234,14 @@ function ProfileTab({ onAvatar }: { onAvatar(): void }) {
       </div>
       <Section title={<Trans>Ultimi lavori</Trans>}>
         {recent.length === 0 ? (
-          <p className="text-small text-muted-foreground"><Trans>Nessun task.</Trans></p>
+          <Text size="small" tone="muted" shrink={false}><Trans>Nessun task.</Trans></Text>
         ) : (
           <FlatList>
             {recent.map((tk) => (
               <RowButton key={tk.id} onClick={() => openTask(tk.id)}>
                 <FlatRow
                   title={tk.title}
-                  trailing={<span className="text-caption text-muted-foreground">{i18n.t(TASK_LABEL[tk.status] ?? msg`${tk.status}`)}</span>}
+                  trailing={<Text as="span" size="caption" tone="muted" shrink={false}>{i18n.t(TASK_LABEL[tk.status] ?? msg`${tk.status}`)}</Text>}
                 />
               </RowButton>
             ))}
@@ -266,7 +267,7 @@ function RoutinesTab() {
     load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId])
-  if (routines === null) return <p className="text-small text-muted-foreground"><Trans>caricamento…</Trans></p>
+  if (routines === null) return <Text size="small" tone="muted" shrink={false}><Trans>caricamento…</Trans></Text>
   return (
     <div className="flex flex-col gap-4">
       <Button
@@ -277,7 +278,7 @@ function RoutinesTab() {
         <Plus className="size-4" /> <Trans>Nuova routine</Trans>
       </Button>
       {routines.length === 0 ? (
-        <p className="text-small text-muted-foreground"><Trans>Nessuna routine.</Trans></p>
+        <Text size="small" tone="muted" shrink={false}><Trans>Nessuna routine.</Trans></Text>
       ) : (
         <FlatList>
           {routines.map((r) => (
@@ -485,7 +486,7 @@ function AdvancedTab() {
         )}
         {agent.id !== effectiveMain && (confirmDelete ? (
           <div className="flex flex-col gap-2">
-            <p className="text-small text-destructive"><Trans>Elimina {agent.name}? Si cancellano la sua chat, la memoria e le routine. I documenti nella Libreria restano.</Trans></p>
+            <Text size="small" tone="destructive" shrink={false}><Trans>Elimina {agent.name}? Si cancellano la sua chat, la memoria e le routine. I documenti nella Libreria restano.</Trans></Text>
             <div className="flex gap-2">
               <Button
                 variant="destructive"
@@ -758,11 +759,11 @@ function ComputerCard({ agentId }: { agentId: string }) {
       {/* la riga del titolo: icona · nome · stato (12 px fra icona e testo, come le righe del sistema) */}
       <span className="flex items-center gap-row-gap px-3 py-2">
         <Monitor className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate text-body font-medium"><Trans>Computer</Trans></span>
-        <span className="flex shrink-0 items-center gap-1.5 text-caption text-muted-foreground" data-testid="bot-computer-status">
+        <Text as="span" weight="medium" truncate className="flex-1"><Trans>Computer</Trans></Text>
+        <Text as="span" size="caption" tone="muted" shrink={false} className="flex shrink-0 items-center gap-1.5" data-testid="bot-computer-status">
           <span className={`size-2 rounded-full ${view.dot}`} aria-hidden="true" />
           {i18n.t(view.label)}
-        </span>
+        </Text>
       </span>
       {/* la riga sotto: la frase dell'attività del computer (mai il testo di un
           comando) oppure «Browser aperto»; niente quando non c'è niente */}
@@ -817,9 +818,9 @@ function ActivityTab({ agentId }: { agentId: string }) {
         )}
       >
         {routines === null ? (
-          <p className="text-small text-muted-foreground"><Trans>caricamento…</Trans></p>
+          <Text size="small" tone="muted" shrink={false}><Trans>caricamento…</Trans></Text>
         ) : next3.length === 0 ? (
-          <p className="text-small text-muted-foreground"><Trans>Nessuna routine in programma.</Trans></p>
+          <Text size="small" tone="muted" shrink={false}><Trans>Nessuna routine in programma.</Trans></Text>
         ) : (
           <FlatList>
             {next3.map((r) => (
@@ -834,14 +835,14 @@ function ActivityTab({ agentId }: { agentId: string }) {
       </Section>
       <Section title={<Trans>Ultimi lavori</Trans>}>
         {todayTasks.length === 0 ? (
-          <p className="text-small text-muted-foreground"><Trans>Oggi ancora niente.</Trans></p>
+          <Text size="small" tone="muted" shrink={false}><Trans>Oggi ancora niente.</Trans></Text>
         ) : (
           <FlatList>
             {todayTasks.map((tk) => (
               <RowButton key={tk.id} onClick={() => openTask(tk.id)}>
                 <FlatRow
                   title={tk.title}
-                  trailing={<span className="text-caption text-muted-foreground">{i18n.t(TASK_LABEL[tk.status] ?? msg`${tk.status}`)}</span>}
+                  trailing={<Text as="span" size="caption" tone="muted" shrink={false}>{i18n.t(TASK_LABEL[tk.status] ?? msg`${tk.status}`)}</Text>}
                 />
               </RowButton>
             ))}
@@ -936,11 +937,11 @@ function BotLibraryTab({ agentId }: { agentId: string }) {
         ))}
       </div>
       {items === null ? (
-        <p className="text-small text-muted-foreground"><Trans>caricamento…</Trans></p>
+        <Text size="small" tone="muted" shrink={false}><Trans>caricamento…</Trans></Text>
       ) : shown.length === 0 ? (
-        <p className="text-small text-muted-foreground">
+        <Text size="small" tone="muted" shrink={false}>
           <Trans>Le pagine, i grafici e i file di questo bot finiscono qui.</Trans>
-        </p>
+        </Text>
       ) : (
         <div className="flex flex-col gap-4">
           {groups.map((g) => {
@@ -951,13 +952,13 @@ function BotLibraryTab({ agentId }: { agentId: string }) {
               // mano: il giorno resta un <p>, perché la sonda di fase pagine lo
               // cerca così («Oggi»), e il titolo di Section è un <h2>
               <div key={g.key} className="flex flex-col gap-section-head">
-                <p className="text-caption font-medium text-muted-foreground">{typeof g.label === 'string' ? g.label : i18n.t(g.label)}</p>
+                <Text size="caption" tone="muted" weight="medium" shrink={false}>{typeof g.label === 'string' ? g.label : i18n.t(g.label)}</Text>
                 <FlatList>
                   {rows.map((i) => (
                     <RowButton key={i.id} onClick={() => (i.kind === 'document' ? openPage(i.id, 'chat') : openLibrary(i.id))}>
                       <FlatRow
                         title={i.kind === 'document' ? <>{i.title}<span className="ml-1.5 text-caption font-normal text-muted-foreground">v{i.currentVersion}</span></> : i.title}
-                        trailing={<span className="text-caption text-muted-foreground">{kindOf(i)}</span>}
+                        trailing={<Text as="span" size="caption" tone="muted" shrink={false}>{kindOf(i)}</Text>}
                       />
                     </RowButton>
                   ))}
@@ -1019,7 +1020,7 @@ function BotSettingsSheet({ agentId, avatar, onClose }: { agentId: string; avata
               titoli dei pannelli e dei dialoghi; Bricolage resta solo al titolo
               di pagina) e le tre sezioni sono Section, a 16 px l'una dall'altra */}
           <div className="flex flex-col gap-4">
-            <p className="text-title font-semibold">{name}</p>
+            <Text size="title" weight="semibold" shrink={false}>{name}</Text>
             <Section title={<Trans>Profilo</Trans>}>
               <ProfileTab onAvatar={() => setAvatarOpen(true)} />
             </Section>
@@ -1134,7 +1135,7 @@ function BotPanel({ layout, onClose }: { layout: LayoutResult; onClose(): void }
           >
             <Bot family={info.avatar.family} color={info.avatar.color} state={info.state} size={110} dimmed={info.dimmed} label={info.agent.name} />
             <span aria-hidden="true" className="mt-1 h-2 w-16 rounded-full bg-foreground/10" />
-            <h2 className="mt-3 text-title font-semibold">{info.agent.name}</h2>
+            <Text as="h2" size="title" weight="semibold" shrink={false} className="mt-3">{info.agent.name}</Text>
           </button>
           {/* RV4 (fase beta.2): la riga del modello — sotto il nome, sopra le
               schede: il modello è una proprietà del bot e questo è il suo profilo */}
@@ -1198,14 +1199,14 @@ function TeamMemberRow({ m, activity }: {
   ].join(' · ')
   return (
     <div className="rounded-surface bg-muted/50 px-3 py-2">
-      <p className="flex items-baseline gap-2 text-body">
-        <span className="font-medium" style={av ? { color: av } : undefined}>{m.name}</span>
+      <Text shrink={false} className="flex items-baseline gap-2">
+        <Text as="span" size="inherit" weight="medium" shrink={false} style={av ? { color: av } : undefined}>{m.name}</Text>
         <span className={m.state === 'aspetta-te' ? 'text-caption font-medium text-waiting' : 'text-caption text-muted-foreground'}>{stateLabel}</span>
-      </p>
-      {m.role && <p className="mt-0.5 text-small text-muted-foreground">{m.role}</p>}
-      <p className="mt-0.5 text-caption text-muted-foreground">
+      </Text>
+      {m.role && <Text size="small" tone="muted" shrink={false} className="mt-0.5">{m.role}</Text>}
+      <Text size="caption" tone="muted" shrink={false} className="mt-0.5">
         {activity ? i18n.t(activity) : counters}
-      </p>
+      </Text>
     </div>
   )
 }
@@ -1261,7 +1262,7 @@ function MembersPanel({ layout, group, onClose }: { layout: LayoutResult; group:
           pannello, margine dentro); il titolo scorre col contenuto, com'era */}
       <div className={PANEL_SCROLL}>
         <PageColumn width="reading" className="flex flex-col gap-4 pt-col-head pb-6">
-          <h2 className="text-title font-semibold">{group.name}</h2>
+          <Text as="h2" size="title" weight="semibold" shrink={false}>{group.name}</Text>
           {/* Q5 (fase squadra): la vista del team del disegno — stato, ruolo,
               attività di adesso e contatori per ogni membro */}
           <Section title={<Trans>Il team</Trans>} size="body">
@@ -1277,7 +1278,7 @@ function MembersPanel({ layout, group, onClose }: { layout: LayoutResult; group:
               <FlatList testId="team-produced">
                 {groupOverview.produced.map((it, i) => (
                   <RowButton key={i} onClick={() => it.kind === 'document' && it.id && openPage(it.id, 'library')}>
-                    <FlatRow title={it.title} trailing={<span className="text-caption text-muted-foreground">{it.authorName}</span>} />
+                    <FlatRow title={it.title} trailing={<Text as="span" size="caption" tone="muted" shrink={false}>{it.authorName}</Text>} />
                   </RowButton>
                 ))}
               </FlatList>
@@ -1352,8 +1353,8 @@ function MembersPanel({ layout, group, onClose }: { layout: LayoutResult; group:
             data-testid="team-autonomy-open"
             onClick={() => setAutonomyOpen(true)}
           >
-            <span className="block text-body font-medium"><Trans>Autonomia: {autonomyShortLabel(group.autonomy, i18n)}</Trans></span>
-            <span className="mt-0.5 block text-small text-muted-foreground">{autonomyBlurb(group.autonomy, i18n)}</span>
+            <Text as="span" weight="medium" shrink={false} className="block"><Trans>Autonomia: {autonomyShortLabel(group.autonomy, i18n)}</Trans></Text>
+            <Text as="span" size="small" tone="muted" shrink={false} className="mt-0.5 block">{autonomyBlurb(group.autonomy, i18n)}</Text>
           </button>
           {autonomyOpen && <TeamAutonomySheet group={group} onClose={() => setAutonomyOpen(false)} />}
           {/* K2 (fase team-bot): Archivia ed Elimina passano dagli stessi
@@ -1364,7 +1365,7 @@ function MembersPanel({ layout, group, onClose }: { layout: LayoutResult; group:
           </Button>
           {confirmDelete ? (
             <div className="flex flex-col gap-2">
-              <p className="text-small text-destructive"><Trans>Eliminare il team «{group.name}»? Si cancellano la timeline del team e le sue impostazioni. I bot restano.</Trans></p>
+              <Text size="small" tone="destructive" shrink={false}><Trans>Eliminare il team «{group.name}»? Si cancellano la timeline del team e le sue impostazioni. I bot restano.</Trans></Text>
               <label className="flex cursor-pointer items-center gap-2 rounded-control bg-muted px-3 py-2 text-body">
                 <input type="checkbox" data-testid="team-delete-members" checked={deleteMembers} onChange={(e) => setDeleteMembers(e.target.checked)} />
                 <Trans>Elimina anche i bot creati per questo team</Trans>

@@ -28,6 +28,7 @@ import { SettingsAdvanced } from './settings/SettingsAdvanced'
 import { SettingsGroup } from './settings/SettingsGroup'
 import { SettingsRow } from './settings/SettingsRow'
 import { Button } from './ui/button'
+import { Text } from './ui/text'
 
 /** Il campo del modulo (DS1): 36 px, il raggio dei controlli, il testo di riga, sul fondo chiaro della scheda tenue in cui sta. */
 const FIELD = 'h-control rounded-control bg-card px-3 text-body outline-none placeholder:text-muted-foreground'
@@ -53,19 +54,19 @@ function FieldError({ code }: { code: string }): React.ReactNode {
 /** L'esito sotto il pulsante (M3.3): la prova, il successo o l'errore umano. */
 export function ConnectOutcome({ state, result }: { state: 'idle' | 'connecting' | 'ok' | 'error'; result: McpServerConnectResult | null }): React.ReactNode {
   const { t } = useLingui()
-  if (state === 'connecting') return <p className="text-small text-muted-foreground" data-testid="setup-connecting"><Trans>Provo a collegarmi…</Trans></p>
+  if (state === 'connecting') return <Text size="small" tone="muted" shrink={false} data-testid="setup-connecting"><Trans>Provo a collegarmi…</Trans></Text>
   if (state === 'ok') {
     return (
-      <p className="text-small text-chart-2" data-testid="setup-connected">
+      <Text size="small" tone="ok" shrink={false} data-testid="setup-connected">
         {t`✓ Collegato · ${(result?.tools ?? []).length} strumenti`}
-      </p>
+      </Text>
     )
   }
   if (state === 'error' && result) {
     const reason = result.reason
     return (
       <div className="space-y-0.5" data-testid="setup-error">
-        <p className="text-small text-destructive">
+        <Text size="small" tone="destructive" shrink={false}>
           {reason === 'unreachable' ? <Trans>L'indirizzo non risponde: controllalo e riprova.</Trans>
             : reason === 'unauthorized' ? <Trans>Accesso rifiutato: il token non è valido.</Trans>
             : reason === 'not-mcp' ? <Trans>Questo non sembra un server MCP: controlla l'indirizzo.</Trans>
@@ -73,9 +74,9 @@ export function ConnectOutcome({ state, result }: { state: 'idle' | 'connecting'
             : reason === 'needs-window' ? <Trans>Apri la finestra dell'app per autorizzare.</Trans>
             : reason === 'invalid-value' ? <Trans>Alcuni valori non vanno bene: correggili e riprova.</Trans>
             : <Trans>Non riesco a collegarmi: riprova.</Trans>}
-        </p>
+        </Text>
         {reason !== 'oauth' && reason !== 'invalid-value' && result.error && (
-          <p className="text-caption text-muted-foreground">{result.error}</p>
+          <Text size="caption" tone="muted" shrink={false}>{result.error}</Text>
         )}
       </div>
     )
@@ -88,13 +89,13 @@ function SavedToken({ onChange, standalone = false }: { onChange(): void; standa
   const { t } = useLingui()
   return (
     <span className="block">
-      {standalone && <span data-testid="setup-token-label" className="mb-1 block text-small font-medium">{t`Token di accesso (facoltativo)`}</span>}
-      <span className="flex items-center gap-2 text-small text-muted-foreground">
+      {standalone && <Text as="span" size="small" weight="medium" shrink={false} data-testid="setup-token-label" className="mb-1 block">{t`Token di accesso (facoltativo)`}</Text>}
+      <Text as="span" size="small" tone="muted" shrink={false} className="flex items-center gap-2">
         <Trans>•••• salvato</Trans>
         <button type="button" className="underline underline-offset-2 transition hover:text-foreground" onClick={onChange}>
           <Trans>cambia</Trans>
         </button>
-      </span>
+      </Text>
     </span>
   )
 }
@@ -113,7 +114,7 @@ function TokenField({ spec, token, setToken, standalone = false }: { spec: McpSe
   return (
     <label className="block min-w-0">
       {standalone
-        ? <span data-testid="setup-token-label" className="mb-1 block text-small font-medium">{t`Token di accesso (facoltativo)`}</span>
+        ? <Text as="span" size="small" weight="medium" shrink={false} data-testid="setup-token-label" className="mb-1 block">{t`Token di accesso (facoltativo)`}</Text>
         : <span className="sr-only">{t`Token di accesso (facoltativo)`}</span>}
       <input
         type="password"
@@ -127,7 +128,7 @@ function TokenField({ spec, token, setToken, standalone = false }: { spec: McpSe
       {/* la descrizione solo quando il campo sta da SOLO (sotto «Avanzate»):
           nella riga «Token di accesso» la descrizione è già quella della riga,
           ripeterla sarebbe un doppione */}
-      {desc && standalone && <span className="mt-1 block max-w-md text-small text-muted-foreground">{desc}</span>}
+      {desc && standalone && <Text as="span" size="small" tone="muted" shrink={false} className="mt-1 block max-w-md">{desc}</Text>}
     </label>
   )
 }
@@ -247,7 +248,7 @@ export function ServerSetupModule({ spec, onConnected, testid = 'server-setup' }
                       }
                     }}
                   />
-                  {fieldErrors[f.name] ? <span className="text-small text-destructive"><FieldError code={fieldErrors[f.name]} /></span> : null}
+                  {fieldErrors[f.name] ? <Text as="span" size="small" tone="destructive" shrink={false}><FieldError code={fieldErrors[f.name]} /></Text> : null}
                 </span>
               }
             />

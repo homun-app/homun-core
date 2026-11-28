@@ -47,6 +47,7 @@ import { PageHeader } from './ui/page-header'
 import { PageShell } from './ui/page-shell'
 import { LibraryItemMenu } from './LibraryPanel'
 import type { LibraryItemInfo, LibraryContentInfo } from '../../../shared/types'
+import { Text } from './ui/text'
 
 /** Quante voci dell'indice si vedono prima di «Mostra tutti (N)». */
 const TOC_PREVIEW = 12
@@ -217,8 +218,8 @@ export function PageView({ initial }: { initial?: PageViewInitial } = {}) {
       // pt-6: 24 px di aria sotto la riga dei 52 — il titolo comincia dove cominciava prima (a 76 px)
       contentClassName="flex flex-col gap-block pt-6 pb-10"
     >
-      {err && <p className="text-small text-destructive">{err}</p>}
-      {!content && !err && <p className="text-small text-muted-foreground">…</p>}
+      {err && <Text size="small" tone="destructive" shrink={false}>{err}</Text>}
+      {!content && !err && <Text size="small" tone="muted" shrink={false}>…</Text>}
       {content && (
         <div ref={scrollRef} className="flex flex-col gap-block">
           <div>
@@ -267,7 +268,7 @@ export function PageView({ initial }: { initial?: PageViewInitial } = {}) {
           {headings.length >= TOC_MIN_HEADINGS && (
             <nav className="flex flex-col gap-2 rounded-surface bg-muted/60 p-4" aria-label={t`In questa pagina`} data-testid="page-toc">
               <div className="flex items-center gap-3 px-1.5">
-                <p className="text-small font-medium text-muted-foreground"><Trans>In questa pagina</Trans></p>
+                <Text size="small" tone="muted" weight="medium" shrink={false}><Trans>In questa pagina</Trans></Text>
                 {/* più titoli di quanti se ne vedono: i primi TOC_PREVIEW, e «Mostra tutti (N)» sulla riga del titolo, a destra */}
                 {headings.length > TOC_PREVIEW && !allHeadings && (
                   <button

@@ -13,6 +13,7 @@ import { Notice } from './ui/notice'
 // C0 (fase linguaggio): la domanda del fuso in un file suo, importata qui
 import { RoutineTzAsk } from './routine-tz-ask'
 import type { TranscriptEntry } from '../../../shared/types'
+import { Text } from './ui/text'
 
 /**
  * Il piano del clic su «Attiva» (PURO): col fuso orario si attiva subito;
@@ -60,10 +61,10 @@ export function RoutineCreatedRow({ entry }: { entry: TranscriptEntry }) {
       action={
         gone ? (
           // attivata: il segno di spunta in verde, come gli esiti felici dell'interfaccia
-          <span className="flex items-center gap-1 text-chart-2">
+          <Text as="span" size="inherit" tone="ok" shrink={false} className="flex items-center gap-1">
             <Check className="size-4" aria-hidden="true" />
             <Trans>attivata</Trans>
-          </span>
+          </Text>
         ) : askTz ? (
           <RoutineTzAsk routineId={routineId} onDone={() => setGone(true)} />
         ) : (

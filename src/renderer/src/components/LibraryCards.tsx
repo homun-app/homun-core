@@ -32,6 +32,7 @@ import { DecidedRow, CardShell } from './DecidedRow'
 import { DOC_CARD } from './LibraryPanel'
 import { Button } from './ui/button'
 import { Notice } from './ui/notice'
+import { Text } from './ui/text'
 
 const metaOf = (entry: TranscriptEntry) => (entry.meta ?? {}) as { approvalId?: string; status?: string; message?: SendMessagePayload }
 
@@ -103,12 +104,12 @@ export function ChartCard({ entry }: { entry: TranscriptEntry }) {
     <CardShell>
       {/* la riga a filo del sistema (il respiro lo dà già CardShell): icona nello slot da 32, titolo, seconda riga grigia */}
       <div className="flex items-center gap-row-gap">
-        <span className="grid size-8 shrink-0 place-items-center text-muted-foreground">
+        <Text as="span" size="inherit" tone="muted" shrink={false} className="grid size-8 shrink-0 place-items-center">
           <BarChart3 className="size-4" />
-        </span>
+        </Text>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-body font-medium">{chart.title}</span>
-          <span className="mt-0.5 block truncate text-small text-muted-foreground"><Trans>Grafico · in Libreria</Trans></span>
+          <Text as="span" weight="medium" truncate shrink={false} className="block">{chart.title}</Text>
+          <Text as="span" size="small" tone="muted" truncate shrink={false} className="mt-0.5 block"><Trans>Grafico · in Libreria</Trans></Text>
         </span>
         <Button variant="secondary" size="sm" onClick={() => openLibrary(chart.id)}>
           <Trans>Apri</Trans>
@@ -138,10 +139,10 @@ export function FillCard({ entry }: { entry: TranscriptEntry }) {
   }
   const content = (
     <>
-      <p className="text-body font-medium">
+      <Text weight="medium" shrink={false}>
         <Trans>Compilo il login «{fill.label}» su <span className="font-mono text-small">{fill.origin}</span>?</Trans>
-      </p>
-      <p className="mt-1 text-small text-muted-foreground"><Trans>Campi: {fill.fields.map(fieldText).join(', ')}</Trans></p>
+      </Text>
+      <Text size="small" tone="muted" shrink={false} className="mt-1"><Trans>Campi: {fill.fields.map(fieldText).join(', ')}</Trans></Text>
       {!done && (
         <div className="mt-3 flex flex-wrap gap-2">
           <Button
@@ -220,11 +221,11 @@ export function SecureInputCard({ entry }: { entry: TranscriptEntry }) {
   }
   const content = (
     <>
-      <div className="flex items-center gap-2 text-body">
+      <Text as="div" shrink={false} className="flex items-center gap-2">
         <KeyRound className="size-4 text-muted-foreground" />
-        <span className="font-medium"><Trans>Modulo sicuro — {card.kind === 'login' ? 'login' : 'secret'}</Trans></span>
-      </div>
-      <p className="mt-1 text-body">{card.reason}</p>
+        <Text as="span" size="inherit" weight="medium" shrink={false}><Trans>Modulo sicuro — {card.kind === 'login' ? 'login' : 'secret'}</Trans></Text>
+      </Text>
+      <Text shrink={false} className="mt-1">{card.reason}</Text>
       {/* P5: la richiesta nata dopo contenuti letti dal web — origine in evidenza */}
       {card.untrusted && (
         <WarnRow className="mt-2 rounded-control bg-destructive/10 px-3 py-2">
@@ -253,7 +254,7 @@ export function SecureInputCard({ entry }: { entry: TranscriptEntry }) {
               <input type="password" autoComplete="new-password" className={cn(FIELD, 'bg-card')} placeholder={t`Valore`} value={value} onChange={(e) => setValue(e.target.value)} />
             </>
           )}
-          {err && <p className="text-small text-destructive">{err}</p>}
+          {err && <Text size="small" tone="destructive" shrink={false}>{err}</Text>}
           <div className="flex gap-2">
             <Button
               disabled={busy || (card.kind === 'login' ? !origin || !username || !password : !name || !value)}
@@ -268,7 +269,7 @@ export function SecureInputCard({ entry }: { entry: TranscriptEntry }) {
               <Trans>Annulla</Trans>
             </Button>
           </div>
-          <p className="text-caption text-muted-foreground"><Trans>Cifrato sul Mac. Il bot non vedrà mai la password.</Trans></p>
+          <Text size="caption" tone="muted" shrink={false}><Trans>Cifrato sul Mac. Il bot non vedrà mai la password.</Trans></Text>
         </div>
       )}
     </>
@@ -296,20 +297,20 @@ export function ContactCard({ entry }: { entry: TranscriptEntry }) {
   const done = m.status && m.status !== 'pending'
   const content = (
     <>
-      <div className="flex items-center gap-2 text-body">
+      <Text as="div" shrink={false} className="flex items-center gap-2">
         <UserRound className="size-4 text-muted-foreground" />
-        <span className="font-medium"><Trans>Contatto da salvare nel vault</Trans></span>
-      </div>
+        <Text as="span" size="inherit" weight="medium" shrink={false}><Trans>Contatto da salvare nel vault</Trans></Text>
+      </Text>
       {card.untrusted && (
         <WarnRow className="mt-1">
           <Trans>dati letti da una fonte esterna</Trans>
         </WarnRow>
       )}
-      <p className="mt-1.5 text-body font-medium">{card.name}</p>
-      {card.emails.length > 0 && <p className="text-small text-muted-foreground">{card.emails.join(', ')}</p>}
-      {card.phones.length > 0 && <p className="text-small text-muted-foreground">{card.phones.join(', ')}</p>}
-      {card.address && <p className="text-small text-muted-foreground">{card.address}</p>}
-      {card.notes && <p className="text-small text-muted-foreground">{card.notes}</p>}
+      <Text weight="medium" shrink={false} className="mt-1.5">{card.name}</Text>
+      {card.emails.length > 0 && <Text size="small" tone="muted" shrink={false}>{card.emails.join(', ')}</Text>}
+      {card.phones.length > 0 && <Text size="small" tone="muted" shrink={false}>{card.phones.join(', ')}</Text>}
+      {card.address && <Text size="small" tone="muted" shrink={false}>{card.address}</Text>}
+      {card.notes && <Text size="small" tone="muted" shrink={false}>{card.notes}</Text>}
       {!done && (
         <div className="mt-3 flex gap-2">
           <Button

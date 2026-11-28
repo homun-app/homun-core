@@ -20,6 +20,7 @@ import { api, useStore } from '../store'
 import { useBotInfo } from '../bot/use-bot'
 import { Bot } from '../bot/Bot'
 import type { ScreenStatus } from '../../../shared/types'
+import { Text } from './ui/text'
 
 /** La qualità della vista PiP: bilanciata (la finestra arriva a 960 px). */
 export const PIP_QUALITY_LEVEL = 6
@@ -115,7 +116,7 @@ export function PipView({ agentId }: { agentId: string }) {
       >
         <div className="flex min-w-0 items-center gap-1.5">
           {info ? <Bot family={info.avatar.family} color={info.avatar.color} state={info.state} size={16} label={undefined} /> : null}
-          <span className="truncate text-caption font-medium">{info?.agent.name ?? ''}</span>
+          <Text as="span" size="caption" weight="medium" truncate shrink={false}>{info?.agent.name ?? ''}</Text>
         </div>
         <div className="flex shrink-0 items-center gap-1" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
           <button
@@ -152,9 +153,9 @@ export function PipView({ agentId }: { agentId: string }) {
             ) : (
               <div className="h-16 w-16" aria-hidden="true" />
             )}
-            <p className="text-body text-muted-foreground">
+            <Text tone="muted" shrink={false}>
               <Trans>Il bot non ha il browser aperto</Trans>
-            </p>
+            </Text>
           </div>
         )}
       </div>

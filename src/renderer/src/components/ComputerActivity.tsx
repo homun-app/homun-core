@@ -22,6 +22,7 @@ import { Notice } from './ui/notice'
 import { PageColumn } from './ui/page-shell'
 import { FlatList, FlatRow } from './ui/flat-list'
 import type { ActivityItem } from '../../../shared/types'
+import { Text } from './ui/text'
 
 /** La coda di un comando in corso si rilegge ogni 1,5 s (voce espansa + tab visibile). */
 const LIVE_REFRESH_MS = 1_500
@@ -148,9 +149,9 @@ export function ComputerActivity({ agentId, active }: { agentId: string; active:
           <span className="shrink-0 font-mono text-caption text-destructive">{t`exit ${item.exitCode ?? '?'}`}</span>
         )
       }
-      if (item.status === 'killed') return <span className="shrink-0 text-caption text-muted-foreground">{t`ucciso`}</span>
-      if (item.status === 'lost') return <span className="shrink-0 text-caption text-muted-foreground">{t`perso`}</span>
-      if (item.status === 'expired') return <span className="shrink-0 text-caption text-muted-foreground">{t`scaduto`}</span>
+      if (item.status === 'killed') return <Text as="span" size="caption" tone="muted" shrink={false} className="shrink-0">{t`ucciso`}</Text>
+      if (item.status === 'lost') return <Text as="span" size="caption" tone="muted" shrink={false} className="shrink-0">{t`perso`}</Text>
+      if (item.status === 'expired') return <Text as="span" size="caption" tone="muted" shrink={false} className="shrink-0">{t`scaduto`}</Text>
       return null
     }
     if (item.status === 'error') return <XCircle className="size-4 shrink-0 text-destructive" aria-hidden="true" />
@@ -193,9 +194,9 @@ export function ComputerActivity({ agentId, active }: { agentId: string; active:
                       <span className="font-mono">{item.text || '(comando)'}</span>
                     ) : (
                       <>
-                        <span className="text-muted-foreground">{kindLabel(item)} · </span>
+                        <Text as="span" size="inherit" tone="muted" shrink={false}>{kindLabel(item)} · </Text>
                         <span className="font-mono">{item.text}</span>
-                        {item.bytes !== null && item.bytes > 0 && <span className="text-muted-foreground"> · {formatSize(item.bytes)}</span>}
+                        {item.bytes !== null && item.bytes > 0 && <Text as="span" size="inherit" tone="muted" shrink={false}> · {formatSize(item.bytes)}</Text>}
                       </>
                     )}
                     trailing={(
@@ -204,9 +205,9 @@ export function ComputerActivity({ agentId, active }: { agentId: string; active:
                           <span className="shrink-0 rounded-control bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">{item.agentName}</span>
                         )}
                         {statusBadge(item)}
-                        <span className="w-14 shrink-0 text-right text-caption text-muted-foreground">
+                        <Text as="span" size="caption" tone="muted" shrink={false} className="w-14 shrink-0 text-right">
                           {new Date(item.startedAt).toLocaleTimeString(i18n.locale, { hour: '2-digit', minute: '2-digit' })}
-                        </span>
+                        </Text>
                       </>
                     )}
                   />
@@ -216,11 +217,11 @@ export function ComputerActivity({ agentId, active }: { agentId: string; active:
                     {output[item.id] ? (
                       <pre className="whitespace-pre-wrap font-mono text-caption">{output[item.id]}</pre>
                     ) : item.source === 'shell' ? (
-                      <p className="text-small text-muted-foreground">…</p>
+                      <Text size="small" tone="muted" shrink={false}>…</Text>
                     ) : item.status === 'error' ? (
-                      <p className="text-small text-muted-foreground">…</p>
+                      <Text size="small" tone="muted" shrink={false}>…</Text>
                     ) : (
-                      <p className="text-chart-2"><Check className="size-4 align-middle" aria-hidden="true" /></p>
+                      <Text size="inherit" tone="ok" shrink={false}><Check className="size-4 align-middle" aria-hidden="true" /></Text>
                     )}
                   </div>
                 )}

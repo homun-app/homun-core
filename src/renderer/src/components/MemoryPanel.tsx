@@ -38,6 +38,7 @@ import { Button } from './ui/button'
 import { SearchField } from './ui/search-field'
 import { MemoryEngineNotice, MemoryNotice } from './MemoryEngineNotice'
 import type { MemoryNoticeState } from './MemoryEngineNotice'
+import { Text } from './ui/text'
 
 /** Un contrassegno (proprietario, livello, stato): una pillola in text-caption, il colore la dà chi la usa. */
 const TAG = 'rounded-full px-2 py-0.5'
@@ -187,14 +188,14 @@ export function MemoryPanel({ agentId, onClose }: { agentId: string; onClose: ()
           <X className="size-4" />
         </Button>
       </div>
-      <p className="mt-1 text-small text-muted-foreground">
+      <Text size="small" tone="muted" shrink={false} className="mt-1">
         <Trans>Fatti e regole che il bot ricorda tra i turni, sul motore Engramma. «Condivise» valgono per tutti i bot.</Trans>
-      </p>
+      </Text>
 
       {/* motore e modello: l'avviso del motore (E1) dice anche quanto spazio liberare quando manca */}
       {overview && <MemoryEngineNotice engine={overview.engine} />}
       {overview?.engine.available && (
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
+        <Text as="div" size="caption" tone="muted" shrink={false} className="mt-2 flex flex-wrap items-center gap-2">
           <span className={cn(TAG, 'bg-muted')}><Trans>motore {overview.engine.version}</Trans></span>
           {overview.model.present ? (
             <span className={cn(TAG, 'bg-primary/15 text-primary')}>
@@ -228,10 +229,10 @@ export function MemoryPanel({ agentId, onClose }: { agentId: string; onClose: ()
               <Trans>{overview.counts.deleted} eliminate</Trans>
             </Button>
           )}
-        </div>
+        </Text>
       )}
       {memoryProgress?.phase === 'model-pull' && memoryProgress.finished && memoryProgress.error && (
-        <p className="mt-1 text-small text-destructive"><Trans>Download non riuscito: {memoryProgress.error}</Trans></p>
+        <Text size="small" tone="destructive" shrink={false} className="mt-1"><Trans>Download non riuscito: {memoryProgress.error}</Trans></Text>
       )}
 
       {/* ricerca — C4: la ricerca è UNA, SearchField (invio cerca come prima) */}
@@ -256,7 +257,7 @@ export function MemoryPanel({ agentId, onClose }: { agentId: string; onClose: ()
 
       {hits !== null && (
         <div className="mt-2 flex flex-col gap-1.5">
-          {hits.length === 0 && <p className="text-small text-muted-foreground"><Trans>Nessun risultato.</Trans></p>}
+          {hits.length === 0 && <Text size="small" tone="muted" shrink={false}><Trans>Nessun risultato.</Trans></Text>}
           {hits.map((h) => (
             <button
               key={h.id}
@@ -264,21 +265,21 @@ export function MemoryPanel({ agentId, onClose }: { agentId: string; onClose: ()
               className="block w-full cursor-pointer rounded-surface border border-border bg-muted px-3 py-2 text-left transition hover:border-muted-foreground/40"
               onClick={() => openDetail(h.id)}
             >
-              <div className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
+              <Text as="div" size="caption" tone="muted" shrink={false} className="flex flex-wrap items-center gap-2">
                 <span className={cn(TAG, 'bg-muted')}>{h.owner === 'user' ? <Trans>condivisa</Trans> : <Trans>agente</Trans>}</span>
                 <span className={cn(TAG, h.tier === 'core' && 'bg-destructive/15 text-destructive')}>{h.tier}</span>
                 <span><Trans>support {h.support ?? '—'}</Trans></span>
                 <span className="flex-1" />
                 <span>{fmt(h.updatedAt)}</span>
-              </div>
+              </Text>
               <p className="mt-1 line-clamp-2 text-body text-foreground">{h.body}</p>
               {h.explain && (
-                <p className="mt-1 text-caption text-muted-foreground">
+                <Text size="caption" tone="muted" shrink={false} className="mt-1">
                   {h.explain.lists?.join(' + ') ?? ''}
                   {h.explain.matchedTerms?.length ? ` · ${h.explain.matchedTerms.join(', ')}` : ''}
                   {h.explain.cosine !== undefined ? ` · cos ${h.explain.cosine.toFixed(3)}` : ''}
                   {h.explain.graph ? ` · ${t`grafo`} ${h.explain.graph.weight}` : ''}
-                </p>
+                </Text>
               )}
             </button>
           ))}
@@ -307,15 +308,15 @@ export function MemoryPanel({ agentId, onClose }: { agentId: string; onClose: ()
 
           <MemoryNotice notice={notice} />
 
-          {loading && <p className="mt-2 text-small text-muted-foreground">…</p>}
+          {loading && <Text size="small" tone="muted" shrink={false} className="mt-2">…</Text>}
           {!loading && notes.length === 0 && (
-            <p className="mt-2 text-small text-muted-foreground">
+            <Text size="small" tone="muted" shrink={false} className="mt-2">
               {status === 'quarantined'
                 ? <Trans>Niente in attesa di conferma: ciò che il bot scrive leggendo il web arriva qui, finché non lo confermi.</Trans>
                 : status === 'deleted'
                   ? <Trans>Nessuna memoria eliminata: quelle che elimini restano qui finché non le dimentichi per sempre.</Trans>
                   : <Trans>Nessuna memoria: chiedi al bot di ricordare una preferenza.</Trans>}
-            </p>
+            </Text>
           )}
           <div className="mt-2 flex flex-col gap-2">
             {notes.map((m) => (
@@ -327,7 +328,7 @@ export function MemoryPanel({ agentId, onClose }: { agentId: string; onClose: ()
                   memoryFocusId && (m.id === memoryFocusId || m.id.endsWith(memoryFocusId) || memoryFocusId.endsWith(m.id)) && 'ring-1 ring-primary/60'
                 )}
               >
-                <div className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
+                <Text as="div" size="caption" tone="muted" shrink={false} className="flex flex-wrap items-center gap-2">
                   <span className={cn(TAG, m.owner === 'user' ? 'bg-primary/15 text-primary' : 'bg-muted text-foreground')}>
                     {m.owner === 'user' ? <Trans>condivisa</Trans> : <Trans>agente</Trans>}
                   </span>
@@ -336,7 +337,7 @@ export function MemoryPanel({ agentId, onClose }: { agentId: string; onClose: ()
                   {m.status === 'deleted' && <span className={cn(TAG, 'bg-destructive/15 text-destructive')}><Trans>eliminata</Trans></span>}
                   <span className="flex-1" />
                   <span title={fmt(m.createdAt)}>{fmt(m.updatedAt)}</span>
-                </div>
+                </Text>
                 {editing === m.id ? (
                   <div className="mt-2 flex flex-col gap-2">
                     <textarea
@@ -386,9 +387,9 @@ export function MemoryPanel({ agentId, onClose }: { agentId: string; onClose: ()
                     </div>
                     {confirmPurge === m.id && (
                       <div className="mt-2 rounded-control bg-destructive/10 px-3 py-2">
-                        <p className="text-small text-destructive">
+                        <Text size="small" tone="destructive" shrink={false}>
                           <Trans>Dimenticare per sempre questa memoria? Il testo sparisce del tutto e non si torna indietro (l'eliminazione normale, invece, si può annullare).</Trans>
-                        </p>
+                        </Text>
                         <div className="mt-2 flex gap-2">
                           <Button variant="destructive" size="sm" onClick={() => purge(m.id)}>
                             <Trans>Dimentica per sempre</Trans>
@@ -423,9 +424,9 @@ export function MemoryPanel({ agentId, onClose }: { agentId: string; onClose: ()
               <X className="size-4" />
             </Button>
           </div>
-          {!detail && <p className="mt-1 text-small text-muted-foreground">…</p>}
+          {!detail && <Text size="small" tone="muted" shrink={false} className="mt-1">…</Text>}
           {detail && (
-            <div className="mt-2 flex flex-col gap-1.5 text-small text-muted-foreground">
+            <Text as="div" size="small" tone="muted" shrink={false} className="mt-2 flex flex-col gap-1.5">
               {detail.note ? (
                 <>
                   <p className="whitespace-pre-wrap text-body text-foreground">{detail.note.body}</p>
@@ -467,7 +468,7 @@ export function MemoryPanel({ agentId, onClose }: { agentId: string; onClose: ()
                   <ul className="mt-1 flex flex-col gap-1">
                     {detail.history.slice().reverse().map((v) => (
                       <li key={v.version} className="rounded-control bg-muted px-2 py-1">
-                        <span className="text-muted-foreground">v{v.version} · {fmt(v.note.updatedAt)}</span>
+                        <Text as="span" size="inherit" tone="muted" shrink={false}>v{v.version} · {fmt(v.note.updatedAt)}</Text>
                         <p className="line-clamp-2 text-small text-foreground">{v.note.body}</p>
                       </li>
                     ))}
@@ -480,14 +481,14 @@ export function MemoryPanel({ agentId, onClose }: { agentId: string; onClose: ()
               </Button>
               {confirmPurge === detailId && (
                 <div className="mt-2 rounded-control bg-destructive/10 px-3 py-2">
-                  <p className="text-small text-destructive"><Trans>Il testo sparisce del tutto e non si torna indietro. Continuare?</Trans></p>
+                  <Text size="small" tone="destructive" shrink={false}><Trans>Il testo sparisce del tutto e non si torna indietro. Continuare?</Trans></Text>
                   <div className="mt-2 flex gap-2">
                     <Button variant="destructive" size="sm" onClick={() => purge(detailId)}><Trans>Dimentica per sempre</Trans></Button>
                     <Button variant="secondary" size="sm" onClick={() => setConfirmPurge(null)}><Trans>Annulla</Trans></Button>
                   </div>
                 </div>
               )}
-            </div>
+            </Text>
           )}
         </div>
       )}

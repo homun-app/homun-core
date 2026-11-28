@@ -22,6 +22,7 @@ import { Check } from 'lucide-react'
 import { useStore } from '../store'
 import { boxSetupActive } from '../lib/box-setup-rows'
 import { Notice } from './ui/notice'
+import { Text } from './ui/text'
 
 export function ComputerPrepRow() {
   const { i18n } = useLingui()
@@ -46,7 +47,7 @@ export function ComputerPrepRow() {
         onClick={() => { void boxSetupOpenInstaller() }}
       >
         {/* tutta la riga è il bottone: l'azione a destra è la scritta, non un secondo bottone */}
-        <Notice action={<span className="text-small font-medium text-muted-foreground" data-testid="bot-prep-open-installer">{i18n.t(msg`Apri l’installazione`)}</span>}>
+        <Notice action={<Text as="span" size="small" tone="muted" weight="medium" shrink={false} data-testid="bot-prep-open-installer">{i18n.t(msg`Apri l’installazione`)}</Text>}>
           <span className="font-medium text-foreground">{i18n.t(msg`Serve la tua password`)}</span>
         </Notice>
       </button>

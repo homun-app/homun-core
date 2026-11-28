@@ -12,6 +12,7 @@ import { parseSubagentBrief } from '../../../shared/agent-message'
 import type { TranscriptEntry } from '../../../shared/types'
 import { CardShell } from './DecidedRow'
 import { Button } from './ui/button'
+import { Text } from './ui/text'
 
 /** Le righe del compito mostrate prima di «mostra tutto». */
 const PREVIEW_LINES = 3
@@ -36,9 +37,9 @@ export function BriefCard({ entry }: { entry: TranscriptEntry }) {
     // titolo text-body in peso medio, il testo text-small; «mostra tutto» è
     // un'azione dentro la card: testo (ghost)
     <CardShell testid="card-compito-affidato">
-      <span className="text-caption text-muted-foreground">
+      <Text as="span" size="caption" tone="muted" shrink={false}>
         {parentName ? <Trans>Compito affidato da {parentName}</Trans> : <Trans>Compito affidato</Trans>}
-      </span>
+      </Text>
       <p className="mt-1.5 text-body font-medium text-foreground">{brief.title}</p>
       <p className="mt-2 whitespace-pre-wrap text-small text-foreground" data-testid="compito-righe">
         {shown.join('\n')}

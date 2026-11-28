@@ -97,6 +97,7 @@ import { Notice } from './ui/notice'
 import { Button, buttonVariants } from './ui/button'
 // le righe che si apriscono (SystemRow, SystemText) e la card dell'esito di un figlio
 import { CardShell, SystemRow, SystemText } from './DecidedRow'
+import { Text } from './ui/text'
 
 /**
  * La bolla di un messaggio del bot (DS4): la stessa per tutti — la risposta
@@ -131,12 +132,12 @@ export function StepsPopover({ group, live }: { group: StepGroup; live: boolean 
   const duration = stepsDurationLabel(group, Date.now())
   return (
     <div data-testid="steps-popover" className="w-72 max-w-[calc(100vw-1.5rem)] rounded-surface bg-card p-3 text-small shadow-soft">
-      <p className="mb-1.5 text-caption text-muted-foreground">
+      <Text size="caption" tone="muted" shrink={false} className="mb-1.5">
         <Plural value={group.steps.length} one="# passo" other="# passaggi" />
         {/* P5: sotto il secondo «< 1 s», senza durata nota niente tempo (mai «0 s») */}
         {duration !== null && <> · {duration}</>}
-      </p>
-      {group.steps.length === 0 && <p className="text-muted-foreground">{i18n.t(msg`ancora nessun passo`)}</p>}
+      </Text>
+      {group.steps.length === 0 && <Text size="inherit" tone="muted" shrink={false}>{i18n.t(msg`ancora nessun passo`)}</Text>}
       <div className="space-y-1">
         {group.steps.map((st, i) => (
           <p key={i} className={`flex items-center gap-1.5 ${st.done ? 'text-foreground/80' : 'text-muted-foreground'}`}>
@@ -148,7 +149,7 @@ export function StepsPopover({ group, live }: { group: StepGroup; live: boolean 
           </p>
         ))}
       </div>
-      {!live && <p className="mt-1.5 text-caption text-muted-foreground">{i18n.t(msg`i passaggi del turno`)}</p>}
+      {!live && <Text size="caption" tone="muted" shrink={false} className="mt-1.5">{i18n.t(msg`i passaggi del turno`)}</Text>}
     </div>
   )
 }
@@ -273,9 +274,9 @@ function ActivityRow({ agentId }: { agentId: string }) {
           <span aria-hidden="true" className="mt-1 h-1.5 w-7 rounded-full bg-foreground/10" />
         </button>
         {/* la mezza riga d'attività è una seconda riga grigia (text-small) */}
-        <span aria-live="polite" className="text-small text-muted-foreground">
+        <Text as="span" size="small" tone="muted" shrink={false} aria-live="polite">
           {narration || i18n.t(phrase)}
-        </span>
+        </Text>
       </div>
       {open && (
         <PopoverBox up={up} setUp={setUp} align="left">
@@ -602,7 +603,7 @@ export function Chat({ layout }: { layout?: LayoutResult }) {
               onClick={() => setRightPanel(!rightPanel)}
             >
               <Bot family={info.avatar.family} color={info.avatar.color} state={info.state} size={24} track={false} dimmed={info.dimmed} />
-              <span className="truncate text-body font-medium">{agent.name}</span>
+              <Text as="span" weight="medium" truncate shrink={false}>{agent.name}</Text>
             </button>
           </span>
           {rightPanel ? (
@@ -651,8 +652,8 @@ export function Chat({ layout }: { layout?: LayoutResult }) {
                 <X className="size-4" />
               </Button>
             </div>
-            {quickBusy && <p className="mt-2 text-small text-muted-foreground"><Trans>pensando…</Trans></p>}
-            {quickA && <p className="mt-2 whitespace-pre-wrap text-body">{quickA}</p>}
+            {quickBusy && <Text size="small" tone="muted" shrink={false} className="mt-2"><Trans>pensando…</Trans></Text>}
+            {quickA && <Text shrink={false} className="mt-2 whitespace-pre-wrap">{quickA}</Text>}
           </div>
         </div>
       )}
@@ -761,7 +762,7 @@ export function Chat({ layout }: { layout?: LayoutResult }) {
                     onClick={() => insertSkill(sk.name)}
                   >
                     <span className="font-mono text-body text-foreground">/{sk.name}</span>
-                    <span className="min-w-0 flex-1 truncate text-small text-muted-foreground">{sk.description.replace(/\s+/g, ' ').slice(0, 120)}</span>
+                    <Text as="span" size="small" tone="muted" truncate className="flex-1">{sk.description.replace(/\s+/g, ' ').slice(0, 120)}</Text>
                   </button>
                 ))}
               </div>
@@ -932,9 +933,9 @@ function UserBubbleBody({ entry }: { entry: TranscriptEntry }): React.ReactNode 
 function BotToBotRow({ name, content, testid }: { name: string; content: string; testid: string }) {
   return (
     <div className={cn('w-fit min-w-0', BOLLA_BOT_LARGA)} data-testid={testid}>
-      <p className="mb-1 text-small text-muted-foreground">
+      <Text size="small" tone="muted" shrink={false} className="mb-1">
         <Trans>Da {name}</Trans>
-      </p>
+      </Text>
       <div className={BOLLA_BOT}>
         <BotMarkdown text={agentMessageDisplay(content)} />
       </div>
@@ -1140,8 +1141,8 @@ function EntryRow({ entry, repeat = 1, showReasoning, debugSteps, modelOpenings 
         <div className="group flex items-end gap-1.5">
           <div className={cn(BOLLA_BOT, BOLLA_BOT_LARGA)}>
             <BotMarkdown text={entry.content} />
-            {meta.fallback && <p className="mt-2 text-small text-muted-foreground"><Trans>risposta di ripiego</Trans></p>}
-            {message?.type === 'text' && message.urgent && <p className="mt-2 text-small text-destructive"><Trans>urgente</Trans></p>}
+            {meta.fallback && <Text size="small" tone="muted" shrink={false} className="mt-2"><Trans>risposta di ripiego</Trans></Text>}
+            {message?.type === 'text' && message.urgent && <Text size="small" tone="destructive" shrink={false} className="mt-2"><Trans>urgente</Trans></Text>}
           </div>
           <MessageActions entry={entry} />
         </div>
@@ -1404,8 +1405,8 @@ function PanelFrame({ label, title, actions, scrollRef, foot, children }: {
         <PageColumn width="reading">
           <div className="flex min-w-0 items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-small text-muted-foreground">{label}</p>
-              <h2 className="truncate text-title font-semibold">{title}</h2>
+              <Text size="small" tone="muted" shrink={false}>{label}</Text>
+              <Text as="h2" size="title" weight="semibold" truncate shrink={false}>{title}</Text>
             </div>
             <div className="flex shrink-0 items-center gap-2">{actions}</div>
           </div>
@@ -1540,9 +1541,9 @@ function SubagentPanel() {
       {/* l'esito del figlio è una card (DS4): etichetta text-small, il testo del figlio col markdown di tutti i bot */}
       {sub && (sub.summary || sub.reportPath) && (
         <CardShell>
-          <p className="text-small text-muted-foreground">
+          <Text size="small" tone="muted" shrink={false}>
             {sub.status === 'done' ? t`Consegnato` : sub.status === 'failed' ? t`Fallito` : t`Esito`}
-          </p>
+          </Text>
           {sub.summary && (
             <div className="mt-1">
               <BotMarkdown text={sub.summary} />

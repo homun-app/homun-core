@@ -23,6 +23,7 @@ import type { BotColor, BotFamily, TemplateInfo } from '../../../shared/types'
 // fase 17c (C5): galleria dei template nella lingua dell'interfaccia
 import { pickLang } from '../../../shared/localized'
 import { i18n } from '../lib/i18n'
+import { Text } from './ui/text'
 
 /**
  * Le 5 famiglie con il loro nome per la UI (come in Lovable). Fase 17a:
@@ -188,7 +189,7 @@ export function NewBotDialog({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         <div className="space-y-1">
-          <label htmlFor="sandbot-new-bot-name" className="block text-small text-muted-foreground"><Trans>Nome</Trans></label>
+          <Text as="label" size="small" tone="muted" shrink={false} htmlFor="sandbot-new-bot-name" className="block"><Trans>Nome</Trans></Text>
           <input
             id="sandbot-new-bot-name"
             value={name}
@@ -201,7 +202,7 @@ export function NewBotDialog({ onClose }: { onClose: () => void }) {
           </p>
         </div>
 
-        {err && <p className="text-caption text-destructive">{err}</p>}
+        {err && <Text size="caption" tone="destructive" shrink={false}>{err}</Text>}
         <DialogFooter className="items-center sm:justify-between">
           <button
             type="button"
@@ -237,10 +238,10 @@ export function NewBotDialog({ onClose }: { onClose: () => void }) {
                   className={`flex w-full items-center gap-2 rounded-surface px-3 py-2 text-left transition outline-none focus-visible:ring-2 focus-visible:ring-foreground ${busy ? 'opacity-40' : 'bg-muted/60 hover:bg-muted'}`}
                   onClick={() => void createFromTemplate(tpl)}
                 >
-                  <span className="shrink-0 text-reading">{tpl.avatar}</span>
+                  <Text as="span" size="reading" shrink={false} className="shrink-0">{tpl.avatar}</Text>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body font-semibold">{pickLang(tpl.name, uiLang())}</span>
-                    <span className="block truncate text-small text-muted-foreground">{pickLang(tpl.description, uiLang())}</span>
+                    <Text as="span" weight="semibold" truncate shrink={false} className="block">{pickLang(tpl.name, uiLang())}</Text>
+                    <Text as="span" size="small" tone="muted" truncate shrink={false} className="block">{pickLang(tpl.description, uiLang())}</Text>
                   </span>
                   <Check className="size-4 shrink-0 text-foreground opacity-0" aria-hidden="true" />
                 </button>

@@ -26,6 +26,7 @@ import { ipcErrorMessage } from '../lib/ipc-error'
 import { Button } from './ui/button'
 import { PageColumn } from './ui/page-shell'
 import { encodeTerminalInput, encodeTerminalResize } from '../../../shared/terminal-frames'
+import { Text } from './ui/text'
 
 /** Se entro 15 s non si è connessi: errore, mai un riquadro nero muto. */
 const CONNECT_TIMEOUT_MS = 15_000
@@ -194,7 +195,7 @@ export function ComputerTerminal({ agentId }: { agentId: string }) {
       {/* la riga di stato: ferma, alta 40 */}
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/50 px-1.5">
         <PageColumn className="flex min-h-10 items-center justify-between gap-3">
-          <p className="min-w-0 truncate text-small text-muted-foreground">{statusLine()}</p>
+          <Text size="small" tone="muted" truncate>{statusLine()}</Text>
           {(phase === 'closed' || phase === 'idle-closed') && (
             <Button variant="secondary" size="sm" onClick={() => void open()}>
               <Trans>Riapri</Trans>

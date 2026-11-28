@@ -36,6 +36,7 @@ import { Button } from './ui/button'
 import { Notice } from './ui/notice'
 import { PageColumn } from './ui/page-shell'
 import { cn } from '../lib/utils'
+import { Text } from './ui/text'
 
 export function ComputerPanel({ agentId, onClose, embedded = false }: { agentId: string; onClose: () => void; embedded?: boolean }) {
   const { t } = useLingui()
@@ -130,9 +131,9 @@ export function ComputerPanel({ agentId, onClose, embedded = false }: { agentId:
       <header className={cn('flex shrink-0 items-center gap-3 border-b border-border/50 px-1.5', !embedded && 'justify-between py-2')}>
         <PageColumn className="flex min-h-10 min-w-0 items-center gap-1">
           {!embedded && (
-            <p className="mr-2 hidden text-caption font-medium text-muted-foreground sm:inline">
+            <Text size="caption" tone="muted" weight="medium" shrink={false} className="mr-2 hidden sm:inline">
               <Trans>Computer del bot</Trans>
-            </p>
+            </Text>
           )}
           {tabs.filter((x) => x.on).map((x) => (
             // sotto-schede: un bottone ciascuna, col solo testo (le sonde le

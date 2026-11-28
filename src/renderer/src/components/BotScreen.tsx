@@ -28,6 +28,7 @@ import { ipcErrorMessage } from '../lib/ipc-error'
 import { Button, buttonVariants } from './ui/button'
 import type RFB from '@novnc/novnc'
 import type { ScreenStatus } from '../../../shared/types'
+import { Text } from './ui/text'
 
 /** I 15 s entro cui deve arrivare `connect`, o si mostra l'errore. */
 const CONNECT_TIMEOUT_MS = 15_000
@@ -188,19 +189,19 @@ export function BotScreen({ agentId, onClose, inPanel = false }: { agentId: stri
           {/* fase design (DS4): «Schermo del bot» è il TITOLO del blocco, non
               un sopratitolo (prima: 10 px in maiuscoletto, e i maiuscoletti
               non esistono più). Lo stato sotto di lui è un metadato */}
-          <p className="truncate text-body font-medium">
+          <Text weight="medium" truncate shrink={false}>
             <Trans>Schermo del bot</Trans>
-          </p>
+          </Text>
           {mode === 'control' && phase === 'connected' ? (
-            <p className="truncate text-caption font-medium" style={{ color }}>
+            <Text size="caption" weight="medium" truncate shrink={false} style={{ color }}>
               <Trans>Stai controllando lo schermo di {agent?.name ?? ''}</Trans>
-            </p>
+            </Text>
           ) : (
-            <p className="truncate text-caption text-muted-foreground">
+            <Text size="caption" tone="muted" truncate shrink={false}>
               {phase === 'connected' || phase === 'connecting'
                 ? t`Sola lettura — il bot non vede il tuo cursore`
                 : t`Vista dal vivo del computer del bot`}
-            </p>
+            </Text>
           )}
         </div>
         <div className="flex items-center gap-2">
@@ -269,9 +270,9 @@ export function BotScreen({ agentId, onClose, inPanel = false }: { agentId: stri
       {/* il canvas di noVNC vive qui — SPARISCE mentre lo schermo è nella PiP */}
       {pipForMe ? (
         <div className="flex min-h-80 flex-1 flex-col items-center justify-center gap-3 bg-black/40 px-6 text-center">
-          <p className="text-body text-muted-foreground">
+          <Text tone="muted" shrink={false}>
             <Trans>Lo schermo è in una finestra a parte</Trans>
-          </p>
+          </Text>
           <Button
             variant="secondary"
             size="sm"
@@ -303,7 +304,7 @@ export function BotScreen({ agentId, onClose, inPanel = false }: { agentId: stri
       )}
       {noScreen && (
         <div className="border-t border-border px-4 py-6 text-center">
-          <p className="text-body text-muted-foreground"><Trans>Il bot non ha uno schermo aperto.</Trans></p>
+          <Text tone="muted" shrink={false}><Trans>Il bot non ha uno schermo aperto.</Trans></Text>
           <Button variant="secondary" size="sm" className="mt-3" onClick={() => void open('view')}>
             <Trans>Apri</Trans>
           </Button>

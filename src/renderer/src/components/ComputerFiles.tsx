@@ -27,6 +27,7 @@ import { Notice } from './ui/notice'
 import { PageColumn } from './ui/page-shell'
 import { FlatList, FlatRow } from './ui/flat-list'
 import type { FileEntry, FilesListResult, FilesReadResult } from '../../../shared/types'
+import { Text } from './ui/text'
 
 /** L'aggiornamento automatico della cartella aperta (come Rakazo). */
 const AUTO_REFRESH_MS = 5_000
@@ -246,7 +247,7 @@ export function ComputerFiles({ agentId, active }: { agentId: string; active: bo
                   </div>
                 ))}
               {preview.result.content.split('\n').length > PREVIEW_MAX_LINES && (
-                <div className="text-muted-foreground">…</div>
+                <Text as="div" size="inherit" tone="muted" shrink={false}>…</Text>
               )}
             </pre>
           )}
@@ -383,10 +384,10 @@ export function ComputerFiles({ agentId, active }: { agentId: string; active: bo
                     title={<span className="font-mono">{e.name}</span>}
                     trailing={(
                       <>
-                        <span className="shrink-0 text-caption text-muted-foreground">{e.kind === 'dir' ? '—' : formatSize(e.size)}</span>
-                        <span className="w-32 shrink-0 truncate text-right text-caption text-muted-foreground">
+                        <Text as="span" size="caption" tone="muted" shrink={false} className="shrink-0">{e.kind === 'dir' ? '—' : formatSize(e.size)}</Text>
+                        <Text as="span" size="caption" tone="muted" truncate shrink={false} className="w-32 shrink-0 text-right">
                           {e.mtime ? new Date(e.mtime).toLocaleString(i18n.locale) : ''}
-                        </span>
+                        </Text>
                       </>
                     )}
                   />

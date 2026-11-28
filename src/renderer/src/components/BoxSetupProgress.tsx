@@ -21,6 +21,7 @@ import type { MessageDescriptor } from '@lingui/core'
 import type { BoxSetupState, BuildProgress } from '../../../shared/types'
 import { boxSetupRows, boxSetupCancellable, type BoxSetupRow } from '../lib/box-setup-rows'
 import { Button } from './ui/button'
+import { Text } from './ui/text'
 
 /**
  * OBD3: il dettaglio della riga dell'immagine in PAROLE del catalogo — solo
@@ -100,7 +101,7 @@ export function BoxSetupProgress({ state, onOpenInstaller, onCancel }: {
               onClick={() => onOpenInstaller?.()}
             >
               {label}
-              <span className="text-small font-medium text-muted-foreground">{i18n.t(msg`Apri l'installazione`)}</span>
+              <Text as="span" size="small" tone="muted" weight="medium" shrink={false}>{i18n.t(msg`Apri l'installazione`)}</Text>
             </button>
           )
         }
@@ -129,7 +130,7 @@ export function BoxSetupProgress({ state, onOpenInstaller, onCancel }: {
             <span className="flex min-w-0 flex-1 flex-col gap-1">
               <span className={`text-body ${done || skipped ? 'text-muted-foreground' : 'font-medium'}`}>{label}</span>
               {skipped && (
-                <span className="text-caption text-muted-foreground" data-testid={`box-setup-skip-text-${row.id}`}>{i18n.t(ROW_SKIP_TEXT[row.id]!)}</span>
+                <Text as="span" size="caption" tone="muted" shrink={false} data-testid={`box-setup-skip-text-${row.id}`}>{i18n.t(ROW_SKIP_TEXT[row.id]!)}</Text>
               )}
               {running && row.id === 'download' && pct !== null && (
                 <span className="block h-1.5 w-full overflow-hidden rounded-full bg-foreground/10" aria-hidden>
@@ -137,14 +138,14 @@ export function BoxSetupProgress({ state, onOpenInstaller, onCancel }: {
                 </span>
               )}
               {running && row.id === 'download' && row.bytes != null && row.total != null && (
-                <span className="text-caption text-muted-foreground" data-testid="box-setup-download-bytes">{pct}%</span>
+                <Text as="span" size="caption" tone="muted" shrink={false} data-testid="box-setup-download-bytes">{pct}%</Text>
               )}
               {running && row.id === 'image' && (
                 <>
                   {/* OBD3: il dettaglio del build in parole — attività e numeri, mai comandi */}
-                  <span className="text-caption text-muted-foreground" data-testid="box-setup-build-detail">
+                  <Text as="span" size="caption" tone="muted" shrink={false} data-testid="box-setup-build-detail">
                     {buildDetailText(i18n, row.buildPhase)}
-                  </span>
+                  </Text>
                   {/* il download della base ha la BARRA (la stessa della riga del download) */}
                   {row.buildPhase?.activity === 'downloading' && row.buildPhase.bytes != null && row.buildPhase.total != null && row.buildPhase.total > 0 && (
                     <span className="block h-1.5 w-full overflow-hidden rounded-full bg-foreground/10" aria-hidden>
@@ -156,7 +157,7 @@ export function BoxSetupProgress({ state, onOpenInstaller, onCancel }: {
                   )}
                   {/* sotto, in piccolo: il tempo dall'inizio della fase immagine */}
                   {row.phaseStartedAt !== null && (
-                    <span className="text-caption text-muted-foreground">{elapsedText(i18n, row.phaseStartedAt)}</span>
+                    <Text as="span" size="caption" tone="muted" shrink={false}>{elapsedText(i18n, row.phaseStartedAt)}</Text>
                   )}
                 </>
               )}

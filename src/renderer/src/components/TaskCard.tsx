@@ -14,6 +14,7 @@ import { CardShell } from './DecidedRow'
 import { Button } from './ui/button'
 // P6 (fase uso-permessi): lo stato col SEGNO della barra, niente emoji
 import { StateSign } from './StateSign'
+import { Text } from './ui/text'
 
 const STATUS_LABEL: Record<TaskInfo['status'], MessageDescriptor> = {
   working: msg`in corso`,
@@ -67,7 +68,7 @@ export function TaskCard({ entry }: { entry: TranscriptEntry }) {
     // bottoni del sistema (la principale è una pillola, le altre testo)
     <CardShell>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-caption text-muted-foreground"><Trans>Task</Trans></span>
+        <Text as="span" size="caption" tone="muted" shrink={false}><Trans>Task</Trans></Text>
         {/* P6: il segno della barra accanto alla parola — mai emoji di stato */}
         <span className={`flex items-center gap-1.5 text-caption font-medium ${STATUS_CLS[status]}`} data-testid="task-stato">
           <StateSign state={STATUS_SIGN[status]} testid="task-segno" />
@@ -76,9 +77,9 @@ export function TaskCard({ entry }: { entry: TranscriptEntry }) {
       </div>
       <p className="mt-1.5 text-body font-medium text-foreground">{message.title}</p>
       {task && (
-        <p className="mt-0.5 text-small text-muted-foreground">
+        <Text size="small" tone="muted" shrink={false} className="mt-0.5">
           <Trans>ultima attività {i18n.t(fmtAgo(task.updatedAt, now))}{status === 'needs_input' ? t` — rispondi dalla vista del task (Apri)` : ''}</Trans>
-        </p>
+        </Text>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Button onClick={() => openTask(message.taskId)}>

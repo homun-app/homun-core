@@ -31,6 +31,7 @@ import { renderVegaLiteInRenderer } from '../vega-render'
 import { pageHeadings } from '../lib/page-view'
 import { mapText } from '../lib/mentions'
 import { cn } from '../lib/utils'
+import { Text } from './ui/text'
 
 /*
  * LE REGOLE DEL TESTO RESO (DS1). La taglia la decide il contenitore — la
@@ -421,15 +422,15 @@ export function InlineChart({ lang, source }: { lang: 'vega-lite' | 'mermaid'; s
   if (failed) {
     return (
       <figure className="rounded-surface border border-border bg-muted/60 p-3">
-        <figcaption className="mb-1.5 text-small text-destructive">
+        <Text as="figcaption" size="small" tone="destructive" shrink={false} className="mb-1.5">
           <Trans>Il blocco {lang} non si può rendere: resta il codice.</Trans>
-        </figcaption>
+        </Text>
         {/* il codice che resta è un blocco di codice: le stesse regole di PROSE */}
         <pre className="scroll-thin overflow-x-auto rounded-control bg-card p-3 font-mono text-small text-muted-foreground">{source}</pre>
       </figure>
     )
   }
-  if (!url) return <p className="text-small text-muted-foreground"><Trans>…grafico…</Trans></p>
+  if (!url) return <Text size="small" tone="muted" shrink={false}><Trans>…grafico…</Trans></Text>
   return <img className="max-w-full rounded-surface border border-border bg-white" src={url} alt={t`grafico ${lang}`} />
 }
 

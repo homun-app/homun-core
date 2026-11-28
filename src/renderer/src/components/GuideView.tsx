@@ -32,6 +32,7 @@ import { GuideModelStep, type ModelStepFacts } from './GuideModelStep'
 import { GuideComputerStep } from './GuideComputerStep'
 // G6: l'arrivo in chat — la mascotte vola dalla scena al pannello del bot
 import { stashMascotFlight } from '../lib/guide-arrival'
+import { Text } from './ui/text'
 
 /**
  * L'ordine dei passi della guida nella UI («Pronto» è solo UI, G6). OB2: il
@@ -192,11 +193,11 @@ function WelcomeStep({ name, onName, family, color, onPickFamily, onPickColor, o
     <StepPanel stepKey="welcome" testId="guide-step-welcome">
       <div className="flex flex-col gap-4">
         <h1 className="m-0 font-display text-page font-semibold">{t`Diamo una faccia al tuo bot`}</h1>
-        <p className="m-0 text-reading text-muted-foreground">
+        <Text size="reading" tone="muted" shrink={false} className="m-0">
           {t`È il tuo punto di contatto in Homun: ti risponde, lavora per te e coordina gli altri bot. Puoi cambiarlo quando vuoi.`}
-        </p>
+        </Text>
       </div>
-      <label className="flex flex-col gap-2 text-body font-semibold">
+      <Text as="label" weight="semibold" shrink={false} className="flex flex-col gap-2">
         {t`Come si chiama?`}
         <input
           data-testid="guide-name-input"
@@ -207,9 +208,9 @@ function WelcomeStep({ name, onName, family, color, onPickFamily, onPickColor, o
           onChange={(e) => onName(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onConfirm() } }}
         />
-      </label>
+      </Text>
       <div className="flex flex-col gap-4">
-        <span className="text-body font-semibold">{t`Che aspetto ha?`}</span>
+        <Text as="span" weight="semibold" shrink={false}>{t`Che aspetto ha?`}</Text>
         <div className="grid grid-cols-5 gap-4">
           {BOT_FAMILIES.map((f) => (
             <button
@@ -222,7 +223,7 @@ function WelcomeStep({ name, onName, family, color, onPickFamily, onPickColor, o
               onClick={() => onPickFamily(f)}
             >
               <Bot family={f} color={color} state="idle" size={62} track={false} />
-              <span className="text-caption">{familyLabels[f]}</span>
+              <Text as="span" size="caption" shrink={false}>{familyLabels[f]}</Text>
             </button>
           ))}
         </div>
@@ -290,9 +291,9 @@ function ApprovalsStep({ modelReady, chosen, onChoose }: {
     <StepPanel stepKey="approvals" testId="guide-step-approvals">
       <div className="flex flex-col gap-4">
         <h1 className="m-0 font-display text-page font-semibold">{t`Quanto posso fare da solo?`}</h1>
-        <p className="m-0 text-reading text-muted-foreground">
+        <Text size="reading" tone="muted" shrink={false} className="m-0">
           {t`Lo cambi quando vuoi da Impostazioni › Approvazioni.`}
-        </p>
+        </Text>
       </div>
       <div className="flex w-full flex-col gap-3">
         {cards.map((c) => {
@@ -308,13 +309,13 @@ function ApprovalsStep({ modelReady, chosen, onChoose }: {
               onClick={() => { if (enabled) onChoose(c.id) }}
             >
               <span className="font-display text-title font-semibold">{c.title}</span>
-              <span className="text-body text-muted-foreground">{c.desc}</span>
-              <span className="mt-1.5 flex flex-col gap-1 text-small">
+              <Text as="span" tone="muted" shrink={false}>{c.desc}</Text>
+              <Text as="span" size="small" shrink={false} className="mt-1.5 flex flex-col gap-1">
                 <span><b className="text-guide-good">{t`Da solo`}</b> · {c.alone}</span>
                 <span><b>{t`Ti chiedo`}</b> · {c.ask}</span>
-              </span>
+              </Text>
               {!enabled && (
-                <span className="text-small text-destructive">{t`Serve un modello: torna indietro e collegane uno`}</span>
+                <Text as="span" size="small" tone="destructive" shrink={false}>{t`Serve un modello: torna indietro e collegane uno`}</Text>
               )}
             </button>
           )
@@ -382,8 +383,8 @@ function ReadyStep({ modelReady, chosen, computer }: { modelReady: boolean; chos
               {r.ok ? '✓' : '–'}
             </span>
             <span className="flex flex-col">
-              <span className="text-small text-muted-foreground">{r.k}</span>
-              <span className="max-w-full truncate text-body font-semibold">{r.v}</span>
+              <Text as="span" size="small" tone="muted" shrink={false}>{r.k}</Text>
+              <Text as="span" weight="semibold" truncate shrink={false} className="max-w-full">{r.v}</Text>
             </span>
           </div>
         ))}
@@ -641,7 +642,7 @@ export function GuideView() {
         {/* in alto: l'avanzamento a puntini e la lingua */}
         <div className="flex h-8 shrink-0 items-center justify-between gap-3">
           <StepDots current={uiStep} reachedEnd={uiStep === 'ready'} withComputer={sequence.includes('computer')} />
-          <label className="flex shrink-0 items-center gap-2 text-small text-muted-foreground">
+          <Text as="label" size="small" tone="muted" shrink={false} className="flex shrink-0 items-center gap-2">
             <Trans>Lingua</Trans>
             <select
               className="min-h-[44px] rounded-full bg-card px-3 py-1.5 text-small text-foreground outline-none"
@@ -655,7 +656,7 @@ export function GuideView() {
                 <option key={l.code} value={l.code}>{l.endonym}</option>
               ))}
             </select>
-          </label>
+          </Text>
         </div>
 
         {/* al centro: il contenuto del passo */}
@@ -693,9 +694,9 @@ export function GuideView() {
           {daemonStep === 'memory' && (
             <StepPanel stepKey="memory" testId="guide-step-memory">
               <h1 className="m-0 font-display text-page font-semibold">{t`Prossimamente`}</h1>
-              <p className="m-0 max-w-md text-reading text-muted-foreground">
+              <Text size="reading" tone="muted" shrink={false} className="m-0 max-w-md">
                 {t`Questo passo arriva con un aggiornamento prossimo: per ora puoi proseguire.`}
-              </p>
+              </Text>
             </StepPanel>
           )}
         </div>
