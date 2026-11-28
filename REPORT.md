@@ -1,3 +1,118 @@
+# fase-migrazione-catalogo (chiusa a M3)
+
+Base: `main` al commit `50c206646` (da cui parte `git log 50c206646..HEAD`; per la spec è la fine di K4a di fase-conversione-chat). Ultimo commit della fase prima di questo REPORT: `f52614af8` (M4a, ritagli). Tag di chiusura: `fase-migrazione-catalogo`, annotato, sul commit di questo REPORT. Spec: `fase-migrazione-catalogo.md`.
+
+La fase si chiude a M3 per decisione di Fabio del 28/11/2026. M4 (il resto a mano) non si fa. M4a non si applica: sono strumenti per il ridisegno e restano tali. Il cambio d'aspetto per ruolo non si fa prima della stabile, perché i ruoli e i ritagli di M4a non bastano per approvare: 3 voci su 4 sono senza immagine e alcuni ruoli sono sbagliati (per esempio `Chat.tsx:595` è la pillola col nome del bot, non «espande una sezione»). Il ridisegno arriverà dopo la stabile 0.3.1002, una schermata alla volta, approvato guardando la schermata prima e dopo.
+
+Questa tappa di chiusura non cambia codice: solo questo REPORT, nessun test. In tutta la fase `CHANGELOG.md` è invariato (`git diff --name-status 50c206646..HEAD -- CHANGELOG.md` è vuoto).
+
+## I commit di M0–M4a
+
+`git log --oneline 50c206646..HEAD`: 14 commit, dal più recente. In tutta la fase: 78 file cambiati, 6472 righe aggiunte e 719 tolte.
+
+```text
+f52614af8 fase migrazione-catalogo M4a (ritagli): il plugin babel data-voce nella pipeline vera del renderer, il build in una cartella di T/, la corsa di tutte le scene e i fogli per ruolo — 117 voci fotografate su 430 (407 punti), 46 cerchi senza testo
+10e5d52b6 fase migrazione-catalogo M4a (ruoli): il ruolo di 430 voci — 141 <button> a mano + 390 nativi con superficie (1601 punti); 380 lette dalle schede, 50 certe; i 14 controlli coincidono; 46 cerchi, nessuno con testo
+325739872 fase migrazione-catalogo M3 (mappa): rigenerata dopo i cinque lotti — tetto 2270, 807 voci in 397 combinazioni
+7d188296d fase migrazione-catalogo M3 (lotto 5, chat e card): la regola «testo» — 165 sostituzioni in 24 file, tetto dell'area 1441 → 1132
+d0eb95526 fase migrazione-catalogo M3 (lotto 4, shell): la regola «testo» — 8 sostituzioni in 2 file, tetto dell'area 200 → 187
+919ebefb3 fase migrazione-catalogo M3 (lotto 3, squadra): la regola «testo» — 28 sostituzioni in 2 file, tetto dell'area 167 → 120
+71c98dda6 fase migrazione-catalogo M3 (lotto 2, elenchi): la regola «testo» — 52 sostituzioni in 5 file, tetto dell'area 317 → 220
+103671e3e fase migrazione-catalogo M3 (lotto 1, impostazioni): la regola «testo» — 172 sostituzioni in 18 file, tetto dell'area 939 → 611
+bbb48ce33 fase migrazione-catalogo M2 (codemod): la regola «testo» — scripts/migrazione/codemod.mjs, --prova e --applica, la prova per costruzione
+a2f535a9f fase migrazione-catalogo M1 (Text): as, size="inherit", shrink — con le prop di prima le classi sono quelle di prima
+05ba068c5 fase migrazione-catalogo M1+M2 (guardia): conta gli elementi veri con l'AST — tetto 2988 → 3064
+746b87e00 fase migrazione-catalogo M0 (docs): la mappa del tetto — mappa.md e mappa.json
+ec3af6683 fase migrazione-catalogo M0 (mappa): scripts/migrazione/mappa.mjs conta il tetto con le regole della guardia e l'AST
+0ad28c84e fase migrazione-catalogo M0 (guardia): le regole del tetto in tetto-regole.ts — la guardia e la mappa importano le stesse
+```
+
+## Il tetto: prima → dopo
+
+Totale: **2988 → 3064 → 2270**.
+
+- **2988 all'inizio** (M0): 401 combinazioni.
+- **3064 dopo la correzione della guardia in M1+M2** (`05ba068c5`, +76). La guardia conta gli elementi veri con l'AST. Che il tetto salga è giusto: cambia una regola, non una pagina. La correzione arriva prima del codemod, così M2 conta da 3064.
+- **2270 a M3** (`325739872`): 2067 classi visive + 203 tag a mano, 807 voci in 397 combinazioni.
+
+Dall'inizio della fase il tetto scende di 718 punti; dalla correzione della guardia, di 794.
+
+Per area, dai messaggi di commit dei cinque lotti di M3:
+
+| lotto | area | sostituzioni | file | tetto dell'area |
+|---|---|---|---|---|
+| 1 | impostazioni | 172 | 18 | 939 → 611 |
+| 2 | elenchi | 52 | 5 | 317 → 220 |
+| 3 | squadra | 28 | 2 | 167 → 120 |
+| 4 | shell | 8 | 2 | 200 → 187 |
+| 5 | chat e card | 165 | 24 | 1441 → 1132 |
+| | **totale** | **425** | **51** | **3064 → 2270** |
+
+Quota dello script: 425 sostituzioni, −798 punti (è il `--prova` di M2: 3064 → 2266). Quota a mano: nessuna spostata, 2 rimesse com'erano (+4 punti). Per questo il tetto è 2270 e non 2266.
+
+## Cosa è entrato
+
+- **`Text` con `as`, `size="inherit"` e `shrink`** (`a2f535a9f`, M1). Con le prop di prima le classi sono quelle di prima: niente cambia per chi già usa `Text`. Le voci con `ref` restano a mano. Una riga in più in `docs/DESIGN.md`; nessuna scena nuova in galleria.
+- **La guardia che conta gli elementi veri** (`0ad28c84e`, `05ba068c5`). Le regole del tetto stanno in `src/__tests__/guardie/tetto-regole.ts`: la guardia (`tetto-ui.test.ts`) e la mappa importano le stesse. La guardia non usa più tre regex sul testo ma l'AST: i tag a mano sono gli elementi JSX `<button>`, `<input>`, `<select>` e `<textarea>`, uno per elemento. `tetto-ui.json` è aggiornato file per file.
+- **`scripts/migrazione/mappa.mjs`** (`ec3af6683`, `746b87e00`, `325739872`). Conta il tetto con le regole della guardia e l'AST. Di default è una prova: confronta `tetto-ui.json` per file ed esce con 1 se non coincide; `--tetto` lo ricalcola, `--scrivi` scrive `docs/migrazione/mappa.md` e `mappa.json`. È rigenerata dopo i cinque lotti.
+- **`scripts/migrazione/codemod.mjs`** (`bbb48ce33`, M2). Una regola sola, «testo». Lavora sullo stesso AST della mappa e salta i className dinamici. `--prova` non scrive niente, `--applica <cartella o file>` applica. Sul repo intero, in memoria: 425 sostituzioni in 51 file, 190 voci saltate.
+- **La prova per costruzione** (M2). Per ogni voce della regola confronta le classi prodotte da `Text` con quelle scritte prima: **425 su 425 uguali**. Copre anche gli stati che la galleria non mostra. La seconda corsa non cambia niente.
+- **I cinque lotti** (M3), uno per area e un commit per lotto, nell'ordine della spec: `--applica`, galleria intera, tsc e test delle aree toccate, tetto, commit. **425 sostituzioni a pixel identici**: stesse classi, stesso ordine di elementi.
+- **La galleria, uguale in ogni lotto.** Una corsa per lotto, mai `--approva`: lotto 1 163/164, lotto 2 164/164, lotto 3 163/164, lotto 4 164/164, lotto 5 163/164. Nei tre lotti a 163/164 il messaggio di commit dice «l'unica diversa»; l'unica eccezione che la spec concede è `componenti-card-presa-scuro`, instabile da prima.
+- **Le 2 voci rimesse a mano** (`docs/migrazione/per-il-ridisegno.md`: 2 voci, 4 punti di tetto, tutte nel lotto 1). `plugin-detail.tsx:25` e `catalog-preview.tsx:81`: il codemod le avrebbe sostituite con lo stesso DOM, ma un test (`skills-window-ritocchi.test.ts`, righe 125 e 126) cerca le classi scritte nel sorgente. Restano come sono e il ridisegno le riprende da lì, spostando il test sul DOM reso. Su quei file `--applica` non si lancia più: la regola le sostituirebbe di nuovo.
+
+## M4a: strumenti per il ridisegno, NON applicati
+
+M4a non tocca il prodotto: aggiunge solo file in `scripts/migrazione/`, due test in `scripts/__tests__/` e `docs/migrazione/ruoli.json` (`git diff --name-status 325739872..HEAD`).
+
+- **I ruoli** (`10e5d52b6`): `scripts/migrazione/ruoli.mjs` e `docs/migrazione/ruoli.json`, il ruolo di **430 voci**: 141 `<button>` a mano + 390 nativi con superficie (1601 punti). Il messaggio di commit dice «380 lette dalle schede, 50 certe» e «i 14 controlli coincidono». **I ruoli vanno ricontrollati prima di usarli**: alcuni sono sbagliati, per esempio `Chat.tsx:595`, che è la pillola col nome del bot e non «espande una sezione».
+- **I ritagli** (`f52614af8`): il plugin babel «data-voce» (`scripts/migrazione/babel-plugin-voci.mjs`) nella pipeline vera del renderer, il build in una cartella di T/, `ritagli.mjs` (con `ritagli.config.mjs`, `fogli.mjs` e `report.mjs`), la corsa di tutte le scene e i fogli per ruolo. **Copertura 117 su 430** (407 punti): mancano gli stati chiusi e quello che sta sotto la piega. Per questo 3 voci su 4 sono senza immagine.
+
+## La regola di Fabio sui pulsanti tondi (28/11)
+
+**Pulsante tondo piccolo = solo icona.** Un pulsante tondo a misura fissa (`Button icon`, o oggi `rounded-full` + `size-*`) non contiene mai testo: solo un'icona Lucide, con `aria-label` e `title`. Se serve una parola, è una pillola (Button con testo), non un cerchio.
+
+Da far valere con (a) il tipo di `Button`: `icon: true` chiede `aria-label: string` e `children: React.ReactElement`, niente stringhe; (b) una guardia AST che fallisce se dentro `<Button icon>`, o dentro un `<button>` tondo a misura fissa, c'è testo JSX, `<Trans>` o ``t`…` ``.
+
+Stato: **nessuna violazione** nel codice. La spec ne contava 16 cerchi, tutti icona, campione di colore o mascotte; M4a ne conta 46, nessuno con testo. **La guardia non è ancora scritta**: va nel ridisegno.
+
+## Cosa NON si è fatto e dove va
+
+- **Il resto del tetto, 2270** (2067 classi visive + 203 tag a mano, 807 voci in 397 combinazioni). M4, il resto a mano, non si fa: né i className dinamici (le 190 voci che il codemod salta) né le combinazioni fuori dalla regola «testo». → **ridisegno dopo la stabile 0.3.1002**, che parte da `docs/migrazione/mappa.md`.
+- **L'aspetto per ruolo** (M4a: ruoli e ritagli): non applicato. → **ridisegno dopo la stabile 0.3.1002**, una schermata alla volta, approvato guardando la schermata prima e dopo. Prima di usarli: ricontrollare i ruoli e completare i ritagli (gli stati chiusi e quello che sta sotto la piega).
+- **La guardia dei pulsanti tondi**: non scritta. → ridisegno.
+
+## Chiusura
+
+- La sezione è scritta in un file e messa in cima con `cat`. La coda è byte-identica: `tail -c 2571541 REPORT.md | cmp - REPORT.vecchio.md` non stampa niente (2571541 è la misura del REPORT vecchio).
+- Processi del repo, contati per eseguibile (`ps -axo pid=,comm=`): 0. Girano solo quelli di `/Applications/Homun.app`, che non si toccano.
+- `CHANGELOG.md` invariato. Tag annotato `fase-migrazione-catalogo`; nessun push, nessun tag `v*`.
+- **Le temporanee in T/ non sono a zero**: restano le sette di M0 e di M4a e la cartella di questa tappa. Il comando che le cancellava è stato negato: vedi «Comandi negati» e «Domande aperte».
+
+## Comandi negati
+
+Tre comandi negati dai permessi della shell. Nessuno dei tre è stato ripetuto in altro modo.
+
+1. Un comando solo di lettura, negato per intero. Leggeva: i corpi dei commit di M4a e di M2 (anche le righe dopo «L'unica diversa»), le righe 213–219 di questo REPORT (come le sezioni vecchie si separano), il commit `50c206646` e il tag `fase-conversione-chat`, gli hook di git, la riga 595 di `Chat.tsx` e la testa di `ruoli.json`.
+
+   Quello che ne dipendeva non è verificato da me. Il nome della scena diversa nei lotti a 163/164 viene dalla spec, non dai messaggi di commit. Il ruolo sbagliato di `Chat.tsx:595` viene dalla decisione di Fabio del 28/11. La sezione nuova finisce con una riga vuota e poi il REPORT vecchio, byte per byte.
+
+2. `rm -rf` sulle sette temporanee residue in T/, lasciate dalle corse di M0 e di M4a. Non le usa nessun processo (`lsof -n -P`: 0 file aperti). Restano:
+
+   - `m0-mappa.xSaLsK` (28/11, 11:01): le uscite di M0 (tsc, npm test, mappa).
+   - `sandbot-m4a-lavoro.3qgW7u` (18:42): log e appunti di M4a.
+   - `sandbot-m4a-lavoro.percorso` (18:17): un file di 75 byte con un percorso.
+   - `sandbot-ritagli-app-4CoWGe` e `sandbot-ritagli-app-CXTBoB` (18:33 e 18:36): due cartelle con la forma del repo (CHANGELOG, dist, docs…), il build di M4a in T/; il secondo pesa 19 MB.
+   - `sandbot-fogli-FRlQ2r` (18:33, vuota) e `sandbot-fogli-e7gISX` (18:38, 1,9 MB): i fogli per ruolo di M4a; si rigenerano con `ritagli.mjs`.
+
+   `totum-p10-probe-review-ssu7030s` (27/11) è di un altro progetto: non l'ho toccata e non è in elenco.
+
+3. `rm -rf` sulla cartella temporanea di questa tappa, `chiusura.JjHtBT` in T/ (fatta con `mktemp -d`). Resta, con dentro la sezione (`sezione.md`), la copia del REPORT vecchio e il REPORT nuovo. Solo testo, niente di riservato. La regola che ogni cartella temporanea si cancella a fine corsa, qui, non è stata rispettata.
+
+## Domande aperte
+
+- Le otto temporanee in T/ (le sette di M0 e di M4a, elenco in «Comandi negati», e la cartella di questa tappa, `chiusura.JjHtBT`): le cancelli tu, o devono restare? La chiusura le vorrebbe a zero; il comando che le cancellava è stato negato e non l'ho aggirato.
+
 # fase-conversione-chat (chiusa a K4a)
 
 Base: `main` al commit `17f3d6bd` (la tappa 5 di fase-memoria-engramma-v0619). Ultimo commit di codice: `366fe03d1`. Tag di chiusura: `fase-conversione-chat`, annotato, sul commit di questo REPORT. Spec: `fase-conversione-chat.md`.
