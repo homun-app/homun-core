@@ -6,6 +6,12 @@
 // visibili (D1).
 // Fase design (DS4): ai token di DS1 (in DraftCard le misure di testo, i
 // blocchi su fondo card e i bottoni del sistema).
+// K4a (fase conversione-chat): la card è LOGICA sopra ChatCard, il guscio di
+// ogni card in chat — la testata (l'icona del canale · il canale · l'account
+// come riga grigia · lo stato contro il bordo destro), il corpo (i blocchi a
+// 8 px: Text, CardBlock, Code, TechDetails, Textarea) e la riga delle azioni
+// in fondo. Stessi dati, testi, azioni e testid: cambia solo da dove viene
+// l'aspetto.
 import { useState } from 'react'
 import { useLingui, Trans } from '@lingui/react/macro'
 import { msg } from '@lingui/core/macro'
@@ -17,8 +23,13 @@ import type { TranscriptEntry, SendMessageMeta, SendMessagePayload } from '../..
 import { composioViaInfo } from '../../../shared/composio-names'
 // CA3: l'account della card si risolve negli account del gateway (alias + email)
 import { accountLabelOf } from '../lib/apps-view'
-import { DecidedRow, CardShell, CardBlock, SU_CARD } from './DecidedRow'
+import { DecidedRow } from './DecidedRow'
 import { Button } from './ui/button'
+import { ChatCard, CardBlock } from './ui/chat-card'
+import { Code } from './ui/code'
+import { TechDetails } from './ui/tech-details'
+import { Text } from './ui/text'
+import { Textarea } from './ui/textarea'
 
 type Draft = Extract<SendMessagePayload, { type: 'draft' }>
 
@@ -57,115 +68,125 @@ export function DraftCard({ entry }: { entry: TranscriptEntry }) {
     setEditing(true)
   }
 
+  // K4a: lo stato della bozza, contro il bordo destro del titolo
+  const stato = status === 'pending' ? t`bozza — si invia solo se confermi` : status === 'sent' ? t`inviata` : status === 'error' ? t`errore` : t`scartata`
+  // R2 (fase app — ritocchi): l'esito dell'invio e il nome tecnico dello
+  // strumento vivono in un «Dettagli» CHIUSO — mai JSON grezzo in chat
+  const dettagli = (status === 'sent' || status === 'error')
+    ? [draft.via?.tool, typeof meta.sendResult === 'string' ? meta.sendResult : ''].filter(Boolean).join('\n')
+    : null
+
+  const azioni = (
+    <>
+      <Button disabled={noChannel} onClick={() => send(entry.id, editing ? body : undefined)}>
+        <Trans>Invia</Trans>
+      </Button>
+      <Button variant="secondary" surface="card" onClick={() => discard(entry.id)}>
+        <Trans>Scarta</Trans>
+      </Button>
+      {!editing && !bodyLocked && (
+        <Button variant="secondary" surface="card" onClick={startEdit}>
+          <Trans>Modifica</Trans>
+        </Button>
+      )}
+    </>
+  )
+
   const content = (
     <>
-      {/* DS4, l'anatomia di una card della chat: il titolo (il canale) text-body
-          in peso medio; l'account è un metadato (text-caption), lo stato una
-          seconda riga (text-small); i blocchi su fondo card (CardBlock); le
-          azioni sono i bottoni del sistema */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Icon className="size-4 text-muted-foreground" />
-        <span className="text-body font-medium text-foreground">{CHANNEL_LABEL[draft.channel] || t`invio esterno`}</span>
-        {/* CA3: «Email · da lavoro (fabio@azienda.it)» — l'account in titolo */}
-        {accountLabel && <span className="text-caption text-muted-foreground">{t`da ${accountLabel}`}</span>}
-        <span className="text-small text-muted-foreground">
-          {status === 'pending' ? t`bozza — si invia solo se confermi` : status === 'sent' ? t`inviata` : status === 'error' ? t`errore` : t`scartata`}
-        </span>
-      </div>
       {/* K7 (ritocchi): come la card d'approvazione, la riga dice da DOVE
           parte l'invio — app umana, e l'account quando c'è */}
       {composioVia && (
-        <p className="mt-1 text-small text-muted-foreground">
+        <Text size="small" tone="muted">
           {composioVia.account
             ? t`${composioVia.app} tramite Composio (${composioVia.account})`
             : t`${composioVia.app} tramite Composio`}
-        </p>
+        </Text>
       )}
-      <div className="mt-2 text-small text-muted-foreground wrap-anywhere">
+      <Text size="small" tone="muted">
         <Trans>A: {draft.to || t`(nessun destinatario)`}</Trans>
         {draft.subject && (<><br /><Trans>Oggetto: {draft.subject}</Trans></>)}
-      </div>
+      </Text>
 
       {/* D1: argomenti di via.args non coperti dai campi visibili: sempre visibili */}
       {draft.extraArgs?.length ? (
-        <CardBlock className="mt-3">
-          <div className="text-small text-muted-foreground"><Trans>Altri parametri (verranno inviati così):</Trans></div>
+        <CardBlock className="flex flex-col gap-0.5">
+          <Text size="small" tone="muted"><Trans>Altri parametri (verranno inviati così):</Trans></Text>
           {draft.extraArgs.map((p) => (
-            <div key={p.key} className="mt-0.5 font-mono text-small">
-              <span className="text-muted-foreground">{p.key}:</span> {p.value}
-            </div>
+            <Text key={p.key} size="small">
+              <Code inline tone="muted">{p.key}:</Code> <Code inline tone="card">{p.value}</Code>
+            </Text>
           ))}
         </CardBlock>
       ) : null}
 
       {/* M1: la bozza non ha uno strumento d'invio — lo si vede SUBITO, non al clic */}
       {draft.sendHint && status === 'pending' && (
-        <CardBlock className="mt-3 text-small text-muted-foreground">
-          {draft.sendHint === 'no-tool' || draft.sendHint === 'missing-required' ? (
-            <Trans>Nessuno strumento d'invio per questo canale: copia il testo</Trans>
-          ) : (
-            <Trans>Più strumenti d'invio per questo canale: chiedi al bot di sceglierne uno</Trans>
-          )}
+        <CardBlock>
+          <Text size="small" tone="muted">
+            {draft.sendHint === 'no-tool' || draft.sendHint === 'missing-required' ? (
+              <Trans>Nessuno strumento d'invio per questo canale: copia il testo</Trans>
+            ) : (
+              <Trans>Più strumenti d'invio per questo canale: chiedi al bot di sceglierne uno</Trans>
+            )}
+          </Text>
         </CardBlock>
       )}
 
-      {/* R2 (fase app — ritocchi): l'esito dell'invio e il nome tecnico dello
-          strumento vivono in un «Dettagli» CHIUSO — mai JSON grezzo in chat */}
-      {(status === 'sent' || status === 'error') && (draft.via?.tool || typeof meta.sendResult === 'string') && (
-        <details className="mt-3" data-testid="draft-details">
-          <summary className="cursor-pointer text-small text-muted-foreground select-none"><Trans>Dettagli</Trans></summary>
-          {draft.via?.tool && (
-            <p className="mt-1.5 font-mono text-small wrap-anywhere text-muted-foreground">{draft.via.tool}</p>
-          )}
-          {typeof meta.sendResult === 'string' && meta.sendResult && (
-            <pre className="mt-1.5 max-h-40 scroll-thin overflow-auto whitespace-pre-wrap wrap-anywhere rounded-control bg-muted p-3 font-mono text-small text-muted-foreground">{meta.sendResult}</pre>
-          )}
-        </details>
+      {dettagli !== null && (
+        <TechDetails testId="draft-details" etichetta={<Trans>Dettagli</Trans>} testo={dettagli} />
       )}
 
       {editing ? (
-        <div className="mt-3">
-          <textarea
-            className="min-h-20 w-full rounded-control bg-card px-3 py-2 text-body outline-none"
+        <div className="flex flex-col gap-2">
+          {/* in modifica l'incavo del corpo (fondo card) si fa modificabile: è lo stesso blocco */}
+          <Textarea
+            min="md"
+            surface="card"
             value={body}
             onChange={(e) => setBody(e.target.value)}
             rows={Math.min(10, body.split('\n').length)}
           />
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button onClick={() => { update(entry.id, body); setEditing(false) }}>
               <Trans>Salva</Trans>
             </Button>
-            <Button variant="secondary" className={SU_CARD} onClick={() => setEditing(false)}>
+            <Button variant="secondary" surface="card" onClick={() => setEditing(false)}>
               <Trans>Annulla</Trans>
             </Button>
           </div>
         </div>
       ) : bodyLocked ? null : (
-        // il corpo della bozza: testo da leggere (text-body), che scorre dentro se è lungo
-        <pre className="mt-3 max-h-64 scroll-thin overflow-auto whitespace-pre-wrap wrap-anywhere rounded-control bg-card p-3 font-sans text-body text-foreground">{draft.body}</pre>
-      )}
-
-      {!closed && (
-        <>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Button disabled={noChannel} onClick={() => send(entry.id, editing ? body : undefined)}>
-              <Trans>Invia</Trans>
-            </Button>
-            <Button variant="secondary" className={SU_CARD} onClick={() => discard(entry.id)}>
-              <Trans>Scarta</Trans>
-            </Button>
-            {!editing && !bodyLocked && (
-              <Button variant="secondary" className={SU_CARD} onClick={startEdit}>
-                <Trans>Modifica</Trans>
-              </Button>
-            )}
-          </div>
-          {noChannel && (
-            <div className="mt-2 text-small text-muted-foreground"><Trans>nessun canale di invio collegato</Trans></div>
-          )}
-        </>
+        // il corpo della bozza: testo da leggere (Text), che scorre dentro se è lungo
+        <CardBlock className="max-h-64 overflow-auto scroll-thin">
+          <Text className="whitespace-pre-wrap">{draft.body}</Text>
+        </CardBlock>
       )}
     </>
+  )
+
+  const card = (
+    <ChatCard
+      // CA3: «Email · da lavoro (fabio@azienda.it)» — l'account nella testata
+      icona={Icon}
+      titolo={CHANNEL_LABEL[draft.channel] || t`invio esterno`}
+      sottotitolo={accountLabel ? t`da ${accountLabel}` : undefined}
+      nota={<Text size="small" tone="muted">{stato}</Text>}
+      azioni={!closed
+        ? (noChannel
+            // M1: il perché di un «Invia» disattivato, SOTTO i bottoni
+            ? (
+                <div className="flex w-full flex-col gap-2">
+                  <div className="flex flex-wrap items-center gap-2">{azioni}</div>
+                  <Text size="small" tone="muted"><Trans>nessun canale di invio collegato</Trans></Text>
+                </div>
+              )
+            : azioni)
+        : undefined}
+      testId="draft-card"
+    >
+      {content}
+    </ChatCard>
   )
 
   // dopo la decisione: UNA riga (S6)
@@ -186,10 +207,10 @@ export function DraftCard({ entry }: { entry: TranscriptEntry }) {
         }
         at={entry.createdAt}
       >
-        <CardShell testid="draft-card">{content}</CardShell>
+        {card}
       </DecidedRow>
     )
   }
 
-  return <CardShell testid="draft-card">{content}</CardShell>
+  return card
 }
