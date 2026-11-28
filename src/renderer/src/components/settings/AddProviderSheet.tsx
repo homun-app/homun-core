@@ -38,6 +38,7 @@ import { SearchField } from '../ui/search-field'
 import { FlatList, FlatRow } from '../ui/flat-list'
 import { Input } from '../ui/input'
 import { FIELD_PAGE_CLS, FOCUS_RING } from './SettingsRow'
+import { Text } from '../ui/text'
 
 export { KIND_LABELS }
 
@@ -171,9 +172,9 @@ export function AddProviderSheet({ initialKind, onClose, onSaved }: AddProviderS
               <ChevronLeft className="size-4" />
             </Button>
           )}
-          <strong className="text-title font-semibold">
+          <Text as="strong" size="title" weight="semibold" shrink={false}>
             {kind ? <Trans>Collega {KIND_LABELS[kind] ?? ''}</Trans> : <Trans>Aggiungi provider</Trans>}
-          </strong>
+          </Text>
         </div>
 
         {/* passo 1 — l'elenco dei tipi, con ricerca */}
@@ -188,7 +189,7 @@ export function AddProviderSheet({ initialKind, onClose, onSaved }: AddProviderS
                 return (
                   // etichetta di gruppo + elenco a filo: le distanze di Section (12 dall'etichetta all'elenco)
                   <div key={g} className="flex flex-col gap-section-head">
-                    <h3 className="text-caption font-medium text-muted-foreground">{i18n.t(GROUP_LABELS[g])}</h3>
+                    <Text as="h3" size="caption" tone="muted" weight="medium" shrink={false}>{i18n.t(GROUP_LABELS[g])}</Text>
                     <FlatList>
                       {kinds.map((k) => (
                         <FlatRow
@@ -200,7 +201,7 @@ export function AddProviderSheet({ initialKind, onClose, onSaved }: AddProviderS
                           subtitle={g === 'mac'
                             ? <Trans>gratis, nessun dato esce</Trans>
                             : g === 'server' ? <Trans>qualsiasi servizio compatibile OpenAI</Trans> : undefined}
-                          trailing={<span className="text-body text-primary"><Trans>Collega</Trans></span>}
+                          trailing={<Text as="span" tone="primary" shrink={false}><Trans>Collega</Trans></Text>}
                         />
                       ))}
                     </FlatList>
@@ -214,15 +215,15 @@ export function AddProviderSheet({ initialKind, onClose, onSaved }: AddProviderS
         {/* passo 2 — i campi del tipo scelto */}
         {kind && group === 'mac' && (
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto scroll-thin px-5 pb-5">
-            <p className="text-small text-muted-foreground">
+            <Text size="small" tone="muted" shrink={false}>
               {kind === 'ollama'
                 ? <Trans>Cerco Ollama sul tuo Mac (porta 11434).</Trans>
                 : <Trans>Cerco LM Studio sul tuo Mac (porta 1234).</Trans>}
-            </p>
+            </Text>
             <Button className="w-full" disabled={scanning} onClick={scan}>
               {scanning ? <Trans>Cerco…</Trans> : <Trans>Cerca di nuovo</Trans>}
             </Button>
-            {scanError && <p className="text-small text-muted-foreground"><Trans>Non riesco a cercare sul Mac: riprova.</Trans></p>}
+            {scanError && <Text size="small" tone="muted" shrink={false}><Trans>Non riesco a cercare sul Mac: riprova.</Trans></Text>}
             {found !== null && (found.length > 0 ? (
               <div className="flex flex-col gap-1">
                 <FlatList>
@@ -231,7 +232,7 @@ export function AddProviderSheet({ initialKind, onClose, onSaved }: AddProviderS
                       key={p.id}
                       leading={<ProviderMark kind={p.kind} name={p.name} size="sm" />}
                       title={p.name}
-                      trailing={<span className="text-body text-chart-2"><Trans>Collegato</Trans></span>}
+                      trailing={<Text as="span" tone="ok" shrink={false}><Trans>Collegato</Trans></Text>}
                     />
                   ))}
                 </FlatList>
@@ -240,12 +241,12 @@ export function AddProviderSheet({ initialKind, onClose, onSaved }: AddProviderS
                 </button>
               </div>
             ) : (
-              <p className="text-small text-muted-foreground">
+              <Text size="small" tone="muted" shrink={false}>
                 <Trans>Non l’ho trovato. Aprilo e riprova, oppure inserisci l’indirizzo a mano:</Trans>{' '}
                 <a className="text-primary hover:underline" href={kind === 'ollama' ? 'https://ollama.com' : 'https://lmstudio.ai'} target="_blank" rel="noreferrer">
                   {kind === 'ollama' ? 'ollama.com' : 'lmstudio.ai'}
                 </a>
-              </p>
+              </Text>
             ))}
             {found !== null && found.length === 0 && (
               <div className="flex flex-col gap-2 pt-1">
@@ -300,9 +301,9 @@ export function AddProviderSheet({ initialKind, onClose, onSaved }: AddProviderS
                 />
               )}
             </div>
-            <label className="block text-small text-muted-foreground" htmlFor="sandbot-addprovider-key">
+            <Text as="label" size="small" tone="muted" shrink={false} className="block" htmlFor="sandbot-addprovider-key">
               {group === 'server' ? <Trans>La chiave (lasciala vuota se il server non la chiede)</Trans> : <Trans>Incolla la chiave</Trans>}
-            </label>
+            </Text>
             <Input
               id="sandbot-addprovider-key"
               className={cn(FIELD_PAGE_CLS, 'w-full')}
@@ -311,13 +312,13 @@ export function AddProviderSheet({ initialKind, onClose, onSaved }: AddProviderS
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
             />
-            {probe.probing && <p className="text-small text-muted-foreground"><Trans>Provo la chiave…</Trans></p>}
+            {probe.probing && <Text size="small" tone="muted" shrink={false}><Trans>Provo la chiave…</Trans></Text>}
             {probe.ok === true && probe.models.length > 0 && (
-              <p className="text-body text-chart-2"><Trans>✓ Funziona · {probe.models.length} modelli disponibili</Trans></p>
+              <Text tone="ok" shrink={false}><Trans>✓ Funziona · {probe.models.length} modelli disponibili</Trans></Text>
             )}
             {probe.ok === true && probe.models.length === 0 && (
               /* U6: il servizio è raggiunto ma non elenca i modelli: si scrive a mano */
-              <label className="block text-small text-muted-foreground">
+              <Text as="label" size="small" tone="muted" shrink={false} className="block">
                 <Trans>Il servizio non elenca i modelli: scrivi il nome del modello</Trans>
                 <Input
                   data-testid="sheet-manual-model"
@@ -326,10 +327,10 @@ export function AddProviderSheet({ initialKind, onClose, onSaved }: AddProviderS
                   value={manualModel}
                   onChange={(e) => setManualModel(e.target.value)}
                 />
-              </label>
+              </Text>
             )}
-            {probe.ok === false && <p className="text-body text-destructive">{probeErrorText(probe.error ?? 'error')}</p>}
-            <p className="text-small text-muted-foreground"><Trans>La chiave resta nel Portachiavi del Mac.</Trans></p>
+            {probe.ok === false && <Text tone="destructive" shrink={false}>{probeErrorText(probe.error ?? 'error')}</Text>}
+            <Text size="small" tone="muted" shrink={false}><Trans>La chiave resta nel Portachiavi del Mac.</Trans></Text>
             <Button
               className="w-full"
               disabled={busy || !probe.ok || !effectiveBaseUrl.trim() || (group === 'server' && !serverName.trim())}

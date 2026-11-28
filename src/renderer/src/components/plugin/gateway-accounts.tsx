@@ -13,6 +13,7 @@ import type { ComposioGatewayAppInfo } from '../../../../shared/types'
 import { gatewayAccountRows, accountLimitMessage } from '../../lib/apps-view'
 import { FlatList, FlatRow } from '../ui/flat-list'
 import { Button } from '../ui/button'
+import { Text } from '../ui/text'
 
 /** La lingua attiva come UiLanguage. */
 function uiLang(): 'it' | 'en' {
@@ -174,9 +175,9 @@ export function GatewayAccountsSection({ app, appName, onChanged }: {
         )}
       </FlatList>
       {limitCount !== null && (
-        <p className="text-small text-muted-foreground" data-testid="app-account-limit">{accountLimitMessage(limitCount, appName, uiLang())}</p>
+        <Text size="small" tone="muted" shrink={false} data-testid="app-account-limit">{accountLimitMessage(limitCount, appName, uiLang())}</Text>
       )}
-      {error && <p className="text-small text-destructive">{error}</p>}
+      {error && <Text size="small" tone="destructive" shrink={false}>{error}</Text>}
     </div>
   )
 }

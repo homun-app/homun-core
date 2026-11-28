@@ -16,6 +16,7 @@ import { FlatList, FlatRow } from '../ui/flat-list'
 import { Section } from '../ui/section'
 import { Button, buttonVariants } from '../ui/button'
 import { SearchField } from '../ui/search-field'
+import { Text } from '../ui/text'
 
 /**
  * Il campo di testo delle finestre dei plugin (DS1): 36 px di altezza —
@@ -40,9 +41,9 @@ function MarketplaceTab() {
   const marketplaces = list ?? []
   return (
     <div className="flex flex-col gap-block">
-      <p className="text-small text-muted-foreground">
+      <Text size="small" tone="muted" shrink={false}>
         <Trans>Plugin nel formato di Claude Code. Predefinito: <code>anthropics/claude-plugins-official</code> (puoi rimuoverlo). Di un plugin Homun importa SOLO skill e server MCP; hook, bin/ e comandi non girano mai.</Trans>
-      </p>
+      </Text>
       {/* l'elenco solo quando ha righe: una lista vuota in una colonna con lo
           scarto fra i blocchi farebbe uno spazio a vuoto in fondo */}
       {marketplaces.length > 0 && (
@@ -94,7 +95,7 @@ function MarketplaceTab() {
           <Trans>aggiungi</Trans>
         </Button>
       </div>
-      {error && <p className="text-small text-destructive">{error}</p>}
+      {error && <Text size="small" tone="destructive" shrink={false}>{error}</Text>}
     </div>
   )
 }
@@ -114,7 +115,7 @@ function GatewayTab() {
   const chosen = (presets ?? []).find((p) => p.name === name)
   return (
     <div className="flex flex-col gap-block">
-      <p className="text-small text-muted-foreground">{warning || t`Un gateway custodisce l'accesso a tutte le app che colleghi lì: è un servizio di terzi`}</p>
+      <Text size="small" tone="muted" shrink={false}>{warning || t`Un gateway custodisce l'accesso a tutte le app che colleghi lì: è un servizio di terzi`}</Text>
       {/* i preset: scelte che COMPILANO il modulo qui sotto — secondarie, non
           l'azione che fa andare avanti (quella è «aggiungi gateway») */}
       <div className="flex flex-wrap gap-2">
@@ -136,7 +137,7 @@ function GatewayTab() {
           <input className={FIELD} placeholder={t`URL https del server MCP`} value={url} onChange={(e) => setUrl(e.target.value)} />
         </div>
         <input className={`${FIELD} w-full`} type="password" placeholder={t`chiave / token Bearer (salvata cifrata)`} value={token} onChange={(e) => setToken(e.target.value)} />
-        {chosen?.help && <p className="text-small text-muted-foreground">{chosen.help}</p>}
+        {chosen?.help && <Text size="small" tone="muted" shrink={false}>{chosen.help}</Text>}
         <div>
           <Button
             disabled={!name.trim() || !url.trim().startsWith('https://') || !token.trim()}
@@ -158,7 +159,7 @@ function GatewayTab() {
             <Trans>aggiungi gateway</Trans>
           </Button>
         </div>
-        {error && <p className="text-small text-destructive">{error}</p>}
+        {error && <Text size="small" tone="destructive" shrink={false}>{error}</Text>}
       </div>
     </div>
   )
@@ -174,8 +175,8 @@ function ClientMetadataUrlRow() {
   if (url === null) return null
   return (
     <div className="rounded-surface bg-muted p-4">
-      <p className="text-body font-medium"><Trans>OAuth</Trans></p>
-      <p className="mt-1 text-small text-muted-foreground"><Trans>Se ospiti un documento dei metadati del client (CIMD, es. su GitHub Pages, https e con percorso), incollalo qui; vuoto = registrazione dinamica (DCR).</Trans></p>
+      <Text weight="medium" shrink={false}><Trans>OAuth</Trans></Text>
+      <Text size="small" tone="muted" shrink={false} className="mt-1"><Trans>Se ospiti un documento dei metadati del client (CIMD, es. su GitHub Pages, https e con percorso), incollalo qui; vuoto = registrazione dinamica (DCR).</Trans></Text>
       <input
         className={`${FIELD} mt-3 w-full`}
         placeholder={t`https://utente.github.io/sandbot/client.json`}
@@ -227,14 +228,14 @@ function ComposioActivationSheet({ onClose, onDone }: { onClose(): void; onDone(
     <div className="no-drag fixed inset-0 z-50 grid place-items-center bg-foreground/20 p-4" onClick={onClose}>
       <div className="max-h-[85vh] w-full max-w-reading overflow-y-auto scroll-thin rounded-surface bg-card p-6 shadow-soft" onClick={(e) => e.stopPropagation()} data-testid="composio-activation">
         {/* il titolo del dialogo: text-title, in Figtree — il Bricolage (font-display) è solo del titolo di pagina */}
-        <strong className="block text-title font-semibold"><Trans>Più di mille app con Composio</Trans></strong>
+        <Text as="strong" size="title" weight="semibold" shrink={false} className="block"><Trans>Più di mille app con Composio</Trans></Text>
 
         {/* passo 1: cos'è */}
         <div className={`mt-6 ${stepBox}`}>
-          <p className="text-body">
+          <Text shrink={false}>
             <Trans>Composio è un servizio di terzi: i login e le azioni delle app collegate tramite Composio passano dai suoi server, non restano solo sul tuo Mac.</Trans>
-          </p>
-          <p className="mt-1 text-body"><Trans>Ha un piano gratuito.</Trans></p>
+          </Text>
+          <Text shrink={false} className="mt-1"><Trans>Ha un piano gratuito.</Trans></Text>
           <div className="mt-3 flex items-center gap-2">
             {/* un link VESTITO da bottone pieno (la via principale): le classi di Button, da sole */}
             <a
@@ -254,10 +255,10 @@ function ComposioActivationSheet({ onClose, onDone }: { onClose(): void; onDone(
         {/* passo 2: incolla la chiave */}
         {step >= 2 && (
           <div className={`mt-4 ${stepBox}`}>
-            <p className="text-body font-medium"><Trans>Incolla la chiave</Trans></p>
-            <p className="mt-1 text-small text-muted-foreground">
+            <Text weight="medium" shrink={false}><Trans>Incolla la chiave</Trans></Text>
+            <Text size="small" tone="muted" shrink={false} className="mt-1">
               <Trans>Dove la trovo? Copia la chiave API dalle impostazioni del tuo progetto su Composio (composio.dev → Settings → API Keys).</Trans>
-            </p>
+            </Text>
             <div className="mt-3 flex items-center gap-2">
               <input
                 className={`${FIELD} flex-1`}
@@ -281,8 +282,8 @@ function ComposioActivationSheet({ onClose, onDone }: { onClose(): void; onDone(
         {/* passo 3: prova */}
         {step >= 3 && (
           <div className={`mt-4 ${stepBox}`}>
-            <p className="text-body font-medium"><Trans>Prova</Trans></p>
-            <p className="mt-1 text-small text-muted-foreground"><Trans>Homun crea il client e chiede a Composio l'elenco delle app: se riesce, la chiave viene salvata cifrata sul tuo Mac.</Trans></p>
+            <Text weight="medium" shrink={false}><Trans>Prova</Trans></Text>
+            <Text size="small" tone="muted" shrink={false} className="mt-1"><Trans>Homun crea il client e chiede a Composio l'elenco delle app: se riesce, la chiave viene salvata cifrata sul tuo Mac.</Trans></Text>
             <Button
               className="mt-3"
               disabled={testing || key.trim().length < 8}
@@ -290,9 +291,9 @@ function ComposioActivationSheet({ onClose, onDone }: { onClose(): void; onDone(
             >
               {testing ? t`provo…` : <Trans>Prova la chiave</Trans>}
             </Button>
-            {status === 'ok' && <p className="mt-3 text-small text-chart-2" data-testid="composio-active"><Trans>Composio attivo</Trans></p>}
-            {status === 'invalid-key' && <p className="mt-3 text-small text-destructive"><Trans>Chiave non valida: controllala e riprova.</Trans></p>}
-            {status === 'unreachable' && <p className="mt-3 text-small text-destructive"><Trans>Composio non raggiungibile: controlla la connessione e riprova.</Trans></p>}
+            {status === 'ok' && <Text size="small" tone="ok" shrink={false} className="mt-3" data-testid="composio-active"><Trans>Composio attivo</Trans></Text>}
+            {status === 'invalid-key' && <Text size="small" tone="destructive" shrink={false} className="mt-3"><Trans>Chiave non valida: controllala e riprova.</Trans></Text>}
+            {status === 'unreachable' && <Text size="small" tone="destructive" shrink={false} className="mt-3"><Trans>Composio non raggiungibile: controlla la connessione e riprova.</Trans></Text>}
             {status === 'gateway-active' && (
               <div className="mt-3 rounded-surface bg-card p-3 text-body">
                 <p><Trans>Composio è già collegato con il login. Le due strade non possono stare insieme: disattivo il login e uso la chiave di progetto?</Trans></p>
@@ -308,13 +309,13 @@ function ComposioActivationSheet({ onClose, onDone }: { onClose(): void; onDone(
               </div>
             )}
             {status === 'consumer-key' && (
-              <p className="mt-3 text-small text-destructive">
+              <Text size="small" tone="destructive" shrink={false} className="mt-3">
                 <Trans>Questa è una chiave di Composio «For You» (inizia con ck_). Homun usa la chiave di un progetto Composio: su composio.dev apri il pannello per sviluppatori, crea un progetto e copia la sua chiave API da Settings → API Keys (inizia con ak_).</Trans>
-              </p>
+              </Text>
             )}
-            {status === 'error' && testError && <p className="mt-3 text-small text-destructive">{testError}</p>}
+            {status === 'error' && testError && <Text size="small" tone="destructive" shrink={false} className="mt-3">{testError}</Text>}
             {status !== 'ok' && status !== 'idle' && (
-              <p className="mt-1 text-small text-muted-foreground"><Trans>La chiave non è stata salvata.</Trans></p>
+              <Text size="small" tone="muted" shrink={false} className="mt-1"><Trans>La chiave non è stata salvata.</Trans></Text>
             )}
           </div>
         )}
@@ -359,7 +360,7 @@ export function DevelopersContent({ scrollTo, footer }: { scrollTo?: 'gateway' |
   const found = registry ?? []
   return (
     <Section size="title" title={<Trans>Per sviluppatori</Trans>}>
-      <p className="text-small text-muted-foreground"><Trans>Server personalizzati, plugin, gateway e registro: chi sa cos'è un server MCP lo trova qui.</Trans></p>
+      <Text size="small" tone="muted" shrink={false}><Trans>Server personalizzati, plugin, gateway e registro: chi sa cos'è un server MCP lo trova qui.</Trans></Text>
       {/* U3: il GATEWAY per primo (è qui che porta il link della finestra
           «Server MCP»), poi i plugin, poi il registro */}
       <div id="developers-gateway" data-testid="developers-gateway" className="scroll-mt-4">
@@ -372,9 +373,9 @@ export function DevelopersContent({ scrollTo, footer }: { scrollTo?: 'gateway' |
       <Section size="body" title={<Trans>Cerca nel registro MCP</Trans>}>
         {/* C4: la ricerca è UNA — SearchField, il pezzo del catalogo */}
         <SearchField value={query} onChange={setQuery} placeholder={t`cerca nel registro (2+ lettere)`} ariaLabel={t`cerca nel registro (2+ lettere)`} testId="registry-search" className="w-full" />
-        {searching && <p className="text-small text-muted-foreground"><Trans>Cerco nel registro…</Trans></p>}
-        {registryFailed && <p className="text-small text-muted-foreground"><Trans>Non riesco a cercare nel registro</Trans></p>}
-        {registry !== null && registry.length === 0 && !searching && <p className="text-small text-muted-foreground"><Trans>Nessun server trovato.</Trans></p>}
+        {searching && <Text size="small" tone="muted" shrink={false}><Trans>Cerco nel registro…</Trans></Text>}
+        {registryFailed && <Text size="small" tone="muted" shrink={false}><Trans>Non riesco a cercare nel registro</Trans></Text>}
+        {registry !== null && registry.length === 0 && !searching && <Text size="small" tone="muted" shrink={false}><Trans>Nessun server trovato.</Trans></Text>}
         {found.length > 0 && (
           <FlatList>
             {found.map((r) => (
@@ -409,7 +410,7 @@ function ComposioKeySection() {
   if (composio?.active) {
     return (
       <Section size="body" title={<Trans>Chiave di progetto Composio (sviluppatori)</Trans>}>
-        <p className="text-small text-muted-foreground"><Trans>Attiva con la chiave ak_ del tuo progetto.</Trans></p>
+        <Text size="small" tone="muted" shrink={false}><Trans>Attiva con la chiave ak_ del tuo progetto.</Trans></Text>
         <div>
           {/* spegnere non è l'azione che fa andare avanti: testo rosso, non un bottone pieno */}
           <Button
@@ -428,9 +429,9 @@ function ComposioKeySection() {
   }
   return (
     <Section size="body" title={<Trans>Chiave di progetto Composio (sviluppatori)</Trans>}>
-      <p className="text-small text-muted-foreground">
+      <Text size="small" tone="muted" shrink={false}>
         <Trans>Per la maggior parte delle persone è meglio «Accedi con Composio» nella vista principale: un clic nel browser, niente chiavi. La chiave ak_ di un progetto la usano gli sviluppatori.</Trans>
-      </p>
+      </Text>
       <div>
         <Button onClick={() => setOpen(true)}>
           {t`Usa la chiave di progetto`}

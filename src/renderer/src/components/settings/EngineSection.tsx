@@ -31,6 +31,7 @@ import { boxSetupActive } from '../../lib/box-setup-rows'
 import { Button } from '../ui/button'
 import { SettingsGroup } from './SettingsGroup'
 import { CARD_ROW_CLS, CARD_NOTE_CLS as NOTE_CLS, ROSSA_QUIETA, SettingsNote, SettingsSegments } from './SettingsRow'
+import { Text } from '../ui/text'
 
 export const APPLE_CONTAINER_RELEASES_URL = 'https://github.com/apple/container/releases'
 
@@ -205,13 +206,13 @@ export function EngineSection({ initial }: { initial?: EngineStatusInfo | null }
       <SettingsGroup label={i18n._(msg`Computer dei bot`)}>
         <div className={CARD_ROW_CLS}>
           <div className="min-w-0" data-testid="engine-status-text">
-            <p className="truncate text-body font-medium">
+            <Text weight="medium" truncate shrink={false}>
               {status ? i18n._(status.text) : i18n._(msg`Sto guardando…`)}
-            </p>
+            </Text>
             {st?.setting === 'auto' && (
-              <p className="text-small text-muted-foreground">
+              <Text size="small" tone="muted" shrink={false}>
                 {i18n._(msg`Motore scelto in automatico`)}
-              </p>
+              </Text>
             )}
           </div>
           {rowAction === 'start' && (
@@ -253,7 +254,7 @@ export function EngineSection({ initial }: { initial?: EngineStatusInfo | null }
             />
             {boxSetup.phase === 'error' && boxSetup.error && (
               <div className="mt-2 flex items-center justify-between gap-3">
-                <p className="m-0 min-w-0 text-small text-destructive" data-testid="engine-setup-error">{boxSetup.error.message}</p>
+                <Text size="small" tone="destructive" className="m-0" data-testid="engine-setup-error">{boxSetup.error.message}</Text>
                 <Button size="sm" data-testid="engine-setup-retry" onClick={() => { void boxSetupRetry() }}>
                   {i18n._(msg`Riprova`)}
                 </Button>
@@ -263,9 +264,9 @@ export function EngineSection({ initial }: { initial?: EngineStatusInfo | null }
         )}
         {containerInstalled && (
           <div className={CARD_ROW_CLS}>
-            <p className="min-w-0 text-small text-muted-foreground" data-testid="engine-uninstall-hint">
+            <Text size="small" tone="muted" data-testid="engine-uninstall-hint">
               {i18n._(msg`Lo strumento di Apple si può togliere: chiede la password del Mac e rimuove i computer dei bot.`)}
-            </p>
+            </Text>
             {/* quieta, rossa solo nel testo: la conferma la chiede LEI (window.confirm) */}
             <Button
               variant="ghost"
@@ -284,7 +285,7 @@ export function EngineSection({ initial }: { initial?: EngineStatusInfo | null }
             preparazione della guida (sandboxModeSet → boxSetupStart), con il
             consenso del clic esplicito come «Installa» di OB3 qui accanto */}
         <div className={CARD_ROW_CLS}>
-          <p className="min-w-0 text-body">{i18n._(msg`Dove girano i comandi`)}</p>
+          <Text >{i18n._(msg`Dove girano i comandi`)}</Text>
           <SettingsSegments<'box' | 'host'>
             label={i18n._(msg`Dove girano i comandi`)}
             testId="sandbox-mode-choice"
@@ -300,7 +301,7 @@ export function EngineSection({ initial }: { initial?: EngineStatusInfo | null }
           </SettingsNote>
         )}
         <div className={CARD_ROW_CLS}>
-          <p className="min-w-0 text-body">{i18n._(msg`Motore`)}</p>
+          <Text >{i18n._(msg`Motore`)}</Text>
           <SettingsSegments<'auto' | 'apple-container' | 'docker'>
             label={i18n._(msg`Motore`)}
             disabled={busy}

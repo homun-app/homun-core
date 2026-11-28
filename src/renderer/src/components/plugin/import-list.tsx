@@ -14,6 +14,7 @@ import { importRowKey, type ImportGroupUi, type ImportSkipRow, type ImportSource
 import { logoUrlForName, LOGO_CLASS, LOGO_TILE_CLASS } from '../../lib/app-logos'
 import { FlatList } from '../ui/flat-list'
 import { Button } from '../ui/button'
+import { Text } from '../ui/text'
 
 export function ImportList({ groups, skipped = [], picks, onPicks, onImport, onCancel }: {
   groups: ImportGroupUi[]
@@ -57,8 +58,8 @@ export function ImportList({ groups, skipped = [], picks, onPicks, onImport, onC
               : <span className={`grid size-8 place-items-center ${LOGO_TILE_CLASS} text-body`} aria-hidden="true">
                   {label(g.source).slice(0, 1)}
                 </span>}
-            <span className="shrink-0 text-body font-medium">{label(g.source)}</span>
-            <span className="min-w-0 flex-1 truncate text-small text-muted-foreground" title={g.sourcePath}>{g.sourcePath}</span>
+            <Text as="span" weight="medium" shrink={false} className="shrink-0">{label(g.source)}</Text>
+            <Text as="span" size="small" tone="muted" truncate className="flex-1" title={g.sourcePath}>{g.sourcePath}</Text>
           </header>
           <FlatList>
             {g.rows.map((r) => (
@@ -80,21 +81,21 @@ export function ImportList({ groups, skipped = [], picks, onPicks, onImport, onC
                     : <Globe className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-body font-medium">{r.name}</span>
-                  <span className="mt-0.5 block truncate text-small text-muted-foreground" title={r.detail}>{r.detail}</span>
+                  <Text as="span" weight="medium" truncate shrink={false} className="block">{r.name}</Text>
+                  <Text as="span" size="small" tone="muted" truncate shrink={false} className="mt-0.5 block" title={r.detail}>{r.detail}</Text>
                 </span>
                 {r.alsoIn.length > 0 && (
-                  <span className="shrink-0 text-small text-muted-foreground" data-testid="mcp-import-also">
+                  <Text as="span" size="small" tone="muted" shrink={false} className="shrink-0" data-testid="mcp-import-also">
                     {t`anche in ${r.alsoIn.map(label).join(', ')}`}
-                  </span>
+                  </Text>
                 )}
                 {r.secretCount > 0 && (
-                  <span className="flex shrink-0 items-center gap-1 text-small text-muted-foreground" data-testid="mcp-import-secrets">
+                  <Text as="span" size="small" tone="muted" shrink={false} className="flex shrink-0 items-center gap-1" data-testid="mcp-import-secrets">
                     <KeyRound className="size-4 shrink-0" aria-hidden="true" />
                     <Plural value={r.secretCount} one="# segreto" other="# segreti" />
-                  </span>
+                  </Text>
                 )}
-                {r.existing && <span className="shrink-0 text-small text-muted-foreground">{t`già collegato`}</span>}
+                {r.existing && <Text as="span" size="small" tone="muted" shrink={false} className="shrink-0">{t`già collegato`}</Text>}
               </label>
             ))}
             {/* U7: le voci col formato non capito, SALTATE col motivo (senza casella) */}
@@ -107,9 +108,9 @@ export function ImportList({ groups, skipped = [], picks, onPicks, onImport, onC
         </section>
       ))}
       <div className="flex items-center gap-2 pt-1">
-        <span className="min-w-0 flex-1 truncate text-small text-muted-foreground">
+        <Text as="span" size="small" tone="muted" truncate className="flex-1">
           <Plural value={n} one="# selezionato" other="# selezionati" />
-        </span>
+        </Text>
         <Button variant="ghost" onClick={onCancel}><Trans>Annulla</Trans></Button>
         <Button
           disabled={n === 0}

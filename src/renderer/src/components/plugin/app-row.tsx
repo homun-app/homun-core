@@ -14,6 +14,7 @@ import type { AppFlowFailure, AppFlowKind } from './connect-flows'
 import { AppLogo } from '../ui/app-logo'
 import { FlatRow } from '../ui/flat-list'
 import { Button } from '../ui/button'
+import { Text } from '../ui/text'
 
 export function AppRow({ row, flow, failure, onConnect, onCancel, onConflictResolve, onOpen }: {
   row: CatalogRowView
@@ -57,11 +58,11 @@ export function AppRow({ row, flow, failure, onConnect, onCancel, onConflictReso
               </Button>
             )}
             {flow === 'starting' && (
-              <span className="text-small text-muted-foreground" data-testid={`app-status-${row.app.id}`}>
+              <Text as="span" size="small" tone="muted" shrink={false} data-testid={`app-status-${row.app.id}`}>
                 {t`Avvio del collegamento…`}
-              </span>
+              </Text>
             )}
-            {flow === 'direct' && <span className="text-small text-muted-foreground">{t`autorizza nel browser…`}</span>}
+            {flow === 'direct' && <Text as="span" size="small" tone="muted" shrink={false}>{t`autorizza nel browser…`}</Text>}
             {(flow === 'login' || flow === 'app') && (
               <Button variant="ghost" size="sm" data-testid={`app-cancel-${row.app.id}`} onClick={(e) => { stop(e); onCancel(row) }}>
                 <Trans>Annulla</Trans>
@@ -69,13 +70,13 @@ export function AppRow({ row, flow, failure, onConnect, onCancel, onConflictReso
             )}
             {flow === 'failed' && (
               <>
-                <span className="text-small text-destructive" data-testid={`app-status-${row.app.id}`}>
+                <Text as="span" size="small" tone="destructive" shrink={false} data-testid={`app-status-${row.app.id}`}>
                   {failed?.reason === 'not-connectable'
                     ? <Trans>Non si può collegare</Trans>
                     : failed?.reason === 'timeout'
                       ? <Trans>Nessuna risposta</Trans>
                       : <Trans>Non riuscito</Trans>}
-                </span>
+                </Text>
                 {failed?.reason === 'not-connectable' ? (
                   // R6 (b20-ritocchi): la causa è PERMANENTE (manca la
                   // configurazione di accesso sul conto Composio) — «Riprova»
@@ -102,18 +103,18 @@ export function AppRow({ row, flow, failure, onConnect, onCancel, onConflictReso
           {logoRoom}
           <p className="min-w-0 flex-1 basis-64 text-small text-foreground/80">{failed.text}</p>
           {failed.detail && (
-            <p className="min-w-0 flex-1 basis-64 truncate text-caption text-muted-foreground" title={failed.detail} data-testid={`app-error-detail-${row.app.id}`}>
+            <Text size="caption" tone="muted" truncate className="flex-1 basis-64" title={failed.detail} data-testid={`app-error-detail-${row.app.id}`}>
               {failed.detail}
-            </p>
+            </Text>
           )}
         </div>
       )}
       {flow === 'conflict' && (
         <div className={`${underRow} flex-wrap items-center`} onClick={stop} data-testid={`app-conflict-${row.app.id}`}>
           {logoRoom}
-          <p className="min-w-0 flex-1 text-small">
+          <Text size="small" className="flex-1">
             <Trans>Composio è già attivo con la chiave di progetto (sviluppatori). Le due strade non possono stare insieme: disattivo la chiave e collego con il login?</Trans>
-          </p>
+          </Text>
           <Button variant="secondary" size="sm" onClick={() => onConflictResolve(row)}>
             <Trans>Disattiva la chiave e collega</Trans>
           </Button>

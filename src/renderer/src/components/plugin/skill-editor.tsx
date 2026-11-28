@@ -18,6 +18,7 @@ import { SettingsRow } from '../settings/SettingsRow'
 import { Toggle } from '../Settings'
 import { Button } from '../ui/button'
 import { BACK, issueText } from './skill-bits'
+import { Text } from '../ui/text'
 
 /**
  * Il campo dell'editor (DS1): 36 px — la misura dei campi — col raggio dei
@@ -151,7 +152,7 @@ export function SkillEditor({ folder, onDone, onCancel, embedded = false }: {
       <SettingsGroup label={<Trans>Skill</Trans>}>
         <div className="flex flex-col gap-3 px-4 py-3">
           <label className="block">
-            <span className="mb-1 block text-small text-muted-foreground"><Trans>Nome</Trans></span>
+            <Text as="span" size="small" tone="muted" shrink={false} className="mb-1 block"><Trans>Nome</Trans></Text>
             <input
               className={FIELD}
               value={name}
@@ -160,7 +161,7 @@ export function SkillEditor({ folder, onDone, onCancel, embedded = false }: {
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-small text-muted-foreground"><Trans>Descrizione (cosa fa e quando usarla)</Trans></span>
+            <Text as="span" size="small" tone="muted" shrink={false} className="mb-1 block"><Trans>Descrizione (cosa fa e quando usarla)</Trans></Text>
             <textarea
               className="min-h-16 w-full resize-y rounded-control bg-background px-3 py-2 text-body outline-none"
               value={description}
@@ -170,7 +171,7 @@ export function SkillEditor({ folder, onDone, onCancel, embedded = false }: {
           </label>
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <span className="text-small text-muted-foreground"><Trans>Istruzioni (markdown)</Trans></span>
+              <Text as="span" size="small" tone="muted" shrink={false}><Trans>Istruzioni (markdown)</Trans></Text>
               <button type="button" className="h-control-sm text-small text-muted-foreground underline-offset-2 transition hover:text-foreground hover:underline" onClick={() => setPreview(!preview)}>
                 {preview ? t`modifica` : t`anteprima`}
               </button>
@@ -190,10 +191,10 @@ export function SkillEditor({ folder, onDone, onCancel, embedded = false }: {
           </div>
           {issues.length > 0 && (
             <div className="flex flex-col gap-1 rounded-control bg-destructive/10 px-3 py-2" data-testid="skill-field-errors" role="alert">
-              {issues.map((i, idx) => <p key={idx} className="text-small text-destructive">{issueText(i, i18n)}</p>)}
+              {issues.map((i, idx) => <Text size="small" tone="destructive" shrink={false} key={idx}>{issueText(i, i18n)}</Text>)}
             </div>
           )}
-          {note && <p className="text-small text-muted-foreground">{note}</p>}
+          {note && <Text size="small" tone="muted" shrink={false}>{note}</Text>}
           <div className="flex justify-end">
             <Button
               onClick={() => void save()}
@@ -208,7 +209,7 @@ export function SkillEditor({ folder, onDone, onCancel, embedded = false }: {
       {/* K4 (fase skill · catalogo): le note per Homun della voce, in sola lettura */}
       {folder !== null && meta?.homunNotes && (
         <div className="flex flex-col gap-1" data-testid="skill-homun-notes">
-          <p className="text-small text-muted-foreground"><Trans>Adattamenti di Homun</Trans></p>
+          <Text size="small" tone="muted" shrink={false}><Trans>Adattamenti di Homun</Trans></Text>
           <p className="max-h-40 overflow-y-auto scroll-thin whitespace-pre-wrap rounded-surface bg-muted/40 px-3 py-2 text-small text-muted-foreground">{meta.homunNotes}</p>
         </div>
       )}
@@ -239,7 +240,7 @@ export function SkillEditor({ folder, onDone, onCancel, embedded = false }: {
                 {meta.files.map((f) => (
                   <button key={f} type="button" className="flex min-h-row-text w-full items-center justify-between gap-3 px-4 py-2 text-left text-body transition hover:bg-muted/60" onClick={() => openFile(f)}>
                     <span className="truncate font-mono text-small">{f}</span>
-                    <span className="shrink-0 text-small text-muted-foreground"><Trans>apri</Trans></span>
+                    <Text as="span" size="small" tone="muted" shrink={false} className="shrink-0"><Trans>apri</Trans></Text>
                   </button>
                 ))}
               </div>
@@ -264,18 +265,18 @@ export function SkillEditor({ folder, onDone, onCancel, embedded = false }: {
               <SettingsRow
                 title={<Trans>Origine</Trans>}
                 control={
-                  <span className="text-small text-muted-foreground">
+                  <Text as="span" size="small" tone="muted" shrink={false}>
                     {meta.source === 'github' && meta.origin
                       ? <Trans>GitHub · {meta.origin.repo} @ {meta.origin.commit.slice(0, 8)} · {meta.origin.path}</Trans>
                       : meta.source === 'bot' && meta.createdBy
                         ? <Trans>creata da {agentName(meta.createdBy)}</Trans>
                         : meta.source === 'migrated' ? <Trans>migrata dalla libreria per bot</Trans>
                         : <Trans>tua</Trans>}
-                  </span>
+                  </Text>
                 }
               />
               {parsedLicense && (
-                <SettingsRow title={<Trans>Licenza</Trans>} control={<span className="text-small text-muted-foreground">{parsedLicense}</span>} />
+                <SettingsRow title={<Trans>Licenza</Trans>} control={<Text as="span" size="small" tone="muted" shrink={false}>{parsedLicense}</Text>} />
               )}
               <SettingsRow title={<Trans>Mostra nel Finder</Trans>} control={
                 // aprire una cartella o esportare sono azioni da riga: testo, non pieno
@@ -300,12 +301,12 @@ export function SkillEditor({ folder, onDone, onCancel, embedded = false }: {
                 <div className="divide-y divide-border/60">
                   {versions.map((v) => (
                     <div key={v.file} className="flex min-h-row-text items-center justify-between gap-3 px-4 py-2">
-                      <span className="min-w-0 text-body">
+                      <Text as="span">
                         {new Date(v.ts).toLocaleString()}
-                        <span className="ml-2 text-small text-muted-foreground">
+                        <Text as="span" size="small" tone="muted" shrink={false} className="ml-2">
                           {v.origin === 'user' ? t`tu` : v.origin === 'github' ? t`GitHub` : v.by ? agentName(v.by) : t`bot`}
-                        </span>
-                      </span>
+                        </Text>
+                      </Text>
                       <Button
                         variant="ghost"
                         size="sm"
@@ -354,7 +355,7 @@ export function SkillEditor({ folder, onDone, onCancel, embedded = false }: {
                     >
                       <Trans>Controlla aggiornamenti</Trans>
                     </Button>
-                    {updateNote && <p className="mt-2 text-small text-destructive">{updateNote}</p>}
+                    {updateNote && <Text size="small" tone="destructive" shrink={false} className="mt-2">{updateNote}</Text>}
                   </div>
                 ) : (
                   <div className="flex flex-col gap-2 px-4 py-3 text-body" data-testid="skill-update-diff">
@@ -392,7 +393,7 @@ export function SkillEditor({ folder, onDone, onCancel, embedded = false }: {
               </SettingsGroup>
             )}
 
-            <p className="text-small text-muted-foreground"><Trans>Le versioni precedenti si conservano in .versions/ (le ultime 10).</Trans></p>
+            <Text size="small" tone="muted" shrink={false}><Trans>Le versioni precedenti si conservano in .versions/ (le ultime 10).</Trans></Text>
           </SettingsAdvanced>
 
           {/* Rimuovi (rosso, con conferma) */}

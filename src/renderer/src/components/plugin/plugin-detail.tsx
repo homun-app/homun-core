@@ -7,6 +7,7 @@ import { ChevronLeft, Puzzle } from 'lucide-react'
 import { humanizeSkillName } from '../../../../shared/skill-md'
 import { SettingsAdvanced } from '../settings/SettingsAdvanced'
 import { BACK, TILE } from './skill-bits'
+import { Text } from '../ui/text'
 
 export function PluginDetail({ name, plugins, onClose }: { name: string; plugins: Array<{ plugin: string; skills: Array<{ name: string; description: string }> }>; onClose(): void }): React.ReactNode {
   const { i18n } = useLingui()
@@ -22,7 +23,7 @@ export function PluginDetail({ name, plugins, onClose }: { name: string; plugins
         <span className="min-w-0 flex-1">
           {/* il nome è il titolo del foglio (text-title: titoli di dialoghi e schede) */}
           <span className="block truncate text-title font-semibold">{humanizeSkillName(name)}</span>
-          <span className="mt-0.5 block truncate text-small text-muted-foreground">{skill?.description}</span>
+          <Text as="span" size="small" tone="muted" truncate shrink={false} className="mt-0.5 block">{skill?.description}</Text>
         </span>
       </div>
       <p className="rounded-surface bg-muted/60 px-3 py-2 text-small text-muted-foreground">

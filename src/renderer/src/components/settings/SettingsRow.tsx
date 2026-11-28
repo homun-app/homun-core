@@ -31,6 +31,7 @@
 // ciclo. Questo file lo importano già tutte le pagine: nessun ciclo.
 import type { ReactNode } from 'react'
 import { cn } from '../../lib/utils'
+import { Text } from '../ui/text'
 
 /**
  * Il campo (Input o Select di components/ui) DENTRO UNA RIGA: 32 px
@@ -127,7 +128,7 @@ export function SettingsRow({ title, description, control, children, clickable, 
         {/* stacked: il titolo va a CAPO (le etichette lunghe del modulo non si tagliano) */}
         <span className={cn('block text-body font-medium', stacked !== true && 'truncate')}>{title}</span>
         {description !== undefined && (
-          <span className="mt-0.5 block text-small text-muted-foreground">{description}</span>
+          <Text as="span" size="small" tone="muted" shrink={false} className="mt-0.5 block">{description}</Text>
         )}
       </span>
       {control !== undefined && (

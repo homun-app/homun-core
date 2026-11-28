@@ -15,6 +15,7 @@ import { SettingsRow } from '../settings/SettingsRow'
 import { Toggle } from '../Settings'
 import { Button } from '../ui/button'
 import { BACK, TILE, issueText } from './skill-bits'
+import { Text } from '../ui/text'
 
 export function CatalogPreview({ entry, state, installedFolder, onClose, onChanged }: {
   entry: SkillCatalogEntry
@@ -78,23 +79,23 @@ export function CatalogPreview({ entry, state, installedFolder, onClose, onChang
             <span className={TILE} aria-hidden="true"><Sparkles className="size-5" /></span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-title font-semibold" data-testid="skills-catalog-preview-title">{humanizeSkillName(entry.id)}</span>
-              <span className="mt-0.5 block truncate text-small text-muted-foreground">
+              <Text as="span" size="small" tone="muted" truncate shrink={false} className="mt-0.5 block">
                 <span className="font-mono" data-testid="skills-catalog-preview-source">{entry.source.repo}</span> · <span data-testid="skills-catalog-preview-commit" className="font-mono">{preview.commit.slice(0, 12)}</span>
-              </span>
+              </Text>
             </span>
           </div>
-          <p className="text-small text-muted-foreground" data-testid="skills-catalog-preview-description">
+          <Text size="small" tone="muted" shrink={false} data-testid="skills-catalog-preview-description">
             {skillCatalogDescription(entry, i18n.locale === 'en' ? 'en' : 'it')}
-          </p>
-          <p className="text-small text-muted-foreground" data-testid="skills-catalog-preview-license">
+          </Text>
+          <Text size="small" tone="muted" shrink={false} data-testid="skills-catalog-preview-license">
             <Trans>Licenza</Trans>: <span className="font-mono">{preview.license}</span>
-          </p>
+          </Text>
           {preview.invocation === 'user' && (
             <p className="rounded-surface bg-muted/60 px-3 py-2 text-small text-muted-foreground"><Trans>solo con /</Trans></p>
           )}
           {/* i file che entreranno (le esclusioni del catalogo sono già applicate) */}
           <div className="flex flex-col gap-1" data-testid="skills-catalog-preview-files">
-            <p className="text-small text-muted-foreground"><Trans>File che entrano</Trans> ({preview.files.length})</p>
+            <Text size="small" tone="muted" shrink={false}><Trans>File che entrano</Trans> ({preview.files.length})</Text>
             <ul className="max-h-40 space-y-0.5 overflow-y-auto scroll-thin rounded-surface bg-muted/40 px-3 py-2">
               {preview.files.map((f) => (
                 <li key={f} className="truncate font-mono text-small text-muted-foreground">{f}</li>
@@ -104,13 +105,13 @@ export function CatalogPreview({ entry, state, installedFolder, onClose, onChang
           {/* K4: le note per Homun, in un riquadro piccolo, sola lettura */}
           {preview.homunNotes && (
             <div className="flex flex-col gap-1" data-testid="skills-catalog-preview-notes">
-              <p className="text-small text-muted-foreground"><Trans>Adattamenti di Homun</Trans></p>
+              <Text size="small" tone="muted" shrink={false}><Trans>Adattamenti di Homun</Trans></Text>
               <p className="max-h-40 overflow-y-auto scroll-thin whitespace-pre-wrap rounded-surface bg-muted/40 px-3 py-2 text-small text-muted-foreground">{preview.homunNotes}</p>
             </div>
           )}
           {!preview.valid && preview.issues.length > 0 && (
             <div className="flex flex-col gap-1 rounded-control bg-destructive/10 px-3 py-2" role="alert">
-              {preview.issues.map((i, idx) => <p key={idx} className="text-small text-destructive">{issueText(i, i18n)}</p>)}
+              {preview.issues.map((i, idx) => <Text size="small" tone="destructive" shrink={false} key={idx}>{issueText(i, i18n)}</Text>)}
             </div>
           )}
 
@@ -132,7 +133,7 @@ export function CatalogPreview({ entry, state, installedFolder, onClose, onChang
                   >
                     <Trans>Controlla aggiornamenti</Trans>
                   </Button>
-                  {updateNote && <p className="mt-2 text-small text-destructive">{updateNote}</p>}
+                  {updateNote && <Text size="small" tone="destructive" shrink={false} className="mt-2">{updateNote}</Text>}
                 </div>
               ) : (
                 <div className="flex flex-col gap-2 px-4 py-3 text-body" data-testid="skills-catalog-update-diff">

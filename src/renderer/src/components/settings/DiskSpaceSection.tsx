@@ -27,6 +27,7 @@ import type { DiskSpaceInfo } from '../../../../shared/types'
 import { Button } from '../ui/button'
 import { SettingsGroup } from './SettingsGroup'
 import { CARD_ROW_CLS, SettingsNote } from './SettingsRow'
+import { Text } from '../ui/text'
 
 /** I byte in parole: GB quando ci stanno, MB sotto. */
 export function fmtBytes(bytes: number | null): string {
@@ -173,8 +174,8 @@ export function DiskSpaceSection({ initial }: { initial?: DiskSpaceInfo | null }
             // DUE <p> (il nome, la misura) e UN bottone: è così che la sonda di box-container legge la riga
             <div key={row.id} className={CARD_ROW_CLS} data-testid={`disk-space-${row.id}`}>
               <div className="min-w-0">
-                <p className="truncate text-body font-medium">{i18n._(rowLabel(row.id))}</p>
-                <p className="text-small text-muted-foreground">{size}</p>
+                <Text weight="medium" truncate shrink={false}>{i18n._(rowLabel(row.id))}</Text>
+                <Text size="small" tone="muted" shrink={false}>{size}</Text>
               </div>
               <Button size="sm" disabled={busy !== null || row.bytes === null} onClick={() => runAction(row.id, row.destructive, size)}>
                 {busy === 'reclaimable' && row.id === 'reclaimable' ? i18n._(msg`Libero spazio…`) : i18n._(action.label)}

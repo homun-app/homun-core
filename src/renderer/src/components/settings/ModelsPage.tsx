@@ -49,6 +49,7 @@ import { AddProviderSheet, ProviderMark } from './AddProviderSheet'
 import { FIELD_PAGE_CLS, FIELD_ROW_CLS, FOCUS_RING, ROSSA_QUIETA } from './SettingsRow'
 // K4: il tetto della catena delle riserve, lo stesso del daemon
 import { MAX_CHAIN_ENTRIES } from '../../../../main/agent/model-fallback'
+import { Text } from '../ui/text'
 
 /** L'inizio del mese corrente in ora locale (il costo «questo mese»). */
 function monthStart(): number {
@@ -177,7 +178,7 @@ export function ModelsPage({ initial }: { initial?: ModelsPageInitial }) {
           return (
             <div key={`${r.providerId}|${r.model}|${i}`} className={`flex min-h-row items-center gap-1.5 px-4 py-row-pad ${FILETTO} ${p && !p.enabled ? 'opacity-60' : ''}`}>
               {/* il posto della riserva: un dettaglio, non un titolo */}
-              <span className="shrink-0 text-small text-muted-foreground tabular-nums">{i + 1}.</span>
+              <Text as="span" size="small" tone="muted" shrink={false} className="shrink-0 tabular-nums">{i + 1}.</Text>
               <ModelSelect
                 className="min-w-0 flex-1"
                 value={r.model ? r : null}
@@ -203,7 +204,7 @@ export function ModelsPage({ initial }: { initial?: ModelsPageInitial }) {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-              {p && !p.enabled && <span className="shrink-0 text-caption text-destructive line-through">{i18n._(msg`provider disattivato`)}</span>}
+              {p && !p.enabled && <Text as="span" size="caption" tone="destructive" shrink={false} className="shrink-0 line-through">{i18n._(msg`provider disattivato`)}</Text>}
             </div>
           )
         })}
@@ -273,12 +274,12 @@ export function ModelsPage({ initial }: { initial?: ModelsPageInitial }) {
                 trailing={(
                   <>
                     {tests[p.id] === undefined ? (
-                      <span className="shrink-0 text-small text-muted-foreground">…</span>
+                      <Text as="span" size="small" tone="muted" shrink={false} className="shrink-0">…</Text>
                     ) : tests[p.id]!.ok ? (
-                      <span className="shrink-0 text-body text-chart-2"><Trans>Collegato</Trans></span>
+                      <Text as="span" tone="ok" shrink={false} className="shrink-0"><Trans>Collegato</Trans></Text>
                     ) : (
                       <>
-                        <span className="shrink-0 text-body text-destructive"><Trans>Non risponde</Trans></span>
+                        <Text as="span" tone="destructive" shrink={false} className="shrink-0"><Trans>Non risponde</Trans></Text>
                         {/* stopPropagation: «Riprova» non apre la scheda del provider */}
                         <Button
                           variant="secondary"
@@ -393,23 +394,23 @@ function LocalModelCard() {
     <SettingsGroup label={<Trans>Integrato</Trans>}>
       <div className="px-4 py-row-pad">
         <div className="flex items-center gap-2">
-          <span className="text-body font-medium">{m.label}</span>
+          <Text as="span" weight="medium" shrink={false}>{m.label}</Text>
           {st.state === 'running' && <span className="shrink-0 rounded-full bg-chart-2/15 px-2 py-0.5 text-caption text-chart-2"><Trans>In esecuzione</Trans></span>}
           {st.state === 'ready' && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-caption text-muted-foreground"><Trans>Pronto</Trans></span>}
         </div>
-        <p className="mt-1 text-small text-muted-foreground">
+        <Text size="small" tone="muted" shrink={false} className="mt-1">
           <Trans>{m.sizeGb} GB · {m.source} · {m.license} · RAM ~{m.ramUseGb} GB</Trans>
-        </p>
+        </Text>
 
         {/* l'avviso onesto (L4: la stessa idea dell'onboarding) */}
         {st.state !== 'not-installed' && (
-          <p className="mt-2 text-small text-muted-foreground">
+          <Text size="small" tone="muted" shrink={false} className="mt-2">
             <Trans>Il modello integrato gira sul tuo Mac: niente costi e i dati restano qui. È più lento e sbaglia più spesso dei modelli cloud; per lavori affidabili ti consiglio un modello cloud.</Trans>
-          </p>
+          </Text>
         )}
 
         {notEligible && (
-          <p className="mt-2 text-small text-destructive"><Trans>Non disponibile su questa macchina.</Trans></p>
+          <Text size="small" tone="destructive" shrink={false} className="mt-2"><Trans>Non disponibile su questa macchina.</Trans></Text>
         )}
         {strong && (
           <p className="mt-2 text-small text-amber-600 dark:text-amber-400">
@@ -477,7 +478,7 @@ function LocalModelCard() {
         {st.state === 'not-installed' && !notEligible && (
           <div className="mt-3">
             {confirm ? (
-              <div className="flex flex-wrap items-center gap-2 text-small">
+              <Text as="div" size="small" shrink={false} className="flex flex-wrap items-center gap-2">
                 <span>
                   <Trans>Installare {m.label} ({m.sizeGb} GB) da {m.source}, licenza {m.license}?</Trans>
                 </span>
@@ -494,7 +495,7 @@ function LocalModelCard() {
                 <Button variant="ghost" size="sm" onClick={() => setConfirm(false)}>
                   <Trans>Annulla</Trans>
                 </Button>
-              </div>
+              </Text>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -503,9 +504,9 @@ function LocalModelCard() {
                 >
                   <Trans>Installa il modello integrato</Trans>
                 </Button>
-                <span className="text-small text-muted-foreground">
+                <Text as="span" size="small" tone="muted" shrink={false}>
                   <Trans>Il modello integrato gira sul tuo Mac: niente costi e i dati restano qui. È più lento e sbaglia più spesso dei modelli cloud. Va bene per prove e cose semplici; per lavori affidabili ti consiglio un modello cloud.</Trans>
-                </span>
+                </Text>
               </div>
             )}
           </div>
@@ -515,7 +516,7 @@ function LocalModelCard() {
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {removing ? (
               <>
-                <span className="text-small text-destructive"><Trans>Rimuovere il modello e liberare {m.sizeGb} GB?</Trans></span>
+                <Text as="span" size="small" tone="destructive" shrink={false}><Trans>Rimuovere il modello e liberare {m.sizeGb} GB?</Trans></Text>
                 {/* la CONFERMA di un'azione distruttiva: il bottone distruttivo, pieno */}
                 <Button
                   variant="destructive"
@@ -533,7 +534,7 @@ function LocalModelCard() {
                 </Button>
               </>
             ) : freed !== null ? (
-              <span className="text-small text-chart-2"><Trans>Liberati {freed} GB.</Trans></span>
+              <Text as="span" size="small" tone="ok" shrink={false}><Trans>Liberati {freed} GB.</Trans></Text>
             ) : (
               // quieta: rossa solo nel testo — la conferma viene dopo
               <Button variant="ghost" size="sm" className={ROSSA_QUIETA} onClick={() => setRemoving(true)}>
@@ -544,10 +545,10 @@ function LocalModelCard() {
         )}
 
         {installError && (
-          <p className="mt-2 text-small text-destructive">{installError}</p>
+          <Text size="small" tone="destructive" shrink={false} className="mt-2">{installError}</Text>
         )}
         {st.server.lastError && (
-          <p className="mt-2 text-small text-destructive">{st.server.lastError}</p>
+          <Text size="small" tone="destructive" shrink={false} className="mt-2">{st.server.lastError}</Text>
         )}
       </div>
     </SettingsGroup>
@@ -610,7 +611,7 @@ function ProviderDetail({ provider, onDone }: { provider: ProviderPublic; onDone
       {/* la testata della scheda: il logo da 40 e il nome — lo stesso di prima (il titolo di riga), così si capisce che la riga si è aperta */}
       <div className="flex items-center gap-row-gap">
         <ProviderMark kind={provider.kind} name={name || provider.name} />
-        <strong className="min-w-0 flex-1 truncate text-body font-medium">{name || provider.name}</strong>
+        <Text as="strong" weight="medium" truncate className="flex-1">{name || provider.name}</Text>
         <Button variant="ghost" icon size="sm" aria-label={t`Chiudi`} onClick={onDone}>
           <ChevronDown className="size-4" />
         </Button>
@@ -644,14 +645,14 @@ function ProviderDetail({ provider, onDone }: { provider: ProviderPublic; onDone
         {/* la chiave non si rilegge MAI: «•••• a1b2 · cambia» (C1) */}
         {provider.hasKey ? (
           <div className="flex flex-col gap-1.5">
-            <p className="text-small text-muted-foreground">
+            <Text size="small" tone="muted" shrink={false}>
               {key ? <Trans>Chiave nuova</Trans> : <Trans>•••• {provider.keyHint ?? ''}</Trans>}{' '}
               {!key && (
                 <button type="button" className={cn('rounded-control px-1 text-primary transition hover:underline', FOCUS_RING)} onClick={() => setKey(' ')}>
                   <Trans>cambia</Trans>
                 </button>
               )}
-            </p>
+            </Text>
             {key && (
               <Input
                 className={cn(FIELD_PAGE_CLS, 'w-full')}
@@ -673,10 +674,10 @@ function ProviderDetail({ provider, onDone }: { provider: ProviderPublic; onDone
         )}
 
         {/* la prova automatica */}
-        {probe.probing && <p className="text-small text-muted-foreground"><Trans>Provo l’indirizzo…</Trans></p>}
+        {probe.probing && <Text size="small" tone="muted" shrink={false}><Trans>Provo l’indirizzo…</Trans></Text>}
         {probe.ok === true && (
           <div>
-            <p className="text-body text-chart-2"><Trans>✓ Funziona · {probe.models.length} modelli disponibili</Trans></p>
+            <Text tone="ok" shrink={false}><Trans>✓ Funziona · {probe.models.length} modelli disponibili</Trans></Text>
             {probe.models.length > 0 && (
               <p className="mt-1 line-clamp-3 break-all font-mono text-small text-muted-foreground">
                 {probe.models.slice(0, 12).join(' · ')}{probe.models.length > 12 ? ` …` : ''}
@@ -684,16 +685,16 @@ function ProviderDetail({ provider, onDone }: { provider: ProviderPublic; onDone
             )}
           </div>
         )}
-        {probe.ok === false && <p className="text-body text-destructive">{probeErrorText(probe.error ?? 'error')}</p>}
+        {probe.ok === false && <Text tone="destructive" shrink={false}>{probeErrorText(probe.error ?? 'error')}</Text>}
 
         {/* per Ollama: la chiave della ricerca web (fase 11, punto 2) */}
         {provider.kind === 'ollama' && <WebSearchKeyFields providerId={provider.id} />}
 
-        {err && <p className="text-small text-destructive">{err}</p>}
+        {err && <Text size="small" tone="destructive" shrink={false}>{err}</Text>}
 
         <div className="flex items-center justify-between gap-2 pt-1">
           {confirmDisconnect ? (
-            <span className="flex flex-wrap items-center gap-2 text-small text-destructive">
+            <Text as="span" size="small" tone="destructive" shrink={false} className="flex flex-wrap items-center gap-2">
               <Trans>Scollegare {provider.name}? I bot che lo usano vanno spostati.</Trans>
               {/* la CONFERMA di un'azione distruttiva: il bottone distruttivo, pieno */}
               <Button
@@ -713,7 +714,7 @@ function ProviderDetail({ provider, onDone }: { provider: ProviderPublic; onDone
               <Button variant="ghost" size="sm" onClick={() => setConfirmDisconnect(false)}>
                 <Trans>Annulla</Trans>
               </Button>
-            </span>
+            </Text>
           ) : (
             // quieta: rossa solo nel testo — la conferma viene dopo
             <Button variant="ghost" size="sm" className={ROSSA_QUIETA} onClick={() => setConfirmDisconnect(true)}>
@@ -776,11 +777,11 @@ function WebSearchKeyFields({ providerId }: { providerId: string }) {
 
   return (
     <div className="flex flex-col gap-2 rounded-surface bg-muted/70 px-3 py-3">
-      <p className="text-body font-medium"><Trans>Ricerca web</Trans></p>
-      <p className="text-small text-muted-foreground">
+      <Text weight="medium" shrink={false}><Trans>Ricerca web</Trans></Text>
+      <Text size="small" tone="muted" shrink={false}>
         {set === null ? '…' : set ? t`chiave salvata (nel vault)` : t`chiave per la ricerca web di Ollama`}
         {status?.providers?.length ? ` · ${status.providers.map((p) => `${p.label}: ${providerState(p)}`).join(' · ')}` : ''}
-      </p>
+      </Text>
       <div className="flex gap-2">
         <Input
           className={cn(FIELD_ROW_CLS, 'min-w-0 flex-1')}

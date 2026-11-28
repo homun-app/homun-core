@@ -39,6 +39,7 @@ import { ImportList } from './import-list'
 import { FlatList, FlatRow } from '../ui/flat-list'
 import { Section } from '../ui/section'
 import { Button } from '../ui/button'
+import { Text } from '../ui/text'
 
 /**
  * Il campo di testo del form di un server (DS1): 36 px — la misura dei campi
@@ -171,7 +172,7 @@ export function ManualServers() {
 
   return (
     <Section size="body" title={<Trans>Server MCP personalizzato</Trans>}>
-      <p className="text-small text-muted-foreground"><Trans>Server MCP manuali (stdio o HTTP, con header/bearer salvati cifrati).</Trans></p>
+      <Text size="small" tone="muted" shrink={false}><Trans>Server MCP manuali (stdio o HTTP, con header/bearer salvati cifrati).</Trans></Text>
       {servers.length > 0 && (
         <FlatList>
           {servers.map((s) => (
@@ -253,7 +254,7 @@ export function ManualServers() {
                   modifica si sostituiscono, non si leggono */}
               <div className="rounded-surface bg-card p-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-body font-medium"><Trans>Variabili</Trans></span>
+                  <Text as="span" weight="medium" shrink={false}><Trans>Variabili</Trans></Text>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -276,7 +277,7 @@ export function ManualServers() {
                           setEnvRows((rows) => rows.map((r, j) => j === i ? { ...r, name, secret: name ? envNameLooksSecret(name) : r.secret } : r))
                         }}
                       />
-                      <span className="text-small text-muted-foreground">=</span>
+                      <Text as="span" size="small" tone="muted" shrink={false}>=</Text>
                       <input
                         className={cn(FIELD, 'min-w-0 flex-1 bg-muted')}
                         type={row.secret ? 'password' : 'text'}
@@ -284,7 +285,7 @@ export function ManualServers() {
                         value={row.value}
                         onChange={(e) => setEnvRows((rows) => rows.map((r, j) => j === i ? { ...r, value: e.target.value } : r))}
                       />
-                      <label className="flex shrink-0 items-center gap-1 text-small text-muted-foreground" title={t`Segreto (salvato cifrato)`}>
+                      <Text as="label" size="small" tone="muted" shrink={false} className="flex shrink-0 items-center gap-1" title={t`Segreto (salvato cifrato)`}>
                         <input
                           type="checkbox"
                           className="shrink-0 accent-foreground"
@@ -293,7 +294,7 @@ export function ManualServers() {
                           onChange={(e) => setEnvRows((rows) => rows.map((r, j) => j === i ? { ...r, secret: e.target.checked } : r))}
                         />
                         <Trans>segreto</Trans>
-                      </label>
+                      </Text>
                       <Button
                         variant="ghost"
                         size="sm"
@@ -309,9 +310,9 @@ export function ManualServers() {
                     </div>
                   ))}
                 </div>
-                <p className="mt-2 text-small text-muted-foreground">
+                <Text size="small" tone="muted" shrink={false} className="mt-2">
                   <Trans>Arrivano al comando come variabili d'ambiente. Quelle segrete si salvano cifrate: nell'elenco si vedono solo i nomi.</Trans>
-                </p>
+                </Text>
               </div>
             </>
           ) : (
@@ -376,7 +377,7 @@ export function ManualServers() {
           {importRows && (
             importRows.length === 0 ? (
               <div className="rounded-surface bg-muted p-4" data-testid="mcp-import-list">
-                <p className="text-small text-muted-foreground"><Trans>Nessun server trovato nelle altre app.</Trans></p>
+                <Text size="small" tone="muted" shrink={false}><Trans>Nessun server trovato nelle altre app.</Trans></Text>
               </div>
             ) : (
               <ImportList

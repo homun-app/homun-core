@@ -26,6 +26,7 @@ import {
   accountKindOf, secretPayloadOf, submitSecret,
   type SecretEditAction, type SecretEditState, type SecretEditResult, type SecretKind, type ServerSecretNames
 } from '../../lib/plugin-secret'
+import { Text } from '../ui/text'
 
 /**
  * Il campo password dell'editor: 36 px (la misura dei campi), il raggio dei
@@ -36,11 +37,11 @@ const FIELD = 'h-control w-full rounded-control bg-card px-3 text-body outline-n
 
 /** L'esito del salvataggio come testo (la riga lo colora: bene, male, neutro). */
 function ResultText({ result }: { result: SecretEditResult }): React.ReactNode {
-  if (result.outcome === 'ok') return <span className="text-small text-chart-2" data-testid="plugin-secret-result"><Trans>collegato</Trans></span>
+  if (result.outcome === 'ok') return <Text as="span" size="small" tone="ok" shrink={false} data-testid="plugin-secret-result"><Trans>collegato</Trans></Text>
   if (result.outcome === 'fail' || result.outcome === 'error') {
-    return <span className="text-small text-destructive" data-testid="plugin-secret-result">{result.reason}</span>
+    return <Text as="span" size="small" tone="destructive" shrink={false} data-testid="plugin-secret-result">{result.reason}</Text>
   }
-  return <span className="text-small" data-testid="plugin-secret-result"><Trans>salvato</Trans></span>
+  return <Text as="span" size="small" shrink={false} data-testid="plugin-secret-result"><Trans>salvato</Trans></Text>
 }
 
 /**

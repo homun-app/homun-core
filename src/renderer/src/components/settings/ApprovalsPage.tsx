@@ -38,6 +38,7 @@ import { SettingsPage } from './SettingsPage'
 import { SettingsGroup } from './SettingsGroup'
 import { SettingsRow, SettingsSegments, FIELD_ROW_CLS, FOCUS_RING, ROSSA_AL_PASSAGGIO } from './SettingsRow'
 import { SettingsAdvanced } from './SettingsAdvanced'
+import { Text } from '../ui/text'
 
 const MODES: ReadonlyArray<{ id: ApprovalsMode; label: MessageDescriptor }> = [
   { id: 'ask', label: msg`Chiedi` },
@@ -132,7 +133,7 @@ export function ApprovalsPage({ initial }: { initial?: ApprovalsPageInitial }) {
     }
   }, [prefill])
 
-  if (mode === null || !cfg || !permissions) return <p className="text-small text-muted-foreground"><Trans>caricamento…</Trans></p>
+  if (mode === null || !cfg || !permissions) return <Text size="small" tone="muted" shrink={false}><Trans>caricamento…</Trans></Text>
 
   /** I4.1: il modo si scrive in approvals.mode e autoReview.enabled ne è derivato */
   const saveMode = async (m: ApprovalsMode): Promise<void> => {
@@ -165,13 +166,13 @@ export function ApprovalsPage({ initial }: { initial?: ApprovalsPageInitial }) {
             }}
             options={MODES.map((m) => ({ value: m.id, label: i18n.t(m.label) }))}
           />
-          <p className="mt-3 text-small text-muted-foreground">{i18n.t(MODE_SENTENCES[mode])}</p>
+          <Text size="small" tone="muted" shrink={false} className="mt-3">{i18n.t(MODE_SENTENCES[mode])}</Text>
           {/* AH5 (fase aiutanti): accanto a «Chiedi», la riga che dice cosa
               cambia nel computer dei bot */}
           {mode === 'ask' && (
-            <p className="mt-1 text-small text-muted-foreground">
+            <Text size="small" tone="muted" shrink={false} className="mt-1">
               <Trans>Nel computer dei bot i comandi girano senza chiedere: è isolato dal Mac.</Trans>
-            </p>
+            </Text>
           )}
         </div>
 
@@ -235,11 +236,11 @@ export function ApprovalsPage({ initial }: { initial?: ApprovalsPageInitial }) {
                   <span>
                     {/* U7: la parola in monospazio e il tipo in chiaro */}
                     {g.tool === 'run-command' ? <code className="font-mono text-caption">{g.target}</code> : <code className="font-mono text-caption">{g.tool}{g.target !== '*' ? ` · ${g.target}` : ''}</code>}
-                    <span className="ml-2 text-caption text-muted-foreground">{grantKindLabelOf(g.tool, i18n.locale === 'en' ? 'en' : 'it')}</span>
+                    <Text as="span" size="caption" tone="muted" shrink={false} className="ml-2">{grantKindLabelOf(g.tool, i18n.locale === 'en' ? 'en' : 'it')}</Text>
                     {g.expiresAt != null && (
-                      <span className="ml-2 text-caption text-muted-foreground">
+                      <Text as="span" size="caption" tone="muted" shrink={false} className="ml-2">
                         <Trans>Scade: {new Date(g.expiresAt).toLocaleTimeString(i18n.locale, { hour: '2-digit', minute: '2-digit' })}</Trans>
-                      </span>
+                      </Text>
                     )}
                   </span>
                 }
@@ -301,13 +302,13 @@ export function ApprovalsPage({ initial }: { initial?: ApprovalsPageInitial }) {
       {pendingNever && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-foreground/20 p-4" onClick={() => setPendingNever(false)}>
           <div className="flex w-full max-w-md flex-col gap-block rounded-surface bg-card p-5 shadow-soft" onClick={(e) => e.stopPropagation()}>
-            <strong className="block text-title font-semibold"><Trans>Non chiedere più?</Trans></strong>
-            <p className="text-body text-muted-foreground">
+            <Text as="strong" size="title" weight="semibold" shrink={false} className="block"><Trans>Non chiedere più?</Trans></Text>
+            <Text tone="muted" shrink={false}>
               <Trans>
                 Il bot agirà senza chiederti niente, anche per inviare o cancellare. Restano solo le protezioni fisse:
                 le azioni bloccate restano bloccate e le bozze verso l’esterno restano da confermare.
               </Trans>
-            </p>
+            </Text>
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setPendingNever(false)}>
                 <Trans>Annulla</Trans>
@@ -357,18 +358,18 @@ function RuleList({ title, hint, rules, onAdd, onRemove, value, setValue }: {
   const { t, i18n } = useLingui()
   return (
     <div className="border-t border-border/40 px-4 py-row-pad">
-      <div className="text-body font-medium">{i18n.t(title)}</div>
-      <div className="mt-0.5 text-small text-muted-foreground">{i18n.t(hint)}</div>
+      <Text as="div" weight="medium" shrink={false}>{i18n.t(title)}</Text>
+      <Text as="div" size="small" tone="muted" shrink={false} className="mt-0.5">{i18n.t(hint)}</Text>
       <ul className="mt-2 flex flex-col gap-1">
-        {rules.length === 0 && <li className="text-small text-muted-foreground"><Trans>(nessuna regola)</Trans></li>}
+        {rules.length === 0 && <Text as="li" size="small" tone="muted" shrink={false}><Trans>(nessuna regola)</Trans></Text>}
         {rules.map((r, i) => (
-          <li key={`${r}-${i}`} className="flex items-center gap-2 text-body">
+          <Text as="li" shrink={false} key={`${r}-${i}`} className="flex items-center gap-2">
             <span className="min-w-0 flex-1">{r}</span>
             {/* un bottone solo-icona, ma con un nome: prima era un «✕» senza */}
             <Button variant="ghost" icon size="sm" aria-label={t`Rimuovi`} onClick={() => onRemove(i)}>
               <X className="size-4" />
             </Button>
-          </li>
+          </Text>
         ))}
       </ul>
       <div className="mt-2 flex gap-2">

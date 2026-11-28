@@ -40,6 +40,7 @@ import { FIELD_PAGE_CLS, ROSSA_AL_PASSAGGIO } from './settings/SettingsRow'
  *  di Lingui è un segnaposto e non testo con doppie graffe (sintassi ICU). */
 const SECRET_TEMPLATE = '{{secret:NOME}}'
 import type { VaultItemInfoUi, FillGrantInfo } from '../../../shared/types'
+import { Text } from './ui/text'
 
 type Scheda = 'login' | 'segreti' | 'plugins' | 'contatti' | 'concessioni'
 
@@ -57,9 +58,9 @@ export function VaultTab({ initial }: { initial?: VaultTabInitial }) {
   const [scheda, setScheda] = useState<Scheda>(initial?.tab ?? 'login')
   return (
     <div className="flex flex-col gap-block">
-      <p className="text-small text-muted-foreground">
+      <Text size="small" tone="muted" shrink={false}>
         <Trans>Il vault è cifrato a riposo (AES-256-GCM, chiave nel Keychain). I valori non si rileggono mai in chiaro: si possono solo sostituire. I bot vedono i nomi con <code>list-credentials</code> e i login si compilano con <code>fill_credential</code>, sempre col tuo consenso.</Trans>
-      </p>
+      </Text>
       {/* le schede: la riga di UnderlineTabs — una riga sola, mai a capo */}
       <UnderlineTabs<Scheda>
         testId="vault-tabs"
@@ -141,7 +142,7 @@ function LoginsScheda() {
           <Input type="password" autoComplete="off" className={FIELD_PAGE_CLS} placeholder={t`Nome utente`} value={username} onChange={(e) => setUsername(e.target.value)} />
           <Input type="password" autoComplete="new-password" className={FIELD_PAGE_CLS} placeholder={t`Password`} value={password} onChange={(e) => setPassword(e.target.value)} />
           <Input type="password" autoComplete="off" className={FIELD_PAGE_CLS} placeholder={t`Segreto TOTP (opzionale)`} value={totp} onChange={(e) => setTotp(e.target.value)} />
-          {err && <p className="text-small text-destructive">{err}</p>}
+          {err && <Text size="small" tone="destructive" shrink={false}>{err}</Text>}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setOpen(false)}><Trans>Annulla</Trans></Button>
             <Button disabled={!label || !origins || !username || !password} onClick={() => void save()}><Trans>Salva</Trans></Button>
@@ -166,7 +167,7 @@ function SecretsScheda({ initial }: { initial?: VaultItemInfoUi[] }) {
   useEffect(() => { if (!initial) void refresh() }, [])
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-small text-muted-foreground"><Trans>I secret servono ai COMANDI dei bot (<code>{SECRET_TEMPLATE}</code>): il valore entra solo nell'env del processo, mai nel transcript.</Trans></p>
+      <Text size="small" tone="muted" shrink={false}><Trans>I secret servono ai COMANDI dei bot (<code>{SECRET_TEMPLATE}</code>): il valore entra solo nell'env del processo, mai nel transcript.</Trans></Text>
       <FlatList>
         {items.map((sItem) => (
           <FlatRow
@@ -205,7 +206,7 @@ function ContactsScheda() {
   useEffect(() => { void refresh() }, [])
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-small text-muted-foreground"><Trans>I contatti sono dati personali VISIBILI ai bot (servono a scrivere bozze) ma cifrati a riposo.</Trans></p>
+      <Text size="small" tone="muted" shrink={false}><Trans>I contatti sono dati personali VISIBILI ai bot (servono a scrivere bozze) ma cifrati a riposo.</Trans></Text>
       <FlatList>
         {items.map((c) => (
           <FlatRow
@@ -241,7 +242,7 @@ function ContactsScheda() {
           <Input className={FIELD_PAGE_CLS} placeholder={t`Telefoni`} value={phones} onChange={(e) => setPhones(e.target.value)} />
           <Input className={FIELD_PAGE_CLS} placeholder={t`Indirizzo`} value={address} onChange={(e) => setAddress(e.target.value)} />
           <Input className={FIELD_PAGE_CLS} placeholder={t`Note`} value={notes} onChange={(e) => setNotes(e.target.value)} />
-          {err && <p className="text-small text-destructive">{err}</p>}
+          {err && <Text size="small" tone="destructive" shrink={false}>{err}</Text>}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setOpen(false)}><Trans>Annulla</Trans></Button>
             <Button
@@ -280,8 +281,8 @@ function GrantsScheda() {
   useEffect(() => { void refresh() }, [])
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-small text-muted-foreground"><Trans>Le concessioni "Sempre per questo sito" del fill dei login: il bot compila QUEL login su QUELL'origine senza chiedere ogni volta. Revocabili una a una; non esistono concessioni generiche.</Trans></p>
-      {grants.length === 0 && <p className="text-small text-muted-foreground"><Trans>Nessuna concessione: ogni fill chiede la card.</Trans></p>}
+      <Text size="small" tone="muted" shrink={false}><Trans>Le concessioni "Sempre per questo sito" del fill dei login: il bot compila QUEL login su QUELL'origine senza chiedere ogni volta. Revocabili una a una; non esistono concessioni generiche.</Trans></Text>
+      {grants.length === 0 && <Text size="small" tone="muted" shrink={false}><Trans>Nessuna concessione: ogni fill chiede la card.</Trans></Text>}
       <FlatList>
         {grants.map((g) => (
           <FlatRow
@@ -330,12 +331,12 @@ function PluginsScheda({ initial }: { initial?: VaultTabInitial['plugins'] }) {
   }
   return (
     <div className="flex flex-col gap-2" data-testid="vault-plugins">
-      <p className="text-small text-muted-foreground">
+      <Text size="small" tone="muted" shrink={false}>
         <Trans>I token, le intestazioni e le variabili segrete dei plugin si cambiano nella scheda di ciascuno. Qui si vedono solo quali sono, mai i valori.</Trans>
-      </p>
-      {error !== '' && <p className="text-small text-destructive">{error}</p>}
+      </Text>
+      {error !== '' && <Text size="small" tone="destructive" shrink={false}>{error}</Text>}
       {names !== null && names.length === 0 && (
-        <p className="text-small text-muted-foreground"><Trans>Nessun plugin con un segreto salvato.</Trans></p>
+        <Text size="small" tone="muted" shrink={false}><Trans>Nessun plugin con un segreto salvato.</Trans></Text>
       )}
       <FlatList>
         {names?.map((n) => {

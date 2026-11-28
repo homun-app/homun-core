@@ -71,6 +71,7 @@ import { SettingsAdvanced } from './settings/SettingsAdvanced'
 // fase box-container (BX3/BX4): «Spazio su disco» e il motore in Generali
 import { DiskSpaceSection } from './settings/DiskSpaceSection'
 import { EngineSection } from './settings/EngineSection'
+import { Text } from './ui/text'
 
 /** Le sezioni con i nomi e le icone per la UI (I5.4). */
 const SECTIONS: Record<string, { label: MessageDescriptor; icon: LucideIcon }> = {
@@ -439,7 +440,7 @@ function GeneralTab() {
           title={<Trans>Versione e aggiornamenti</Trans>}
           description={<span className="font-mono text-foreground">{appVersion || '—'}</span>}
           control={
-            <span className="flex shrink-0 items-center gap-2 text-small text-muted-foreground">
+            <Text as="span" size="small" tone="muted" shrink={false} className="flex shrink-0 items-center gap-2">
               {!canUpdate ? (
                 <Trans>Questa build non riceve aggiornamenti</Trans>
               ) : updater.needsMove ? (
@@ -448,14 +449,14 @@ function GeneralTab() {
                 // per questa sessione, e «Controlla aggiornamenti» non può
                 // funzionare: il main risponde comunque needsMove, mai silenzio)
                 <>
-                  <span className="text-waiting"><Trans>Per gli aggiornamenti sposta Homun in Applicazioni</Trans></span>
+                  <Text as="span" size="inherit" tone="waiting" shrink={false}><Trans>Per gli aggiornamenti sposta Homun in Applicazioni</Trans></Text>
                   <Button size="sm" data-testid="move-to-applications" onClick={() => { void api.moveToApplications() }}>
                     <Trans>Sposta in Applicazioni</Trans>
                   </Button>
                 </>
               ) : (
                 <>
-                  {updateResult === 'current' && <span className="text-chart-2"><Trans>Aggiornato</Trans></span>}
+                  {updateResult === 'current' && <Text as="span" size="inherit" tone="ok" shrink={false}><Trans>Aggiornato</Trans></Text>}
                   {updateResult === 'available' && <span><Trans>Versione nuova disponibile</Trans></span>}
                   {updateResult === 'error' && <span><Trans>Controllo non riuscito</Trans></span>}
                   <Button size="sm" disabled={updateBusy} onClick={() => void checkUpdates()}>
@@ -463,7 +464,7 @@ function GeneralTab() {
                   </Button>
                 </>
               )}
-            </span>
+            </Text>
           }
         />
         {/* RP3 (fase rilascio di prova): il canale degli aggiornamenti, sotto
@@ -531,14 +532,14 @@ function GeneralTab() {
               {winMode === 'morning' ? (
                 <>
                   <Input className={ORA_CLS} value={morning.start} onChange={(e) => setMorning({ ...morning, start: e.target.value })} onBlur={() => void saveWindow()} />
-                  <span className="text-muted-foreground">–</span>
+                  <Text as="span" size="inherit" tone="muted" shrink={false}>–</Text>
                   <Input className={ORA_CLS} value={morning.end} onChange={(e) => setMorning({ ...morning, end: e.target.value })} onBlur={() => void saveWindow()} />
                 </>
               ) : (
                 <>
-                  <span className="text-small text-muted-foreground">{t`lun–ven`}</span>
+                  <Text as="span" size="small" tone="muted" shrink={false}>{t`lun–ven`}</Text>
                   <Input className={ORA_CLS} value={working.start} onChange={(e) => setWorking({ ...working, start: e.target.value })} onBlur={() => void saveWindow()} />
-                  <span className="text-muted-foreground">–</span>
+                  <Text as="span" size="inherit" tone="muted" shrink={false}>–</Text>
                   <Input className={ORA_CLS} value={working.end} onChange={(e) => setWorking({ ...working, end: e.target.value })} onBlur={() => void saveWindow()} />
                 </>
               )}
@@ -589,7 +590,7 @@ function GeneralTab() {
                     setMinAwayHours(v)
                     void api.settingsSet('minAwayHours', v)
                   }} />
-                <span className="text-small text-muted-foreground"><Trans>ore</Trans></span>
+                <Text as="span" size="small" tone="muted" shrink={false}><Trans>ore</Trans></Text>
               </span>
             }
           />
@@ -604,7 +605,7 @@ function GeneralTab() {
                     setAwayPauseDays(v)
                     void api.settingsSet('awayPauseDays', v)
                   }} />
-                <span className="text-small text-muted-foreground"><Trans>giorni</Trans></span>
+                <Text as="span" size="small" tone="muted" shrink={false}><Trans>giorni</Trans></Text>
               </span>
             }
           />
@@ -809,7 +810,7 @@ function UsageTab({ initial }: { initial?: UsageTabInitial }) {
         return (
           <Cell>
             <span className="tabular-nums">{cost.text}</span>
-            {cost.partial && <span className="ml-1.5 text-small text-muted-foreground">{t`parziale`}</span>}
+            {cost.partial && <Text as="span" size="small" tone="muted" shrink={false} className="ml-1.5">{t`parziale`}</Text>}
           </Cell>
         )
       }
@@ -837,7 +838,7 @@ function UsageTab({ initial }: { initial?: UsageTabInitial }) {
           <Stat label={<Trans>costo totale</Trans>} value={anyUnknown ? `≥ ${fmtUsd(totalCost)}` : fmtUsd(totalCost)} strong />
         </div>
         {anyUnknown && (
-          <p className="text-small text-muted-foreground"><Trans>Il costo è un minimo: alcuni modelli non hanno un prezzo.</Trans></p>
+          <Text size="small" tone="muted" shrink={false}><Trans>Il costo è un minimo: alcuni modelli non hanno un prezzo.</Trans></Text>
         )}
 
         {/* le tre viste, come oggi */}
@@ -855,9 +856,9 @@ function UsageTab({ initial }: { initial?: UsageTabInitial }) {
 
         {/* la tabella unica (DataTable): scorre dentro se stessa se non ci sta */}
         {!loaded ? (
-          <p className="text-small text-muted-foreground"><Trans>caricamento…</Trans></p>
+          <Text size="small" tone="muted" shrink={false}><Trans>caricamento…</Trans></Text>
         ) : rows.length === 0 ? (
-          <p className="text-small text-muted-foreground"><Trans>Nessuna chiamata nel periodo.</Trans></p>
+          <Text size="small" tone="muted" shrink={false}><Trans>Nessuna chiamata nel periodo.</Trans></Text>
         ) : (
           <DataTable
             columns={columns}
@@ -882,7 +883,7 @@ function Stat({ label, value, strong }: { label: ReactNode; value: string; stron
   return (
     <div className={cn('min-w-0 rounded-surface px-3 py-3', strong ? 'bg-foreground text-background' : 'bg-muted/60')}>
       <div className={cn('truncate text-caption', strong ? 'text-background/70' : 'text-muted-foreground')}>{label}</div>
-      <div className="mt-0.5 truncate text-title font-semibold tabular-nums">{value}</div>
+      <Text as="div" size="title" weight="semibold" truncate shrink={false} className="mt-0.5 tabular-nums">{value}</Text>
     </div>
   )
 }
@@ -952,7 +953,7 @@ function PriceRow({ providerId, model, label, price, onSaved }: {
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-border/40 px-4 py-row-pad text-small first:border-0">
       <span className="min-w-0 flex-1 truncate font-mono">{model}</span>
-      <span className="text-muted-foreground">{label}</span>
+      <Text as="span" size="inherit" tone="muted" shrink={false}>{label}</Text>
       <label className="flex items-center gap-1.5">
         <Trans>ingresso $/M</Trans>
         <Input className={cn(FIELD_ROW_CLS, 'w-20 tabular-nums')} type="text" value={inVal} onChange={(e) => setInVal(e.target.value)} onBlur={() => void commit()} aria-label={t`prezzo ingresso $/M`} />
@@ -1028,15 +1029,15 @@ function RoutinesTab() {
             <div key={r.id} className="px-4 py-row-pad [&:not(:first-child)]:border-t [&:not(:first-child)]:border-border/40">
               <div className="flex min-w-0 items-center gap-2">
                 <span className={`h-2 w-2 shrink-0 rounded-full ${r.enabled ? 'bg-chart-2' : r.paused_for_away ? 'bg-destructive' : 'bg-muted-foreground/40'}`} />
-                <span className="min-w-0 flex-1 truncate text-body font-medium">{r.title}</span>
+                <Text as="span" weight="medium" truncate className="flex-1">{r.title}</Text>
                 <span className="shrink-0 rounded-full bg-card px-2 py-0.5 text-caption text-muted-foreground">{i18n.t(KIND_LABEL[kindOf(r.trigger)])}</span>
               </div>
-              <p className="mt-1 text-small text-muted-foreground">{describeTrigger(r.trigger ?? null, r.schedule, uiLang())}</p>
-              <div className="mt-1 flex flex-wrap items-center gap-3 text-caption text-muted-foreground">
+              <Text size="small" tone="muted" shrink={false} className="mt-1">{describeTrigger(r.trigger ?? null, r.schedule, uiLang())}</Text>
+              <Text as="div" size="caption" tone="muted" shrink={false} className="mt-1 flex flex-wrap items-center gap-3">
                 <span className={stateColor}>{state}</span>
                 {r.next_run && <span>{t`prossima: ${formatDate(r.next_run)}`}</span>}
                 {r.last_run && <span>{t`ultima: ${formatDate(r.last_run)}`}</span>}
-              </div>
+              </Text>
               {r.webhook_url && (
                 <div className="mt-2 flex items-center gap-2 rounded-control bg-card px-3 py-1.5">
                   <code className="min-w-0 flex-1 truncate font-mono text-small text-muted-foreground">{r.webhook_url}</code>
@@ -1129,7 +1130,7 @@ function RoutinesTab() {
             {suggestions.map((s, i) => (
               <div key={i} className="rounded-surface bg-muted/60 px-4 py-3">
                 <div className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-body font-medium">{s.title}</span>
+                  <Text as="span" weight="medium" truncate className="flex-1">{s.title}</Text>
                   <code className="shrink-0 rounded-full bg-card px-2 py-0.5 font-mono text-caption text-muted-foreground">{s.schedule}</code>
                   <Button
                     variant="secondary"
@@ -1143,7 +1144,7 @@ function RoutinesTab() {
                     <Trans>Aggiungi</Trans>
                   </Button>
                 </div>
-                <p className="mt-1 text-small text-muted-foreground">{s.description}</p>
+                <Text size="small" tone="muted" shrink={false} className="mt-1">{s.description}</Text>
               </div>
             ))}
           </div>
@@ -1169,7 +1170,7 @@ function NewRoutinePicker(props: {
         <Button variant="secondary" className="w-full" onClick={() => setKind('schedule')}>
           <Trans>+ Nuova routine</Trans>
         </Button>
-        {props.err && <p className="text-small text-destructive">{props.err}</p>}
+        {props.err && <Text size="small" tone="destructive" shrink={false}>{props.err}</Text>}
       </div>
     )
   }
@@ -1350,11 +1351,11 @@ function TriggerEditor(props: {
       <Input className={cn(FIELD_PAGE_CLS, 'w-full')} placeholder={t`Cosa deve fare il Bot a ogni esecuzione`} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
       {/* fase skill (S7.4): il prompt può COMINCIARE con /nome — la skill si
           carica al momento dell'esecuzione, come nel compositore */}
-      <p className="text-small text-muted-foreground"><Trans>Può cominciare con /nome di una skill: il bot la caricherà a ogni esecuzione.</Trans></p>
+      <Text size="small" tone="muted" shrink={false}><Trans>Può cominciare con /nome di una skill: il bot la caricherà a ogni esecuzione.</Trans></Text>
 
       {kind === 'schedule' && (
         <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-small text-muted-foreground">
+          <Text as="div" size="small" tone="muted" shrink={false} className="flex flex-wrap items-center gap-2">
             <Chip active={cron !== ''} onClick={() => { setCron('0 9 * * *') }}>{t`cron`}</Chip>
             <Chip active={cron === ''} onClick={() => setCron('')}>{t`ogni…`}</Chip>
             {cron === '' && (
@@ -1384,7 +1385,7 @@ function TriggerEditor(props: {
               </>
             )}
             {cron !== '' && <Input className={cn(FIELD_PAGE_CLS, 'min-w-0 flex-1 font-mono')} value={cron} onChange={(e) => setCron(e.target.value)} />}
-          </div>
+          </Text>
         </div>
       )}
 
@@ -1412,16 +1413,16 @@ function TriggerEditor(props: {
               )}
             </>
           )}
-          {(kind === 'email' || kind === 'calendar_event') && <p className="text-small text-muted-foreground">{presetHint(kind)}</p>}
+          {(kind === 'email' || kind === 'calendar_event') && <Text size="small" tone="muted" shrink={false}>{presetHint(kind)}</Text>}
           {kind === 'email' && (
             <Input className={cn(FIELD_PAGE_CLS, 'w-full')} placeholder={t`Quando arriva un'e-mail che corrisponde a… (query)`} value={query} onChange={(e) => setQuery(e.target.value)} />
           )}
           {kind === 'calendar_event' && (
-            <label className="flex items-center gap-2 text-small text-muted-foreground">
+            <Text as="label" size="small" tone="muted" shrink={false} className="flex items-center gap-2">
               <Trans>avvisa</Trans>
               <Input className={cn(FIELD_PAGE_CLS, 'w-16')} type="number" min={0} value={offsetMinutes} onChange={(e) => setOffsetMinutes(Number(e.target.value))} />
               <Trans>minuti prima dell'evento</Trans>
-            </label>
+            </Text>
           )}
           <div className="grid grid-cols-2 gap-2">
             <Input className={cn(FIELD_PAGE_CLS, 'font-mono')} placeholder={t`tool (mcp__…__…)`} value={tool} onChange={(e) => setTool(e.target.value)} />
@@ -1435,19 +1436,19 @@ function TriggerEditor(props: {
       )}
 
       {kind === 'webhook' && (
-        <p className="text-small text-muted-foreground">
+        <Text size="small" tone="muted" shrink={false}>
           <Trans>All'uscita trovi l'URL con il token da copiare: qualunque sistema può far scattare la routine con un POST.</Trans>
-        </p>
+        </Text>
       )}
       {kind === 'presence_return' && (
-        <p className="text-small text-muted-foreground"><Trans>La routine gira quando torni al computer dopo un'assenza lunga.</Trans></p>
+        <Text size="small" tone="muted" shrink={false}><Trans>La routine gira quando torni al computer dopo un'assenza lunga.</Trans></Text>
       )}
 
       {/* fase 18b (H7): il modello della routine — «Quello del bot» (default)
           oppure provider + ModelPicker + ragionamento, come per i bot (H3) */}
       <div className="flex flex-col gap-2 rounded-surface bg-card/60 px-3 py-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-small text-muted-foreground">{t`modello`}</span>
+          <Text as="span" size="small" tone="muted" shrink={false}>{t`modello`}</Text>
           <Select
             className={FIELD_PAGE_CLS}
             value={modelProvider}
@@ -1474,7 +1475,7 @@ function TriggerEditor(props: {
           const savedLevel = levels.includes(modelThinking) ? modelThinking : 'default'
           return (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-small text-muted-foreground">{t`ragionamento`}</span>
+              <Text as="span" size="small" tone="muted" shrink={false}>{t`ragionamento`}</Text>
               <Select
                 className={FIELD_PAGE_CLS}
                 value={savedLevel}
@@ -1487,13 +1488,13 @@ function TriggerEditor(props: {
             </div>
           )
         })()}
-        <p className="text-small text-muted-foreground">
+        <Text size="small" tone="muted" shrink={false}>
           <Trans>Vale solo per i turni di questa routine; il resto del bot non cambia.</Trans>
-        </p>
+        </Text>
       </div>
 
       <Input className={cn(FIELD_PAGE_CLS, 'w-full')} placeholder={t`Fuso orario (es. Europe/Rome)`} value={timezone} onChange={(e) => setTimezone(e.target.value)} />
-      {err && <p className="text-small text-destructive">{err}</p>}
+      {err && <Text size="small" tone="destructive" shrink={false}>{err}</Text>}
       <div className="flex justify-end gap-2 pt-1">
         <Button variant="ghost" onClick={props.onCancel}><Trans>Annulla</Trans></Button>
         <Button

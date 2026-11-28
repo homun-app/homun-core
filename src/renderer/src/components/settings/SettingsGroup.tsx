@@ -14,6 +14,7 @@
 // gruppo si riconosce dal titolo, la riga dal segno). La scheda col fondo
 // tenue esce; restano l'etichetta e le righe a filo (divide-y).
 import type { ReactNode } from 'react'
+import { Text } from '../ui/text'
 
 export function SettingsGroup({ label, children, footer }: {
   label?: ReactNode
@@ -22,9 +23,9 @@ export function SettingsGroup({ label, children, footer }: {
 }) {
   return (
     <section className="flex flex-col gap-section-head">
-      {label !== undefined && <h3 className="text-caption font-medium text-muted-foreground">{label}</h3>}
+      {label !== undefined && <Text as="h3" size="caption" tone="muted" weight="medium" shrink={false}>{label}</Text>}
       <div className="divide-y divide-border/50">{children}</div>
-      {footer !== undefined && <p className="text-small text-muted-foreground">{footer}</p>}
+      {footer !== undefined && <Text size="small" tone="muted" shrink={false}>{footer}</Text>}
     </section>
   )
 }
