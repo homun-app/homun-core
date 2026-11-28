@@ -34,6 +34,7 @@ import { guideWindowState } from './lib/guide-window'
 import { flyStashedMascotTo } from './lib/guide-arrival'
 // W2 (fase avvio-finestra): il modello puro del caricamento (riga + «Riprova» a 20 s)
 import { bootSplashView, type BootStatusInfo } from './lib/boot-splash-model'
+import { Text } from './components/ui/text'
 
 /** Minimo intervallo tra due segnali 'active' (il daemon ne scarta uno ogni 30 s). */
 const ACTIVE_EVERY_MS = 30_000
@@ -334,14 +335,14 @@ function BootSplash() {
       </svg>
       <div className="flex flex-col items-center gap-2">
         <p className="font-display text-title">Homun</p>
-        <p className="text-caption text-muted-foreground" data-testid="boot-splash-line">
+        <Text size="caption" tone="muted" shrink={false} data-testid="boot-splash-line">
           {view.line === 'updating'
             ? <Trans>Aggiorno il motore alla versione nuova…</Trans>
             : <Trans>Sto avviando il motore di Homun…</Trans>}
-        </p>
+        </Text>
         {view.slow && (
           <div className="flex flex-col items-center gap-2 pt-1">
-            <p className="text-caption text-muted-foreground"><Trans>Ci sta mettendo più del solito</Trans></p>
+            <Text size="caption" tone="muted" shrink={false}><Trans>Ci sta mettendo più del solito</Trans></Text>
             <button
               className="rounded-full bg-foreground px-3 py-1 text-caption text-background"
               data-testid="boot-splash-retry"

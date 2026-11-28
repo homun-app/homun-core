@@ -56,6 +56,7 @@ import {
   DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger,
   DropdownMenuRadioGroup, DropdownMenuRadioItem
 } from './ui/dropdown-menu'
+import { Text } from './ui/text'
 
 /**
  * U2 (fase prima-release): il bottone della barra laterale, SEMPRE nello
@@ -225,7 +226,7 @@ const BADGE = 'absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center roun
 function Title({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="mb-1 mt-block flex h-control-sm items-center gap-4 pl-4 pr-2">
-      <p className="min-w-0 flex-1 truncate text-caption font-medium text-muted-foreground">{children}</p>
+      <Text size="caption" tone="muted" weight="medium" truncate className="flex-1">{children}</Text>
       {action}
     </div>
   )
@@ -367,7 +368,7 @@ function MainRow({ agent, childWaiting, preview, state }: { agent: Agent; childW
         <Bot family={info.avatar.family} color={info.avatar.color} state={state} size={20} track={false} dimmed={info.dimmed} label={agent.name} />
       </span>
       <NameLine time={<span className={META}><Trans>la tua chat</Trans></span>}>
-        <span className="min-w-0 flex-1 truncate font-medium">{agent.name}</span>
+        <Text as="span" size="inherit" weight="medium" truncate className="flex-1">{agent.name}</Text>
       </NameLine>
     </button>
   )
@@ -940,7 +941,7 @@ function RemovedUndoPill({ narrow = false }: { narrow?: boolean }) {
       data-testid="removed-undo"
       className={cn('absolute bottom-16 left-2 z-40 mb-4 flex h-control items-center gap-2 rounded-surface bg-foreground pl-3 pr-1 text-background shadow-soft', narrow ? 'w-60' : 'right-2')}
     >
-      <span className="min-w-0 flex-1 truncate text-body"><Trans>Eliminato</Trans> · {undo.name}</span>
+      <Text as="span" truncate className="flex-1"><Trans>Eliminato</Trans> · {undo.name}</Text>
       <button
         className="h-control-sm shrink-0 rounded-full bg-background/15 px-3 text-body font-medium transition hover:bg-background/25"
         onClick={() => void useStore.getState().undoRemoved()}
@@ -1059,12 +1060,12 @@ function AccountMenu(props?: { rail?: boolean; triggerClassName?: string }) {
           </span>
         )}
         {!props?.rail && (
-          <span className="min-w-0 text-body">
-            <span className="block truncate font-medium">{main ? main.name : t`nessun bot`}</span>
-            <span className="block truncate text-caption text-muted-foreground">
+          <Text as="span">
+            <Text as="span" size="inherit" weight="medium" truncate shrink={false} className="block">{main ? main.name : t`nessun bot`}</Text>
+            <Text as="span" size="caption" tone="muted" truncate shrink={false} className="block">
               {main ? (resolved ? `${resolved.providerId} · ${resolved.model}` : t`nessun modello`) : t`nessun bot`}
-            </span>
-          </span>
+            </Text>
+          </Text>
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent
