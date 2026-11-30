@@ -82,14 +82,17 @@ const FIELD = 'w-full rounded-control bg-muted px-3 py-2 text-body outline-none 
 function PanelClose({ onClose }: { onClose(): void }) {
   const { i18n } = useLingui()
   return (
-    <button
-      className="no-drag grid size-control-sm place-items-center rounded-full bg-muted/60 text-muted-foreground transition hover:text-foreground"
+    <Button
+      variant="ghost"
+      size="sm"
+      icon
+      className="no-drag"
       aria-label={i18n.t(msg`Chiudi il pannello`)}
       title={i18n.t(msg`Chiudi il pannello`)}
       onClick={onClose}
     >
       <X className="size-4" />
-    </button>
+    </Button>
   )
 }
 
@@ -430,7 +433,7 @@ function AdvancedTab() {
           onClick={() => toggleNotif(!notifOff)}
           title={<Trans>Quando finisce o mi aspetta</Trans>}
           trailing={(
-            <span className={cn('relative h-6 w-10 rounded-full transition', notifOff ? 'bg-muted' : 'bg-foreground')} aria-hidden="true">
+            <span className={cn('relative h-6 w-10 rounded-full transition', notifOff ? 'bg-muted' : 'bg-primary')} aria-hidden="true">
               <span className={cn('absolute top-0.5 size-5 rounded-full bg-card transition-all', notifOff ? 'left-0.5' : 'right-0.5')} />
             </span>
           )}

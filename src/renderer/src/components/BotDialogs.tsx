@@ -170,7 +170,7 @@ export function NewBotDialog({ onClose }: { onClose: () => void }) {
           {BOT_FAMILIES.map((f) => (
             <button
               key={f}
-              className={`h-8 rounded-full px-3 text-small transition outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background ${family === f ? 'bg-foreground text-background' : 'bg-muted text-foreground hover:bg-accent'}`}
+              className={`h-8 rounded-full px-3 text-small transition outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${family === f ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground hover:bg-accent'}`}
               onClick={() => setFamily(f)}
             >
               {i18n.t(FAMILY_NAMES[f])}

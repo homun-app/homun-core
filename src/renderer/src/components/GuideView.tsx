@@ -141,7 +141,7 @@ function StepDots({ current, reachedEnd, withComputer }: { current: GuideUiStep;
           <span key={s} className="flex items-center gap-2">
             <span
               aria-hidden
-              className={`h-2 rounded-full transition-all ${cur ? 'w-6' : 'w-2'} ${cur || done ? 'bg-foreground' : 'bg-border'}`}
+              className={`h-2 rounded-full transition-all ${cur ? 'w-6' : 'w-2'} ${cur || done ? 'bg-primary' : 'bg-border'}`}
             />
             <span className={`text-small ${cur ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground'}`}>
               {labels[s]}
@@ -731,7 +731,7 @@ export function GuideView() {
               ref={continueRef}
               data-testid="guide-continue"
               disabled={nextDisabled}
-              className="rounded-full bg-foreground px-8 py-3 text-reading font-semibold text-background transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-35"
+              className="rounded-full bg-primary px-8 py-3 text-reading font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-35"
               onClick={onContinue}
             >
               {nextLabel}

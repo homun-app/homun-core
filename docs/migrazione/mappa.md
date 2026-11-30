@@ -1,32 +1,32 @@
 # La mappa del tetto (fase migrazione-catalogo, M0)
 
-Generata da `scripts/migrazione/mappa.mjs --scrivi` il 2026-11-30 da HEAD `f193ab111`: non si edita a mano, si rigenera. I dati completi — ogni voce con file, riga, tag, classi e forma del className — sono in `mappa.json`, accanto.
+Generata da `scripts/migrazione/mappa.mjs --scrivi` il 2026-11-30 da HEAD `ad8001dd0`: non si edita a mano, si rigenera. I dati completi — ogni voce con file, riga, tag, classi e forma del className — sono in `mappa.json`, accanto.
 
 Conta con le **stesse regole della guardia** (`src/__tests__/guardie/tetto-regole.ts`, importate): la somma per file coincide con `tetto-ui.json`, e lo script esce con 1 se non coincide.
 
 ## Le cifre
 
-- **totale 2243** (= `tetto-ui.json`): 2046 classi visive + 197 tag scritti a mano + 0 occorrenze in un commento (la guardia conta gli elementi veri, con l’AST: da M1+M2 devono essere zero)
-- classi visive **statiche 1597 (71.2%)** · **dinamiche 449 (20.0%)**
-- 802 voci (elementi con classi visive o con un tag a mano) in 396 combinazioni distinte di classi visive
-- **copertura del tetto**: prime 10 combinazioni **8.6%** (194) · prime 20 **14.8%** (332) · prime 40 **26.3%** (590)
+- **totale 2235** (= `tetto-ui.json`): 2040 classi visive + 195 tag scritti a mano + 0 occorrenze in un commento (la guardia conta gli elementi veri, con l’AST: da M1+M2 devono essere zero)
+- classi visive **statiche 1591 (71.2%)** · **dinamiche 449 (20.1%)**
+- 800 voci (elementi con classi visive o con un tag a mano) in 395 combinazioni distinte di classi visive
+- **copertura del tetto**: prime 10 combinazioni **8.7%** (194) · prime 20 **14.9%** (332) · prime 40 **26.4%** (590)
 
 ## Per area
 
 | area | tetto | quota | classi statiche | classi dinamiche | tag a mano | voci | file |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | shell | 172 | 7.7% | 105 | 37 | 30 | 71 | 2 |
-| squadra | 120 | 5.3% | 88 | 23 | 9 | 41 | 2 |
-| impostazioni | 606 | 27.0% | 434 | 127 | 45 | 223 | 18 |
+| squadra | 116 | 5.2% | 85 | 23 | 8 | 40 | 2 |
+| impostazioni | 606 | 27.1% | 434 | 127 | 45 | 223 | 18 |
 | elenchi | 220 | 9.8% | 164 | 31 | 25 | 89 | 5 |
-| chat e card | 1125 | 50.2% | 806 | 231 | 88 | 378 | 28 |
-| **totale** | **2243** | 100% | 1597 | 449 | 197 | 802 | 55 |
+| chat e card | 1121 | 50.2% | 803 | 231 | 87 | 377 | 28 |
+| **totale** | **2235** | 100% | 1591 | 449 | 195 | 800 | 55 |
 
 - **shell**: App.tsx (29), components/Sidebar.tsx (143)
-- **squadra**: components/TeamAutonomySheet.tsx (31), components/TeamChat.tsx (89)
+- **squadra**: components/TeamAutonomySheet.tsx (31), components/TeamChat.tsx (85)
 - **impostazioni**: components/Settings.tsx (130), components/VaultSettings.tsx (21), components/plugin/ServerSecretRows.tsx (5), components/plugin/app-row.tsx (3), components/plugin/catalog-preview.tsx (48), components/plugin/developers-content.tsx (32), components/plugin/gateway-accounts.tsx (7), components/plugin/import-list.tsx (14), components/plugin/manual-servers.tsx (44), components/plugin/plugin-detail.tsx (15), components/plugin/skill-editor.tsx (103), components/settings/AddProviderSheet.tsx (34), components/settings/ApprovalsPage.tsx (43), components/settings/EngineSection.tsx (5), components/settings/ModelsPage.tsx (77), components/settings/SettingsAdvanced.tsx (5), components/settings/SettingsGroup.tsx (1), components/settings/SettingsRow.tsx (19)
 - **elenchi**: components/ActivityPanel.tsx (10), components/ApprovalsCenter.tsx (32), components/LibraryPanel.tsx (68), components/PluginCard.tsx (33), components/PluginPanel.tsx (77)
-- **chat e card**: components/BotDialogs.tsx (71), components/BotScreen.tsx (42), components/BoxSetupProgress.tsx (40), components/BriefCard.tsx (5), components/Chat.tsx (100), components/ComposerApproval.tsx (1), components/ComputerActivity.tsx (34), components/ComputerFiles.tsx (41), components/ComputerPanel.tsx (12), components/ComputerPrepRow.tsx (14), components/ComputerTerminal.tsx (11), components/DocumentMarkdown.tsx (64), components/GuideComputerStep.tsx (39), components/GuideModelStep.tsx (180), components/GuideView.tsx (119), components/ImageGalleryCard.tsx (13), components/LibraryCards.tsx (28), components/MemoryEngineNotice.tsx (12), components/MemoryPanel.tsx (90), components/PageView.tsx (35), components/PipView.tsx (17), components/RightPanel.tsx (100), components/ScreenThumb.tsx (28), components/ServerSetup.tsx (5), components/TakeoverCard.tsx (6), components/TaskCard.tsx (5), components/guide-model-pills.tsx (7), components/routine-tz-ask.tsx (6)
+- **chat e card**: components/BotDialogs.tsx (71), components/BotScreen.tsx (42), components/BoxSetupProgress.tsx (40), components/BriefCard.tsx (5), components/Chat.tsx (100), components/ComposerApproval.tsx (1), components/ComputerActivity.tsx (34), components/ComputerFiles.tsx (41), components/ComputerPanel.tsx (12), components/ComputerPrepRow.tsx (14), components/ComputerTerminal.tsx (11), components/DocumentMarkdown.tsx (64), components/GuideComputerStep.tsx (39), components/GuideModelStep.tsx (180), components/GuideView.tsx (119), components/ImageGalleryCard.tsx (13), components/LibraryCards.tsx (28), components/MemoryEngineNotice.tsx (12), components/MemoryPanel.tsx (90), components/PageView.tsx (35), components/PipView.tsx (17), components/RightPanel.tsx (96), components/ScreenThumb.tsx (28), components/ServerSetup.tsx (5), components/TakeoverCard.tsx (6), components/TaskCard.tsx (5), components/guide-model-pills.tsx (7), components/routine-tz-ask.tsx (6)
 
 ## Le 40 combinazioni più frequenti
 
@@ -75,13 +75,13 @@ Conta con le **stesse regole della guardia** (`src/__tests__/guardie/tetto-regol
 | 39 | `bg-muted/60 px-3 py-2 rounded-surface text-muted-foreground text-small` | 3 | 18 | 2 | <p> 2 · <pre> 1 | components/plugin/catalog-preview.tsx:94 · <p> | «manca» |
 | 40 | `bg-card max-h-[85vh] p-6 rounded-surface shadow-soft` | 3 | 15 | 2 | <div> 3 | components/PluginPanel.tsx:894 · <div> | «manca» |
 
-Le combinazioni sono 396: dalla quarantunesima ogni insieme pesa 12 punti al massimo; le prime 40 sono 259 voci su 707.
+Le combinazioni sono 395: dalla quarantunesima ogni insieme pesa 12 punti al massimo; le prime 40 sono 259 voci su 705.
 
-Sull’intero tetto le voci con classi visive **identiche** a un oggetto del catalogo sono 15 su 707 (1.0% del tetto, 22 punti); quelle a cui manca solo la disposizione («quasi») 5 (0.7%, 15 punti); «manca» 687.
+Sull’intero tetto le voci con classi visive **identiche** a un oggetto del catalogo sono 15 su 705 (1.0% del tetto, 22 punti); quelle a cui manca solo la disposizione («quasi») 5 (0.7%, 15 punti); «manca» 685.
 
 ## I tag a mano
 
-<button> **137** · <input> **48** · <textarea> **8** · <select> **4** — 197 in tutto, in 102 combinazioni di tag e classi.
+<button> **135** · <input> **48** · <textarea> **8** · <select> **4** — 195 in tutto, in 101 combinazioni di tag e classi.
 
 Raggruppati come le combinazioni, per tag e classi visive (le prime 40). Senza classi visive resta il solo tag.
 
@@ -102,31 +102,31 @@ Raggruppati come le combinazioni, per tag e classi visive (le prime 40). Senza c
 | 13 | `button` | `text-body` | 4 | 2 | components/Sidebar.tsx:612 · <button> | «manca» |
 | 14 | `button` | `px-1.5 py-1 rounded-control text-muted-foreground text-small` | 3 | 2 | components/settings/AddProviderSheet.tsx:253 · <button> | «manca» |
 | 15 | `button` | `text-muted-foreground` | 3 | 2 | components/ComputerFiles.tsx:286 · <button> | «manca» |
-| 16 | `textarea` | — | 2 | 1 | components/RightPanel.tsx:450 · <textarea> | «manca» — il nudo <textarea>: ogni oggetto ci mette le sue classi |
+| 16 | `textarea` | — | 2 | 1 | components/RightPanel.tsx:453 · <textarea> | «manca» — il nudo <textarea>: ogni oggetto ci mette le sue classi |
 | 17 | `input` | `bg-card outline-none px-2 rounded-control text-body` | 2 | 1 | components/plugin/gateway-accounts.tsx:75 · <input> | «manca» |
-| 18 | `button` | `bg-foreground font-semibold min-h-[44px] px-4 py-2 rounded-surface text-background text-body` | 2 | 1 | components/GuideModelStep.tsx:505 · <button> | «manca» |
-| 19 | `button` | `bg-foreground font-semibold min-h-[44px] px-5 py-2 rounded-full text-background text-body` | 2 | 1 | components/GuideComputerStep.tsx:107 · <button> | «manca» |
-| 20 | `input` | `bg-muted` | 2 | 1 | components/plugin/manual-servers.tsx:271 · <input> | «manca» |
-| 21 | `input` | `bg-muted outline-none px-3 rounded-control text-body` | 2 | 2 | components/BotScreen.tsx:291 · <input> | «manca» |
-| 22 | `button` | `bg-muted/60 rounded-full text-muted-foreground` | 2 | 2 | components/RightPanel.tsx:85 · <button> | «manca» |
-| 23 | `textarea` | `bg-transparent outline-none pl-3 pr-5 py-2 text-body` | 2 | 2 | components/Chat.tsx:802 · <textarea> | «manca» |
-| 24 | `button` | `px-1.5 py-1 rounded-control text-body text-primary` | 2 | 2 | components/Settings.tsx:1029 · <button> | «manca» |
-| 25 | `button` | `px-2 rounded-control text-body text-muted-foreground` | 2 | 1 | components/Sidebar.tsx:685 · <button> | «manca» |
-| 26 | `button` | `ring-foreground ring-offset-2 ring-offset-background rounded-full` | 2 | 1 | components/BotDialogs.tsx:74 · <button> | «manca» |
-| 27 | `button` | `rounded-control` | 2 | 1 | components/LibraryPanel.tsx:524 · <button> | «manca» |
-| 28 | `button` | `rounded-full` | 2 | 2 | App.tsx:81 · <button> | «manca» |
-| 29 | `button` | `text-background` | 2 | 1 | components/BotDialogs.tsx:218 · <button> | «manca» |
-| 30 | `button` | `text-muted-foreground text-small` | 2 | 1 | components/plugin/skill-editor.tsx:175 · <button> | «manca» |
-| 31 | `button` | `[&:not(:first-child)]:border-border/40 [&:not(:first-child)]:border-t min-h-[44px] px-4 py-3` | 1 | 1 | components/GuideModelStep.tsx:555 · <button> | «manca» |
-| 32 | `input` | `accent-primary` | 1 | 1 | components/LibraryPanel.tsx:567 · <input> | «manca» |
-| 33 | `button` | `bg-background bg-foreground text-background text-foreground` | 1 | 1 | components/guide-model-pills.tsx:23 · <button> | «manca» |
-| 34 | `input` | `bg-background border-border outline-none px-3 py-2 rounded-surface text-reading` | 1 | 1 | components/BotDialogs.tsx:193 · <input> | «manca» |
-| 35 | `textarea` | `bg-background font-mono outline-none px-3 py-2 rounded-control text-small` | 1 | 1 | components/plugin/skill-editor.tsx:184 · <textarea> | «manca» |
-| 36 | `button` | `bg-background min-h-[44px] px-4 py-2 rounded-surface shadow-[inset_0_0_0_2px_var(--foreground)]` | 1 | 1 | components/GuideModelStep.tsx:453 · <button> | «manca» |
-| 37 | `textarea` | `bg-background outline-none px-3 py-2 rounded-control text-body` | 1 | 1 | components/plugin/skill-editor.tsx:165 · <textarea> | «manca» |
-| 38 | `input` | `bg-background outline-none px-3 rounded-control text-body` | 1 | 1 | components/plugin/skill-editor.tsx:156 · <input> | «manca» |
-| 39 | `button` | `bg-background/15 font-medium px-3 rounded-full text-body` | 1 | 1 | components/Sidebar.tsx:946 · <button> | «manca» |
-| 40 | `button` | `bg-black/50 rounded-full text-white` | 1 | 1 | components/ScreenThumb.tsx:155 · <button> | «manca» |
+| 18 | `button` | `bg-foreground font-semibold min-h-[44px] px-5 py-2 rounded-full text-background text-body` | 2 | 1 | components/GuideComputerStep.tsx:107 · <button> | «manca» |
+| 19 | `input` | `bg-muted` | 2 | 1 | components/plugin/manual-servers.tsx:271 · <input> | «manca» |
+| 20 | `input` | `bg-muted outline-none px-3 rounded-control text-body` | 2 | 2 | components/BotScreen.tsx:291 · <input> | «manca» |
+| 21 | `button` | `bg-primary font-semibold min-h-[44px] px-4 py-2 rounded-surface text-body text-primary-foreground` | 2 | 1 | components/GuideModelStep.tsx:505 · <button> | «manca» |
+| 22 | `textarea` | `bg-transparent outline-none pl-3 pr-5 py-2 text-body` | 2 | 2 | components/Chat.tsx:802 · <textarea> | «manca» |
+| 23 | `button` | `px-1.5 py-1 rounded-control text-body text-primary` | 2 | 2 | components/Settings.tsx:1029 · <button> | «manca» |
+| 24 | `button` | `px-2 rounded-control text-body text-muted-foreground` | 2 | 1 | components/Sidebar.tsx:685 · <button> | «manca» |
+| 25 | `button` | `ring-foreground ring-offset-2 ring-offset-background rounded-full` | 2 | 1 | components/BotDialogs.tsx:74 · <button> | «manca» |
+| 26 | `button` | `rounded-control` | 2 | 1 | components/LibraryPanel.tsx:524 · <button> | «manca» |
+| 27 | `button` | `rounded-full` | 2 | 2 | App.tsx:81 · <button> | «manca» |
+| 28 | `button` | `text-background` | 2 | 1 | components/BotDialogs.tsx:218 · <button> | «manca» |
+| 29 | `button` | `text-muted-foreground text-small` | 2 | 1 | components/plugin/skill-editor.tsx:175 · <button> | «manca» |
+| 30 | `button` | `[&:not(:first-child)]:border-border/40 [&:not(:first-child)]:border-t min-h-[44px] px-4 py-3` | 1 | 1 | components/GuideModelStep.tsx:555 · <button> | «manca» |
+| 31 | `input` | `accent-primary` | 1 | 1 | components/LibraryPanel.tsx:567 · <input> | «manca» |
+| 32 | `button` | `bg-background bg-foreground text-background text-foreground` | 1 | 1 | components/guide-model-pills.tsx:23 · <button> | «manca» |
+| 33 | `input` | `bg-background border-border outline-none px-3 py-2 rounded-surface text-reading` | 1 | 1 | components/BotDialogs.tsx:193 · <input> | «manca» |
+| 34 | `textarea` | `bg-background font-mono outline-none px-3 py-2 rounded-control text-small` | 1 | 1 | components/plugin/skill-editor.tsx:184 · <textarea> | «manca» |
+| 35 | `button` | `bg-background min-h-[44px] px-4 py-2 rounded-surface shadow-[inset_0_0_0_2px_var(--foreground)]` | 1 | 1 | components/GuideModelStep.tsx:453 · <button> | «manca» |
+| 36 | `textarea` | `bg-background outline-none px-3 py-2 rounded-control text-body` | 1 | 1 | components/plugin/skill-editor.tsx:165 · <textarea> | «manca» |
+| 37 | `input` | `bg-background outline-none px-3 rounded-control text-body` | 1 | 1 | components/plugin/skill-editor.tsx:156 · <input> | «manca» |
+| 38 | `button` | `bg-background/15 font-medium px-3 rounded-full text-body` | 1 | 1 | components/Sidebar.tsx:946 · <button> | «manca» |
+| 39 | `button` | `bg-black/50 rounded-full text-white` | 1 | 1 | components/ScreenThumb.tsx:155 · <button> | «manca» |
+| 40 | `button` | `bg-card bg-card/55 min-h-[44px] px-6 py-5 rounded-surface shadow-[0_0_0_2px_var(--foreground)]` | 1 | 1 | components/GuideView.tsx:302 · <button> | «manca» |
 
 ## Fuori dal conteggio della guardia
 

@@ -367,7 +367,7 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
               <button
                 type="button"
                 data-testid="guide-key-probe"
-                className="shrink-0 rounded-surface bg-foreground px-5 text-body font-semibold text-background transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-35"
+                className="shrink-0 rounded-surface bg-primary px-5 text-body font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-35"
                 disabled={probeButtonDisabled({ probing: setup.probe.probing, apiKey: setup.apiKey, baseUrl: needsAddress ? setup.effectiveBaseUrl : setup.apiKey, needsAddress })}
                 onClick={() => setup.probeNow()}
               >
@@ -495,7 +495,7 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
             <Trans>Scarico un modello adatto a questo Mac ({localSizeGb ?? '—'} GB). Gira tutto qui: niente costi, ma è più lento dei modelli cloud.</Trans>
           </Text>
           <div className="h-2.5 overflow-hidden rounded-full bg-background">
-            <div className="h-full rounded-full bg-foreground transition-[width]" style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
           </div>
           <Text as="span" size="small" tone="muted" shrink={false} className="flex items-center justify-between gap-3">
             <span data-testid="guide-local-label">
@@ -505,7 +505,7 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
               <button
                 type="button"
                 data-testid="guide-local-cancel"
-                className="min-h-[44px] rounded-surface bg-foreground px-4 py-2 text-body font-semibold text-background transition hover:opacity-90"
+                className="min-h-[44px] rounded-surface bg-primary px-4 py-2 text-body font-semibold text-primary-foreground transition hover:opacity-90"
                 onClick={() => { void api.localModelCancel().catch(() => undefined) }}
               >
                 <Trans>Annulla</Trans>
@@ -514,7 +514,7 @@ export function GuideModelStep({ paths, onFactsChange, onReadyChange, registerCo
               <button
                 type="button"
                 data-testid="guide-local-install"
-                className="min-h-[44px] rounded-surface bg-foreground px-4 py-2 text-body font-semibold text-background transition hover:opacity-90"
+                className="min-h-[44px] rounded-surface bg-primary px-4 py-2 text-body font-semibold text-primary-foreground transition hover:opacity-90"
                 onClick={() => { void localInstall() }}
               >
                 <Trans>Scarica</Trans>

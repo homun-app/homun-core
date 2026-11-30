@@ -364,15 +364,18 @@ export function TeamChat() {
           {rightPanel ? (
             <span className="w-8 shrink-0" aria-hidden="true" />
           ) : (
-            <button
+            <Button
               ref={panelBtnRef}
-              className="no-drag grid size-control-sm shrink-0 place-items-center rounded-full bg-muted/60 text-muted-foreground transition hover:text-foreground"
+              variant="ghost"
+              size="sm"
+              icon
+              className="no-drag"
               aria-label={t`Mostra il pannello dei membri`}
               title={t`Mostra il pannello dei membri`}
               onClick={() => setRightPanel(true)}
             >
               <PanelRight className="size-4" />
-            </button>
+            </Button>
           )}
         </div>
       </div>

@@ -118,7 +118,7 @@ describe('DS4 · il pannello del bot: la testata (DS3)', () => {
       expect(close.attrs['aria-label']).toBe('Chiudi il pannello')
       expect(close.attrs['title']).toBe('Chiudi il pannello')
       // un bottone da 32, tondo, dentro la fascia di trascinamento: porta no-drag
-      for (const cls of ['size-control-sm', 'rounded-full', 'no-drag']) expect(has(close, cls), cls).toBe(true)
+      for (const cls of ['h-control-sm', 'w-control-sm', 'rounded-full', 'no-drag']) expect(has(close, cls), cls).toBe(true)
     }
   })
 })
