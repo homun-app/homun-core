@@ -53,6 +53,7 @@ import { isLocalKind } from '../../../main/agent/live-models'
 import { fmtUsd as fmtUsdIn } from '../lib/fmt'
 import { Dialog, DialogContent, DialogTitle } from './ui/dialog'
 import { Button } from './ui/button'
+import { Switch } from './ui/switch'
 import { Input } from './ui/input'
 import { Select } from './ui/select'
 import { PageColumn, type PageWidth } from './ui/page-shell'
@@ -141,7 +142,7 @@ export function Settings({ usageInitial }: { usageInitial?: UsageTabInitial } = 
         {/* fase 16c (C2) → I5.4: colonna di sezioni con ICONE, selezione su
             bg-muted, NESSUN bordo; l'anello del fuoco SOLO da tastiera
             (:focus-visible), mai al clic col mouse */}
-        <nav className="w-52 shrink-0 space-y-0.5 overflow-y-auto scroll-thin p-3">
+        <nav className="w-52 shrink-0 space-y-0.5 overflow-y-auto scroll-thin border-r border-sidebar-border bg-sidebar p-3">
           {/* il titolo del dialogo, in cima alla colonna, ed è il bersaglio del fuoco
               all'apertura. 12 (il respiro del nav) + 28 (la riga del testo) + 12:
               le voci cominciano dove finisce, a destra, la riga ferma del titolo */}
@@ -157,7 +158,7 @@ export function Settings({ usageInitial }: { usageInitial?: UsageTabInitial } = 
                 className={cn(
                   'flex h-row-text w-full items-center gap-row-gap rounded-control px-3 text-left text-body transition',
                   FOCUS_RING,
-                  tab === t ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:text-foreground'
+                  tab === t ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground' : 'text-muted-foreground hover:text-foreground'
                 )}
                 onClick={() => setTab(t)}
               >
@@ -234,23 +235,7 @@ export function Toggle({ checked, onChange, disabled, label, testId }: {
   /** V5 (fase stato-vivo): il testid dell'interruttore Attivo (facoltativo) */
   testId?: string
 }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      {...(testId ? { 'data-testid': testId } : {})}
-      // il bottone è alto 32 (il controllo piccolo di DS1: il bersaglio, anche dove l'interruttore
-      // sta in una testata), la PISTA dentro è alta 24 e la pallina 20: l'aspetto è quello di prima
-      className={`relative h-control-sm w-10 shrink-0 rounded-full transition ${disabled ? 'opacity-40' : ''}`}
-      onClick={() => onChange(!checked)}
-    >
-      <span className={`absolute inset-x-0 inset-y-1 rounded-full transition ${checked ? 'bg-foreground' : 'bg-muted-foreground/30'}`} />
-      <span className={`absolute top-1 size-5 rounded-full bg-card transition-all ${checked ? 'right-0.5' : 'left-0.5'}`} />
-    </button>
-  )
+  return <Switch checked={checked} onChange={onChange} disabled={disabled} label={label} testId={testId} />
 }
 
 /** I5.3: il campo numerico (look-around, pausa) — un campo VERO, non testo: il campo di components/ui, alla misura dei controlli in riga. */

@@ -1,5 +1,5 @@
 {
-  "__totale": 2248,
+  "__totale": 2243,
   "src/renderer/src/App.tsx": 29,
   "src/renderer/src/components/ActivityPanel.tsx": 10,
   "src/renderer/src/components/ApprovalCard.tsx": 0,
@@ -39,7 +39,7 @@
   "src/renderer/src/components/RuleProposalCard.tsx": 0,
   "src/renderer/src/components/ScreenThumb.tsx": 28,
   "src/renderer/src/components/ServerSetup.tsx": 5,
-  "src/renderer/src/components/Settings.tsx": 135,
+  "src/renderer/src/components/Settings.tsx": 130,
   "src/renderer/src/components/Sidebar.tsx": 143,
   "src/renderer/src/components/SubagentCard.tsx": 0,
   "src/renderer/src/components/TakeoverCard.tsx": 6,

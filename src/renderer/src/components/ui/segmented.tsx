@@ -48,7 +48,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, f
               'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
               'disabled:pointer-events-none disabled:opacity-50',
               fill && 'flex-1',
-              active ? 'bg-foreground font-medium text-background' : 'text-muted-foreground hover:text-foreground'
+              active ? 'bg-primary font-medium text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
             )}
             onClick={() => onChange(o.value)}
           >

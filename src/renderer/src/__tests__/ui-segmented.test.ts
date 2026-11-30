@@ -34,7 +34,7 @@ describe('C1: Segmented — la scelta di un\'impostazione, a 36', () => {
   it('la voce attiva è piena (primo piano), le altre grigie; fill divide la larghezza', () => {
     const root = rootOf({ value: 'scuro' })
     const voci = findAll(root, (n) => n.attrs.role === 'radio')
-    expect(voci[2]!.attrs.class).toContain('bg-foreground')
+    expect(voci[2]!.attrs.class).toContain('bg-primary')
     expect(voci[0]!.attrs.class).toContain('text-muted-foreground')
     const pieno = rootOf({ value: null, fill: true })
     expect((pieno.attrs.class ?? '').split(/\s+/)).toContain('w-full')

@@ -220,7 +220,7 @@ export function SettingsSegments<T extends string>({ options, value, onChange, l
               'disabled:pointer-events-none disabled:opacity-50',
               size === 'sm' ? 'h-control-sm' : 'h-control',
               fill && 'min-w-0 flex-1',
-              active ? 'bg-foreground font-medium text-background' : 'text-muted-foreground hover:text-foreground'
+              active ? 'bg-primary font-medium text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
             )}
             onClick={() => onChange(o.value)}
           >

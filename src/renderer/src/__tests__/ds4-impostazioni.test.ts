@@ -171,7 +171,7 @@ describe('DS4 Impostazioni: i pezzi — SettingsGroup, SettingsRow, SettingsPage
       expect(has(r, 'h-control-sm', 'rounded-full', 'px-3', 'text-body', 'outline-none', 'focus-visible:ring-2')).toBe(true)
       expect(r.attrs.class).not.toMatch(/(?:^|\s)focus:/)
     }
-    expect(radios.filter((r) => has(r, 'bg-foreground', 'text-background', 'font-medium')).map((r) => textOf(r))).toEqual(['Scuro'])
+    expect(radios.filter((r) => has(r, 'bg-primary', 'text-primary-foreground', 'font-medium')).map((r) => textOf(r))).toEqual(['Scuro'])
     expect(findAll(group, (n) => n.attrs['data-testid'] === 'theme-system')).toHaveLength(1)
 
     // il VERO handler: scegliere una voce chiama onChange col suo valore
@@ -256,7 +256,7 @@ describe('DS4 Impostazioni: il guscio del dialogo', () => {
       const svg = byTag(v, 'svg')[0]!
       expect(has(svg, 'size-4')).toBe(true)
     }
-    expect(voci.filter((v) => has(v, 'bg-muted', 'font-medium', 'text-foreground')).map((v) => textOf(v))).toEqual(['Generali'])
+    expect(voci.filter((v) => has(v, 'bg-sidebar-accent', 'font-medium', 'text-sidebar-accent-foreground')).map((v) => textOf(v))).toEqual(['Generali'])
     expect(voci.filter((v) => has(v, 'text-muted-foreground'))).toHaveLength(5)
     expect(iconsOffSize(nav)).toEqual([])
   })
@@ -379,7 +379,7 @@ describe('DS4 Impostazioni: Generali', () => {
     expect(findAll(group!, (n) => n.tag === 'button').map((b) => [textOf(b), b.attrs['aria-checked']])).toEqual([
       ['Sistema', 'true'], ['Chiaro', 'false'], ['Scuro', 'false']
     ])
-    expect(findAll(group!, (n) => n.tag === 'button' && has(n, 'bg-foreground'))).toHaveLength(1)
+    expect(findAll(group!, (n) => n.tag === 'button' && has(n, 'bg-primary'))).toHaveLength(1)
   })
 
   it('i campi sono Input e Select da 32 (h-control-sm, rounded-control, text-body); il testid della lingua resta', () => {
