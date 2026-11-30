@@ -51,7 +51,7 @@ export function FilterChipsMenu<T extends string>({ label, value, options, onSel
     <DropdownMenu>
       <DropdownMenuTrigger
         {...(testId ? { 'data-testid': testId } : {})}
-        className="inline-flex h-control-sm shrink-0 items-center gap-1 rounded-full bg-muted px-3 text-caption text-foreground transition hover:bg-muted/70 aria-expanded:bg-foreground aria-expanded:font-medium aria-expanded:text-background"
+        className="inline-flex h-control-sm shrink-0 items-center gap-1 rounded-full bg-muted px-3 text-caption text-foreground transition hover:bg-muted/70 aria-expanded:bg-primary aria-expanded:font-medium aria-expanded:text-primary-foreground"
       >
         {label}{scelto ? `: ${scelto.label}` : ''} <ChevronDown className="size-4" aria-hidden="true" />
       </DropdownMenuTrigger>
