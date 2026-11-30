@@ -1,6 +1,6 @@
 # La mappa del tetto (fase migrazione-catalogo, M0)
 
-Generata da `scripts/migrazione/mappa.mjs --scrivi` il 2026-11-28 da HEAD `7d188296d`: non si edita a mano, si rigenera. I dati completi — ogni voce con file, riga, tag, classi e forma del className — sono in `mappa.json`, accanto.
+Generata da `scripts/migrazione/mappa.mjs --scrivi` il 2026-11-28 da HEAD `52b3ed24c`: non si edita a mano, si rigenera. I dati completi — ogni voce con file, riga, tag, classi e forma del className — sono in `mappa.json`, accanto.
 
 Conta con le **stesse regole della guardia** (`src/__tests__/guardie/tetto-regole.ts`, importate): la somma per file coincide con `tetto-ui.json`, e lo script esce con 1 se non coincide.
 

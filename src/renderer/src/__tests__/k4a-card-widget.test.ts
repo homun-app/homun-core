@@ -56,7 +56,7 @@ describe('K4a: WidgetCard — la domanda con le scelte: stessi dati, testi, azio
     expect(textOf(fatture)).toContain('Preparare le fatture')
     expect(textOf(commercialista)).toContain('Sentire il commercialista')
     expect(textOf(io)).toContain('Ci penso io')
-    for (const k of ['bg-foreground', 'text-background']) expect(cls(commercialista), k).toContain(k)
+    for (const k of ['bg-primary', 'text-primary-foreground']) expect(cls(commercialista), k).toContain(k)
     for (const k of ['bg-card', 'rounded-control', 'min-h-control']) expect(cls(fatture), k).toContain(k)
     expect(fatture.attrs.title).toBeUndefined()
     expect(commercialista.attrs.title).toBe('Gli chiedo i documenti mancanti')

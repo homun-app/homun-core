@@ -258,8 +258,8 @@ describe('DS4: «Da approvare» — filtri, gruppi e card coi pezzi del sistema'
     for (const [i, p] of pills.entries()) {
       expectHasAll(p, ['rounded-full', 'h-control-sm', 'text-caption', 'font-medium'])
       expect(p.attrs['aria-pressed']).toBe(i === 0 ? 'true' : 'false')
-      if (i === 0) expectHasAll(p, ['bg-foreground'])
-      else { expectHasAll(p, ['bg-muted']); expect(has(p, 'bg-foreground')).toBe(false) }
+      if (i === 0) expectHasAll(p, ['bg-primary'])
+      else { expectHasAll(p, ['bg-muted']); expect(has(p, 'bg-primary')).toBe(false) }
     }
   })
 
@@ -306,7 +306,7 @@ describe('DS4: «Da approvare» — filtri, gruppi e card coi pezzi del sistema'
     // le azioni, in una riga flex gap-2
     const allow = byTestid(card, 'approval-allow-once')
     expect(textOf(allow)).toBe('Consenti una volta')
-    expectHasAll(allow, ['h-control', 'rounded-full', 'bg-foreground', 'text-body', 'font-medium'])
+    expectHasAll(allow, ['h-control', 'rounded-full', 'bg-primary', 'text-body', 'font-medium'])
     expectHasAll(allow.parent!, ['flex', 'gap-2'])
     // l'insieme fisso non offre altre scelte (il modello unico A1): il menu sta nella card che le ha
     expect(withTestid(card, 'approval-altre-scelte')).toHaveLength(0)
@@ -318,7 +318,7 @@ describe('DS4: «Da approvare» — filtri, gruppi e card coi pezzi del sistema'
     expectHasAll(snooze, ['h-control', 'rounded-control', 'text-muted-foreground'])
     expect(snooze.attrs.title).toContain('Sparisce da qui')
     // la bozza: Invia primary, Modifica secondary, Rifiuta destructive
-    expectHasAll(byTestid(bozza, 'approval-draft-send'), ['rounded-full', 'bg-foreground'])
+    expectHasAll(byTestid(bozza, 'approval-draft-send'), ['rounded-full', 'bg-primary'])
     expectHasAll(byTestid(bozza, 'approval-draft-edit'), ['bg-muted'])
     expectHasAll(byTestid(bozza, 'approval-deny'), ['bg-destructive'])
   })
@@ -515,7 +515,7 @@ describe('DS4: la coda «Da approvare» della squadra', () => {
     // la riga grigia sotto il nome: il quando, poi via via chi chiede e perché arriva a te (prima: un pezzo per parola)
     expect(textOf(first(card, (n) => has(n, 'text-small') && textOf(n).startsWith('2 min')))).toBe('2 min · sempre a te')
     expectHasAll(first(card, (n) => has(n, 'text-small') && textOf(n).startsWith('2 min')), ['text-small', 'text-muted-foreground'])
-    expectHasAll(first(card, (n) => n.tag === 'button' && textOf(n) === 'Consenti una volta'), ['h-control', 'rounded-full', 'bg-foreground'])
+    expectHasAll(first(card, (n) => n.tag === 'button' && textOf(n) === 'Consenti una volta'), ['h-control', 'rounded-full', 'bg-primary'])
     expectHasAll(first(card, (n) => n.tag === 'button' && textOf(n) === 'Rifiuta'), ['h-control', 'rounded-control', 'bg-destructive'])
     expect(withTestid(card, 'approval-mission')).toHaveLength(0)
     // la seconda: sito interattivo → la missione c'è, secondaria, col suo titolo
@@ -604,7 +604,7 @@ describe('DS4: «Attività»', () => {
     expect(pills.map((p) => textOf(p))).toEqual(['Tutti', 'Da te', 'Routine', 'Non riusciti'])
     for (const [i, p] of pills.entries()) {
       expectHasAll(p, ['rounded-full', 'h-control-sm', 'text-caption'])
-      if (i === 0) expectHasAll(p, ['bg-foreground'])
+      if (i === 0) expectHasAll(p, ['bg-primary'])
       else expectHasAll(p, ['bg-muted'])
     }
   })

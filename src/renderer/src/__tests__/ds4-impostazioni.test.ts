@@ -398,11 +398,11 @@ describe('DS4 Impostazioni: Generali', () => {
     const root = renderGenerale()
     const dentro = (nome: string): HtmlNode => byTag(settingsScroller(root), 'button').filter((b) => textOf(b) === nome)[0]!
     const controlla = dentro('Controlla aggiornamenti')
-    expect(has(controlla, 'h-control-sm', 'rounded-full', 'bg-foreground', 'text-background')).toBe(true)
+    expect(has(controlla, 'h-control-sm', 'rounded-full', 'bg-primary', 'text-primary-foreground')).toBe(true)
     const rifai = dentro('Rifai da capo')
     expect(has(rifai, 'h-control-sm', 'rounded-control', 'bg-muted', 'text-foreground')).toBe(true)
     const riprendi = dentro('Riprendi')
-    expect(has(riprendi, 'h-control-sm', 'rounded-full', 'bg-foreground')).toBe(true)
+    expect(has(riprendi, 'h-control-sm', 'rounded-full', 'bg-primary')).toBe(true)
     // la riga della versione porta LEI il testid (prima un div intorno: la riga era il primo figlio di quel div, e sopra non c'era il filetto)
     const versione = byTestId(root, 'settings-update-row')[0]!
     expect(has(versione, 'min-h-row')).toBe(true)
@@ -491,7 +491,7 @@ describe('DS4 Impostazioni: «Spazio su disco» e «Computer dei bot» in Genera
     expect(has(modello, 'min-h-row', 'py-row-pad')).toBe(true)
     const bottone = byTag(modello, 'button')[0]!
     expect(textOf(bottone)).toBe('Rimuovi')
-    expect(has(bottone, 'h-control-sm', 'rounded-full', 'bg-foreground', 'text-background', 'text-body')).toBe(true)
+    expect(has(bottone, 'h-control-sm', 'rounded-full', 'bg-primary', 'text-primary-foreground', 'text-body')).toBe(true)
 
     // la riga senza misura: il bottone c\u2019è lo stesso, spento
     const recuperabile = byTestId(root, 'disk-space-reclaimable')[0]!
@@ -539,7 +539,7 @@ describe('DS4 Impostazioni: «Spazio su disco» e «Computer dei bot» in Genera
     expect(has(byTag(stato, 'p')[0]!, 'text-body', 'font-medium', 'truncate')).toBe(true)
     const installa = byTestId(root, 'engine-install')[0]!
     expect(textOf(installa)).toBe('Installa')
-    expect(has(installa, 'h-control-sm', 'rounded-full', 'bg-foreground')).toBe(true)
+    expect(has(installa, 'h-control-sm', 'rounded-full', 'bg-primary')).toBe(true)
     expect(textOf(byTestId(root, 'engine-install-hint')[0]!)).toContain('Dettagli')
 
     // «Dove girano i comandi»: un radiogroup, le due voci coi testid di sempre; finché non si è letto il valore nessuna è scelta
@@ -650,7 +650,7 @@ describe('DS4 Impostazioni: la Cassaforte', () => {
     expect(has(elimina, 'bg-destructive', 'text-destructive'), 'quieta: non è una conferma').toBe(false)
     for (const campo of byTag(root, 'input')) expect(has(campo, 'h-control', 'rounded-control', 'text-body'), campo.attrs.placeholder ?? '').toBe(true)
     const salva = byTag(root, 'button').filter((b) => textOf(b) === 'Salva')[0]!
-    expect(has(salva, 'h-control', 'rounded-full', 'bg-foreground')).toBe(true)
+    expect(has(salva, 'h-control', 'rounded-full', 'bg-primary')).toBe(true)
     expect(iconsOffSize(root)).toEqual([])
   })
 
@@ -831,7 +831,7 @@ describe('DS4 Impostazioni: Modelli', () => {
     for (const campo of byTag(root, 'input')) expect(has(campo, 'h-control', 'rounded-control', 'text-body'), campo.attrs.placeholder ?? '').toBe(true)
     expect(findAll(root, (n) => n.attrs.placeholder === 'Nome')).toHaveLength(1)
     const salva = byTag(root, 'button').filter((b) => textOf(b) === 'Salva')[0]!
-    expect(has(salva, 'h-control', 'rounded-full', 'bg-foreground')).toBe(true)
+    expect(has(salva, 'h-control', 'rounded-full', 'bg-primary')).toBe(true)
     const scollega = byTag(root, 'button').filter((b) => textOf(b) === 'Scollega')[0]!
     expect(has(scollega, 'h-control-sm', 'text-destructive')).toBe(true)
     expect(has(scollega, 'bg-destructive'), 'quieta: la conferma viene dopo').toBe(false)
@@ -913,7 +913,7 @@ describe('DS4 Impostazioni: il foglio «Aggiungi provider»', () => {
     expect(has(indietro, 'h-control-sm', 'w-control-sm', 'rounded-full')).toBe(true)
     expect(has(byTag(indietro, 'svg')[0]!, 'size-4')).toBe(true)
     const collega = byTag(root, 'button').filter((b) => textOf(b).startsWith('Collega Anthropic'))[0]!
-    expect(has(collega, 'h-control', 'rounded-full', 'bg-foreground', 'w-full')).toBe(true)
+    expect(has(collega, 'h-control', 'rounded-full', 'bg-primary', 'w-full')).toBe(true)
     expect(textOf(root)).toContain('La chiave resta nel Portachiavi del Mac.')
     const classi = classiSenzaPezzi(root)
     expect(classi.filter((c) => OFF_SYSTEM_SIZE.test(c))).toEqual([])
@@ -925,7 +925,7 @@ describe('DS4 Impostazioni: il foglio «Aggiungi provider»', () => {
   it('passo 2 (sul tuo Mac): «Cerca di nuovo» la pillola piena; i risultati righe a filo con «Collegato»', () => {
     const root = htmlOf(createElement(AddProviderSheet, { initialKind: 'ollama', onClose: () => undefined, onSaved: () => undefined }))
     const cerca = byTag(root, 'button').filter((b) => textOf(b) === 'Cerca di nuovo')[0]!
-    expect(has(cerca, 'h-control', 'rounded-full', 'bg-foreground', 'w-full')).toBe(true)
+    expect(has(cerca, 'h-control', 'rounded-full', 'bg-primary', 'w-full')).toBe(true)
     expect(textOf(root)).toContain('Cerco Ollama sul tuo Mac (porta 11434).')
   })
 })

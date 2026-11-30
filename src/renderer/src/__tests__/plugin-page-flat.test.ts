@@ -211,13 +211,16 @@ describe('PP4: la lista — righe a filo, un solo pieno, segmenti come testo', (
     expect(tabs.map((x) => textOf(x))).toEqual(['Tutto', 'Connettori', 'Skill', 'Collegati · 0'])
     expect(tabs.map((x) => x.attrs['aria-selected'])).toEqual(['true', 'false', 'false', 'false'])
     expect(PANEL_SRC).not.toMatch(/<FilterPill\b/)
-    // niente pillola nera nei segmenti
-    for (const x of tabs) expect(x.attrs.class ?? '').not.toContain('bg-foreground')
+    // niente pillola piena nei segmenti
+    for (const x of tabs) {
+      expect(x.attrs.class ?? '').not.toContain('bg-foreground')
+      expect(x.attrs.class ?? '').not.toContain('bg-primary')
+    }
   })
 
-  it('«Aggiungi» resta l\'UNICO pieno della pagina: nel corpo della lista nessun bg-foreground', () => {
+  it('«Aggiungi» resta l\'UNICO pieno della pagina: nel corpo della lista nessun bg-foreground o bg-primary', () => {
     const root = parseHtml(renderHtml(createElement(PluginPanel, {})))
-    const full = findAll(root, (n) => has(n, 'bg-foreground') && !has(n, 'bg-foreground/20'))
+    const full = findAll(root, (n) => (has(n, 'bg-foreground') || has(n, 'bg-primary')) && !has(n, 'bg-foreground/20'))
     expect(full.map((n) => n.attrs['data-testid'] ?? n.tag)).toEqual(['plugin-add'])
   })
 
@@ -286,9 +289,9 @@ describe('DS4 (fase design): la pagina è nel guscio di sistema', () => {
     const add = byId(root, 'plugin-add')[0]!
     expect(add.attrs['data-slot']).toBe('button')
     expect(textOf(add)).toBe('Aggiungi')
-    for (const cls of ['bg-foreground', 'rounded-full', 'h-control-sm']) expect(has(add, cls)).toBe(true)
+    for (const cls of ['bg-primary', 'rounded-full', 'h-control-sm']) expect(has(add, cls)).toBe(true)
     // l'azione principale è UNA: nel corpo non c'è altro pieno
-    expect(findAll(page, (n) => has(n, 'bg-foreground') && !has(n, 'bg-foreground/20')).map((n) => n.attrs['data-testid'])).toEqual(['plugin-add'])
+    expect(findAll(page, (n) => (has(n, 'bg-foreground') || has(n, 'bg-primary')) && !has(n, 'bg-foreground/20')).map((n) => n.attrs['data-testid'])).toEqual(['plugin-add'])
     // la fascia trascina la finestra: l'azione — e il menu che ne scende — sono no-drag
     expect(hasAncestor(add, (n) => has(n, 'no-drag'))).toBe(true)
     expect(hasAncestor(byId(root, 'plugin-add-menu')[0]!, (n) => has(n, 'no-drag'))).toBe(true)
@@ -411,6 +414,7 @@ describe('DS4 (fase design): gli account di un\'app Composio sono righe a filo, 
     for (const a of actions) {
       expect(a.attrs['data-slot']).toBe('button')
       expect(has(a, 'bg-foreground')).toBe(false)
+      expect(has(a, 'bg-primary')).toBe(false)
     }
     expect(has(actions[1]!, 'text-destructive')).toBe(true)
     // la riga che aggiunge: un bottone alto 40 (riga di solo testo), con l'icona al posto del «+» scritto nel testo

@@ -234,7 +234,7 @@ export function ModelSelect({
       )}
 
       {open && (
-        <div className="absolute left-0 top-10 z-30 flex max-h-80 w-[min(26rem,calc(100vw-96px))] flex-col overflow-hidden rounded-surface bg-card p-1.5 shadow-soft">
+        <div className="absolute left-0 top-10 z-30 flex max-h-80 w-[min(26rem,calc(100vw-96px))] flex-col overflow-hidden rounded-surface border border-border bg-card p-1.5 shadow-soft">
           {/* la ricerca, in cima, col fuoco automatico */}
           <div className="mb-1 flex h-9 shrink-0 items-center gap-2 rounded-full bg-muted px-3">
             <Search className="size-4 shrink-0 text-muted-foreground" />

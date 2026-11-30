@@ -783,25 +783,25 @@ export function Chat({ layout }: { layout?: LayoutResult }) {
               className={`flex items-end gap-2 rounded-surface bg-card py-2 pl-2 pr-2 shadow-soft ${layoutCls.form}`}
               onSubmit={(e) => { e.preventDefault(); sendNow() }}
             >
-              <Button
+              <div className="relative shrink-0"><Button
                 type="button"
-                variant="ghost"
-                size="sm"
-                icon
-                className="relative"
-                aria-label={noVision ? t`Allega immagine — questo modello non vede le immagini` : t`Allega immagine`}
-                title={noVision ? t`Allega immagine — questo modello non vede le immagini` : t`Allega immagine`}
-                onClick={async () => {
-                  const img = await api.pickImage()
-                  if (img) setImages([...images, img])
-                }}
-              >
-                <Paperclip className="size-4" />
+                  variant="ghost"
+                  size="sm"
+                  icon
+                  aria-label={noVision ? t`Allega immagine — questo modello non vede le immagini` : t`Allega immagine`}
+                  title={noVision ? t`Allega immagine — questo modello non vede le immagini` : t`Allega immagine`}
+                  onClick={async () => {
+                    const img = await api.pickImage()
+                    if (img) setImages([...images, img])
+                  }}
+                >
+                  <Paperclip className="size-4" />
+                </Button>
                 {images.length > 0 && (
                   // il conteggio delle immagini allegate: un badge (text-caption) sull'angolo
-                  <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-foreground text-caption text-background">{images.length}</span>
+                  <span className="pointer-events-none absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-foreground text-caption text-background">{images.length}</span>
                 )}
-              </Button>
+              </div>
               {/* fase sfoglia veloce (V3): a UNA riga il campo è alto quanto i
                   bottoni (36 px: py-2 attorno a una riga da 20 px — l'interlinea
                   che text-body porta con sé), così testo e segnaposto stanno

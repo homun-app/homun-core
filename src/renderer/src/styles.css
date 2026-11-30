@@ -263,49 +263,46 @@
  */
 :root {
   color-scheme: light;
-  /* palette crema (secondo :root di Lovable) */
-  --background: oklch(0.975 0.006 85);
-  --card: oklch(0.995 0.003 85);
-  --muted: oklch(0.94 0.008 85);
-  --muted-foreground: oklch(0.5 0.01 80);
-  --foreground: oklch(0.18 0.01 80);
-  --border: oklch(0.9 0.01 85);
-  /* token di default di shadcn NON sovrascritti da Lovable (primo :root) */
-  --card-foreground: oklch(0.129 0.042 264.695);
+  /* Tema Impresa — chiaro */
+  --background: oklch(1 0 0);
+  --card: oklch(0.992 0.001 240);
+  --muted: oklch(0.955 0.003 240);
+  --muted-foreground: oklch(0.46 0.008 240);
+  --foreground: oklch(0.16 0.008 250);
+  --border: oklch(0.905 0.004 240);
+  --card-foreground: oklch(0.16 0.008 250);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
+  --popover-foreground: oklch(0.16 0.008 250);
+  --primary: oklch(0.42 0.11 155);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.955 0.003 240);
+  --secondary-foreground: oklch(0.18 0.008 250);
+  --accent: oklch(0.94 0.004 240);
+  --accent-foreground: oklch(0.16 0.008 250);
+  --destructive: oklch(0.55 0.22 26);
+  --destructive-foreground: oklch(0.99 0 0);
+  --input: oklch(0.885 0.005 240);
+  --ring: oklch(0.42 0.11 155);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --guide-good: oklch(0.48 0.11 175);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
+  --sidebar: oklch(0.968 0.002 240);
+  --sidebar-foreground: oklch(0.16 0.008 250);
+  --sidebar-primary: oklch(0.42 0.11 155);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.925 0.004 240);
+  --sidebar-accent-foreground: oklch(0.16 0.008 250);
+  --sidebar-border: oklch(0.905 0.004 240);
+  --sidebar-ring: oklch(0.42 0.11 155);
   /* fase 16b (S2/S6): ambra dei "ti aspetta" e delle card di rischio */
   --waiting: oklch(0.55 0.12 80);
-  /* fase 0.3.1001 grafica (G1): la bolla dei messaggi dell'UTENTE — neutra,
-     gli stessi valori di --primary / --primary-foreground (contrasto ≥ 4,5:1);
-     il colore del bot resta all'identità (mascotte, pillola, avatar) */
-  --bubble-user: oklch(0.208 0.042 265.755);
-  --bubble-user-foreground: oklch(0.984 0.003 247.858);
-  /* mascotte e ombra (secondo :root di Lovable) */
+  /* bolla utente */
+  --bubble-user: oklch(0.21 0.012 250);
+  --bubble-user-foreground: oklch(0.99 0 0);
+  /* mascotte e ombra */
   --bot-ink: oklch(0.16 0.01 80);
   --bot-screen: oklch(0.2 0.01 80);
   --bot-blush: oklch(0.75 0.15 15);
@@ -317,14 +314,7 @@
   --bot-c6: oklch(0.7 0.12 195);
   --bot-c7: oklch(0.25 0.01 80);
   /*
-   * R5 (b20-ritocchi): LA PALETTE DEI PUNTINI. Quella della mascotte
-   * (--bot-c*) è fatta per le FORME GRANDI: su un pallino da 8 px mezzo
-   * colore sparisce (il c7 in tema scuro era nero su nero: il membro
-   * «Scrittura» non si vedeva). I puntini e i dischi piccoli (il pallino
-   * della barra, il cerchio della rotaia, il disco del nome in squadra)
-   * tengono la TINTA del bot e cambiano luminosità col tema: contrasto
-   * ≥ 3:1 sul fondo della riga (card e muted), misurato — lo misura anche
-   * la sonda di fase-design su ogni puntino, in chiaro e in scuro.
+   * R5 (b20-ritocchi): LA PALETTE DEI PUNTINI.
    */
   --bot-dot-c1: oklch(0.51 0.2 45);
   --bot-dot-c2: oklch(0.59 0.24 355);
@@ -333,52 +323,49 @@
   --bot-dot-c5: oklch(0.4 0.16 90);
   --bot-dot-c6: oklch(0.39 0.12 195);
   --bot-dot-c7: oklch(0.25 0.01 80);
-  --shadow-soft: 0 20px 50px -25px oklch(0.2 0.02 80 / 0.25);
+  --shadow-soft: 0 2px 8px -2px oklch(0 0 0 / 0.07), 0 1px 2px oklch(0 0 0 / 0.04);
 }
 
-/* Tema scuro: blocco .dark di Lovable copiato identico (DOPO il :root) */
+/* Tema Impresa — scuro */
 .dark {
   color-scheme: dark;
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --background: oklch(0.145 0.004 260);
+  --foreground: oklch(0.96 0.003 250);
+  --card: oklch(0.20 0.005 260);
+  --card-foreground: oklch(0.96 0.003 250);
+  --popover: oklch(0.195 0.005 260);
+  --popover-foreground: oklch(0.96 0.003 250);
+  --primary: oklch(0.54 0.13 155);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.235 0.005 260);
+  --secondary-foreground: oklch(0.96 0.003 250);
+  --muted: oklch(0.225 0.005 260);
+  --muted-foreground: oklch(0.67 0.008 250);
+  --accent: oklch(0.255 0.006 260);
+  --accent-foreground: oklch(0.96 0.003 250);
+  --destructive: oklch(0.68 0.19 24);
+  --destructive-foreground: oklch(0.99 0 0);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
+  --ring: oklch(0.54 0.13 155);
   --waiting: oklch(0.78 0.11 80);
-  /* fase 0.3.1001 grafica (G1): bolla utente in scuro, gli stessi valori di
-     --primary / --primary-foreground (contrasto ≥ 4,5:1) */
-  --bubble-user: oklch(0.929 0.013 255.508);
-  --bubble-user-foreground: oklch(0.208 0.042 265.755);
+  --bubble-user: oklch(0.26 0.006 260);
+  --bubble-user-foreground: oklch(0.96 0.003 250);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --guide-good: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
-  /* R5 (b20-ritocchi): i puntini in scuro — la tinta del bot, la luminosità
-     che si vede (≥ 3:1 su card e muted) */
+  --sidebar: oklch(0.118 0.004 260);
+  --sidebar-foreground: oklch(0.96 0.003 250);
+  --sidebar-primary: oklch(0.54 0.13 155);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.21 0.005 260);
+  --sidebar-accent-foreground: oklch(0.96 0.003 250);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: oklch(0.54 0.13 155);
+  /* R5 (b20-ritocchi): i puntini in scuro */
   --bot-dot-c1: oklch(0.76 0.2 45);
   --bot-dot-c2: oklch(0.81 0.24 355);
   --bot-dot-c3: oklch(0.72 0.17 155);
@@ -386,6 +373,7 @@
   --bot-dot-c5: oklch(0.82 0.16 90);
   --bot-dot-c6: oklch(0.71 0.12 195);
   --bot-dot-c7: oklch(0.67 0.01 80);
+  --shadow-soft: 0 2px 10px -2px oklch(0 0 0 / 0.35), 0 1px 3px oklch(0 0 0 / 0.2);
 }
 
 @layer base {

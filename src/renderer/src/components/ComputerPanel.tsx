@@ -144,7 +144,7 @@ export function ComputerPanel({ agentId, onClose, embedded = false }: { agentId:
           ))}
         </PageColumn>
         {!embedded && (
-          <Button variant="ghost" size="sm" icon title={t`Chiudi`} onClick={onClose}>
+          <Button variant="ghost" size="sm" icon aria-label={t`Chiudi`} title={t`Chiudi`} onClick={onClose}>
             <X className="size-4" />
           </Button>
         )}

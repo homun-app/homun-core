@@ -61,7 +61,7 @@ function IconButton({ label, danger, testid, onClick, children }: {
   danger?: boolean
   testid?: string
   onClick(): void
-  children: React.ReactNode
+  children: React.ReactElement
 }): React.ReactNode {
   return (
     <Button

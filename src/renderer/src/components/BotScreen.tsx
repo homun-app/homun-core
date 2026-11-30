@@ -260,7 +260,7 @@ export function BotScreen({ agentId, onClose, inPanel = false }: { agentId: stri
           {!inPanel && (
             // fase design (DS4): un'icona lucide in un bottone tondo da 32 — il
             // ghost solo-icona di Button — al posto del carattere «✕»
-            <Button variant="ghost" size="sm" icon title={t`Chiudi`} onClick={() => { destroy(); onClose?.() }}>
+            <Button variant="ghost" size="sm" icon aria-label={t`Chiudi`} title={t`Chiudi`} onClick={() => { destroy(); onClose?.() }}>
               <X className="size-4" />
             </Button>
           )}

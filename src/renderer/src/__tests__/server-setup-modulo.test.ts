@@ -24,7 +24,7 @@ describe('DS4 (fase design): il modulo di configurazione ai token — campi da 3
     }
     const connect = findAll(modulo, (n) => n.attrs['data-testid'] === 'setup-connect')[0]!
     expect(connect.attrs['data-slot']).toBe('button')
-    for (const cls of ['bg-foreground', 'h-control', 'rounded-full']) expect((connect.attrs.class ?? '').split(/\s+/), cls).toContain(cls)
+    for (const cls of ['bg-primary', 'h-control', 'rounded-full']) expect((connect.attrs.class ?? '').split(/\s+/), cls).toContain(cls)
     // i campi obbligatori sono vuoti: non si può ancora collegare
     expect(connect.attrs.disabled).toBeDefined()
   })

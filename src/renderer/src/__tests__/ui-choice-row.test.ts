@@ -53,11 +53,12 @@ describe('K4a: ChoiceRow — la riga-scelta di una domanda in chat', () => {
     expect(riga({ scelta: false }).attrs['aria-pressed']).toBe('false')
     // un tono alla volta: la scelta non è la raccomandata
     expect(cls(n)).not.toContain('bg-foreground')
+    expect(cls(n)).not.toContain('bg-primary')
   })
 
   it('primaria (la risposta che il bot raccomanda, nelle domande a risposta sola): piena, foreground, con la lettera su fondo trasparente', () => {
     const n = riga({ lettera: 'B', primaria: true })
-    for (const k of ['bg-foreground', 'text-background', 'hover:opacity-90']) expect(cls(n), k).toContain(k)
+    for (const k of ['bg-primary', 'text-primary-foreground', 'hover:opacity-90']) expect(cls(n), k).toContain(k)
     for (const k of ['bg-card', 'ring-1', 'hover:ring-1']) expect(cls(n)).not.toContain(k)
     expect(cls(n.children[0]!)).toContain('bg-background/20')
     expect(cls(n.children[0]!)).not.toContain('bg-muted')

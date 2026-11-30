@@ -153,7 +153,7 @@ describe('T1–T5 → DS4 (fase design): i pezzi delle skill ai token', () => {
     for (const cls of ['rounded-control', 'font-mono', 'text-small', 'min-h-40']) expect(body.attrs.class ?? '').toContain(cls)
     const save = findAll(root, (n) => n.attrs['data-testid'] === 'skill-save')[0]!
     expect(save.attrs['data-slot']).toBe('button')
-    expect(save.attrs.class).toContain('bg-foreground')
+    expect(save.attrs.class).toContain('bg-primary')
     expect(save.attrs.class).toContain('h-control')
     const back = findAll(root, (n) => n.attrs['data-testid'] === 'skill-back')[0]!
     expect(back.attrs.class).toContain('h-control-sm')

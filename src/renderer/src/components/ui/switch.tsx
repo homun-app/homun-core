@@ -26,7 +26,7 @@ export function Switch({ checked, onChange, disabled, label, testId, className }
       className={cn('relative h-control-sm w-10 shrink-0 rounded-full transition', disabled && 'opacity-40', className)}
       onClick={() => onChange(!checked)}
     >
-      <span className={`absolute inset-x-0 inset-y-1 rounded-full transition ${checked ? 'bg-foreground' : 'bg-muted-foreground/30'}`} />
+      <span className={`absolute inset-x-0 inset-y-1 rounded-full transition ${checked ? 'bg-primary' : 'bg-muted-foreground/30'}`} />
       <span className={`absolute top-1 size-5 rounded-full bg-card transition-all ${checked ? 'right-0.5' : 'left-0.5'}`} />
     </button>
   )

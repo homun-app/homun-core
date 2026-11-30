@@ -32,6 +32,6 @@ describe('C1: Switch — acceso/spento, nient\'altro', () => {
     const off = findAll(swOf({ checked: false, onChange: () => undefined }), (n) => (n.attrs.class ?? '').includes('inset-y-1'))[0]!
     const on = findAll(swOf({ checked: true, onChange: () => undefined }), (n) => (n.attrs.class ?? '').includes('inset-y-1'))[0]!
     expect(off.attrs.class).toContain('bg-muted-foreground/30')
-    expect(on.attrs.class).toContain('bg-foreground')
+    expect(on.attrs.class).toContain('bg-primary')
   })
 })

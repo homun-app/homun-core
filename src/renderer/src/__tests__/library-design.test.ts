@@ -402,7 +402,7 @@ describe('DS4 Libreria: i dialoghi', () => {
     hasAll(byId(rinomina, 'library-rename-input')[0]!, ['h-control', 'w-full', 'rounded-control', 'text-body'])
     hasAll(byId(rinomina, 'library-rename-cancel')[0]!, ['bg-muted'])
     // Salva è l'azione principale: una pillola
-    hasAll(byId(rinomina, 'library-rename-save')[0]!, ['rounded-full', 'bg-foreground'])
+    hasAll(byId(rinomina, 'library-rename-save')[0]!, ['rounded-full', 'bg-primary'])
   })
 })
 
@@ -589,7 +589,7 @@ describe('DS4 la scheda del documento in chat', () => {
     for (const input of inputs) hasAll(input, ['h-control', 'rounded-control', 'text-body'])
     const buttons = buttonsIn(root)
     expect(buttons.map(textOf)).toEqual(['Salva nel vault', 'Annulla'])
-    hasAll(buttons[0]!, ['rounded-full', 'bg-foreground', 'h-control'])
+    hasAll(buttons[0]!, ['rounded-full', 'bg-primary', 'h-control'])
   })
 })
 

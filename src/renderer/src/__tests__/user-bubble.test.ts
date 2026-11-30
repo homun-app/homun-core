@@ -71,11 +71,11 @@ describe('G1: la bolla utente è neutra (token in chiaro e in scuro)', () => {
     }
   })
 
-  it('il valore iniziale è quello di --primary / --primary-foreground (entrambi i temi)', () => {
-    for (const block of [light, dark]) {
-      expect(token(block, 'bubble-user')).toBe(token(block, 'primary'))
-      expect(token(block, 'bubble-user-foreground')).toBe(token(block, 'primary-foreground'))
-    }
+  it('la bolla utente ha i valori neutri esatti in chiaro e in scuro', () => {
+    expect(token(light, 'bubble-user')).toBe('oklch(0.21 0.012 250)')
+    expect(token(light, 'bubble-user-foreground')).toBe('oklch(0.99 0 0)')
+    expect(token(dark, 'bubble-user')).toBe('oklch(0.26 0.006 260)')
+    expect(token(dark, 'bubble-user-foreground')).toBe('oklch(0.96 0.003 250)')
   })
 
   it('contrasto testo/sfondo ≥ 4,5:1 in chiaro e in scuro', () => {

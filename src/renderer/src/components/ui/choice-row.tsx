@@ -32,7 +32,7 @@ export function ChoiceRow({ lettera, scelta, primaria = false, className, childr
       className={cn(
         'flex min-h-control w-full cursor-pointer items-center gap-3 rounded-control px-3 py-2 text-left text-body transition-colors outline-none disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-muted',
         primaria
-          ? 'bg-foreground text-background hover:opacity-90'
+          ? 'bg-primary text-primary-foreground hover:opacity-90'
           : scelta
             ? 'bg-card ring-1 ring-foreground/30'
             : 'bg-card hover:ring-1 hover:ring-foreground/20',

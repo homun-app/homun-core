@@ -380,7 +380,7 @@ describe('DS4 (fase design): la scheda è nel guscio di sistema', () => {
     const spento = render({ ...SERVER, enabled: false, firstOkAt: 1 })
     const riaccendi = byId(spento, 'plugin-card-reenable')[0]!
     expect(riaccendi.attrs['data-slot']).toBe('button')
-    expect(has(riaccendi, 'bg-foreground')).toBe(true)
+    expect(has(riaccendi, 'bg-primary')).toBe(true)
     expect(has(riaccendi, 'h-control-sm')).toBe(true)
     expect(has(riaccendi, 'no-drag')).toBe(true)
     // un connettore non collegata: «Connetti» in tono (secondario), con il suo testid
@@ -392,6 +392,7 @@ describe('DS4 (fase design): la scheda è nel guscio di sistema', () => {
     expect(connetti.attrs['data-slot']).toBe('button')
     expect(has(connetti, 'bg-muted')).toBe(true)
     expect(has(connetti, 'bg-foreground')).toBe(false)
+    expect(has(connetti, 'bg-primary')).toBe(false)
   })
 
   it('le schede interne stanno nella barra degli strumenti, ferma sopra il corpo: la loro sottolineatura corre per tutta la colonna', () => {
@@ -429,5 +430,6 @@ describe('DS4 (fase design): la scheda è nel guscio di sistema', () => {
     expect(has(rimuovi, 'text-destructive')).toBe(true)
     expect(has(rimuovi, 'hover:text-destructive')).toBe(true)
     expect(has(rimuovi, 'bg-foreground')).toBe(false)
+    expect(has(rimuovi, 'bg-primary')).toBe(false)
   })
 })

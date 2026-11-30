@@ -51,7 +51,7 @@ const buttonClasses = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-foreground text-background hover:opacity-90 text-body',
+        primary: 'bg-primary text-primary-foreground hover:opacity-90 text-body disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100',
         secondary: 'bg-muted text-foreground hover:bg-muted/70 text-body',
         ghost: 'text-muted-foreground hover:bg-muted hover:text-foreground text-body',
         destructive: 'bg-destructive text-destructive-foreground hover:opacity-90 text-body',
@@ -119,7 +119,10 @@ export function Button({
 }: React.ComponentProps<'button'> & ButtonVariantProps & {
   /** rende il figlio (un link, un componente di routing) con le classi e le prop del bottone */
   asChild?: boolean
-}) {
+} & (
+  | { icon: true; 'aria-label': string; children: React.ReactElement }
+  | { icon?: false }
+)) {
   const Comp = asChild ? Slot.Root : 'button'
   // type="button" quando non è dato: il default di HTML è submit, e dentro un
   // form (il campo di scrittura) un bottone senza tipo INVIA. Con asChild il

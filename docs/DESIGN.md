@@ -71,7 +71,7 @@ I valori sono i letterali di `styles.css`: quelli dei colori del tema chiaro sta
 
 | Token | Valore | Quando si usa |
 |---|---|---|
-| `--shadow-soft` | 0 20px 50px -25px oklch(0.2 0.02 80 / 0.25) | l'ombra morbida degli elenchi sospesi (per esempio l'elenco del ModelPicker) |
+| `--shadow-soft` | 0 2px 8px -2px oklch(0 0 0 / 0.07), 0 1px 2px oklch(0 0 0 / 0.04) | l'ombra morbida degli elenchi sospesi (per esempio l'elenco del ModelPicker) |
 
 **Colori — la mappa delle utility (`@theme inline`)** — ogni riga porta la variabile del tema all'utility Tailwind (`bg-primary`, `text-muted-foreground`, `border-border`…).
 
@@ -118,42 +118,42 @@ I valori sono i letterali di `styles.css`: quelli dei colori del tema chiaro sta
 
 | Token | Valore | Quando si usa |
 |---|---|---|
-| `--background` | oklch(0.975 0.006 85) | il fondo dell'app (e del velo della testata) |
-| `--card` | oklch(0.995 0.003 85) | il fondo delle schede e del pannello destro |
-| `--muted` | oklch(0.94 0.008 85) | il fondo tenue |
-| `--muted-foreground` | oklch(0.5 0.01 80) | il grigio delle seconde righe |
-| `--foreground` | oklch(0.18 0.01 80) | il testo in primo piano |
-| `--border` | oklch(0.9 0.01 85) | i filetti |
-| `--card-foreground` | oklch(0.129 0.042 264.695) | il testo sulle schede |
+| `--background` | oklch(1 0 0) | il fondo dell'app (e del velo della testata) |
+| `--card` | oklch(0.992 0.001 240) | il fondo delle schede e del pannello destro |
+| `--muted` | oklch(0.955 0.003 240) | il fondo tenue |
+| `--muted-foreground` | oklch(0.46 0.008 240) | il grigio delle seconde righe |
+| `--foreground` | oklch(0.16 0.008 250) | il testo in primo piano |
+| `--border` | oklch(0.905 0.004 240) | i filetti |
+| `--card-foreground` | oklch(0.16 0.008 250) | il testo sulle schede |
 | `--popover` | oklch(1 0 0) | il fondo dei menu |
-| `--popover-foreground` | oklch(0.129 0.042 264.695) | il testo dei menu |
-| `--primary` | oklch(0.208 0.042 265.755) | il primario |
-| `--primary-foreground` | oklch(0.984 0.003 247.858) | il testo sul primario |
-| `--secondary` | oklch(0.968 0.007 247.896) | il fondo secondario |
-| `--secondary-foreground` | oklch(0.208 0.042 265.755) | il testo sul secondario |
-| `--accent` | oklch(0.968 0.007 247.896) | la voce di menu evidenziata |
-| `--accent-foreground` | oklch(0.208 0.042 265.755) | il testo sulla voce evidenziata |
-| `--destructive` | oklch(0.577 0.245 27.325) | le azioni distruttive |
-| `--destructive-foreground` | oklch(0.984 0.003 247.858) | il testo sulle azioni distruttive |
-| `--input` | oklch(0.929 0.013 255.508) | il bordo dei campi |
-| `--ring` | oklch(0.704 0.04 256.788) | l'anello del fuoco |
+| `--popover-foreground` | oklch(0.16 0.008 250) | il testo dei menu |
+| `--primary` | oklch(0.42 0.11 155) | il primario |
+| `--primary-foreground` | oklch(0.99 0 0) | il testo sul primario |
+| `--secondary` | oklch(0.955 0.003 240) | il fondo secondario |
+| `--secondary-foreground` | oklch(0.18 0.008 250) | il testo sul secondario |
+| `--accent` | oklch(0.94 0.004 240) | la voce di menu evidenziata |
+| `--accent-foreground` | oklch(0.16 0.008 250) | il testo sulla voce evidenziata |
+| `--destructive` | oklch(0.55 0.22 26) | le azioni distruttive |
+| `--destructive-foreground` | oklch(0.99 0 0) | il testo sulle azioni distruttive |
+| `--input` | oklch(0.885 0.005 240) | il bordo dei campi |
+| `--ring` | oklch(0.42 0.11 155) | l'anello del fuoco |
 | `--chart-1` | oklch(0.646 0.222 41.116) | grafici e pallini di stato |
 | `--chart-2` | oklch(0.6 0.118 184.704) | grafici |
 | `--guide-good` | oklch(0.48 0.11 175) | il verde dei testi della guida |
 | `--chart-3` | oklch(0.398 0.07 227.392) | grafici |
 | `--chart-4` | oklch(0.828 0.189 84.429) | grafici |
 | `--chart-5` | oklch(0.769 0.188 70.08) | grafici |
-| `--sidebar` | oklch(0.984 0.003 247.858) | la barra di sinistra |
-| `--sidebar-foreground` | oklch(0.129 0.042 264.695) | il testo della barra |
-| `--sidebar-primary` | oklch(0.208 0.042 265.755) | il primario della barra |
-| `--sidebar-primary-foreground` | oklch(0.984 0.003 247.858) | il testo sul primario della barra |
-| `--sidebar-accent` | oklch(0.968 0.007 247.896) | la voce evidenziata della barra |
-| `--sidebar-accent-foreground` | oklch(0.208 0.042 265.755) | il testo sulla voce evidenziata |
-| `--sidebar-border` | oklch(0.929 0.013 255.508) | i filetti della barra |
-| `--sidebar-ring` | oklch(0.704 0.04 256.788) | l'anello del fuoco nella barra |
+| `--sidebar` | oklch(0.968 0.002 240) | la barra di sinistra |
+| `--sidebar-foreground` | oklch(0.16 0.008 250) | il testo della barra |
+| `--sidebar-primary` | oklch(0.42 0.11 155) | il primario della barra |
+| `--sidebar-primary-foreground` | oklch(0.99 0 0) | il testo sul primario della barra |
+| `--sidebar-accent` | oklch(0.925 0.004 240) | la voce evidenziata della barra |
+| `--sidebar-accent-foreground` | oklch(0.16 0.008 250) | il testo sulla voce evidenziata |
+| `--sidebar-border` | oklch(0.905 0.004 240) | i filetti della barra |
+| `--sidebar-ring` | oklch(0.42 0.11 155) | l'anello del fuoco nella barra |
 | `--waiting` | oklch(0.55 0.12 80) | l'ambra dei «ti aspetta» e delle card di rischio |
-| `--bubble-user` | oklch(0.208 0.042 265.755) | la bolla dei messaggi dell'utente (stessi valori di --primary) |
-| `--bubble-user-foreground` | oklch(0.984 0.003 247.858) | il testo nella bolla dell'utente |
+| `--bubble-user` | oklch(0.21 0.012 250) | la bolla dei messaggi dell'utente |
+| `--bubble-user-foreground` | oklch(0.99 0 0) | il testo nella bolla dell'utente |
 | `--bot-ink` | oklch(0.16 0.01 80) | la mascotte: l'inchiostro |
 | `--bot-screen` | oklch(0.2 0.01 80) | la mascotte: lo schermo |
 | `--bot-blush` | oklch(0.75 0.15 15) | la mascotte: il blush |
@@ -171,48 +171,48 @@ I valori sono i letterali di `styles.css`: quelli dei colori del tema chiaro sta
 | `--bot-dot-c5` | oklch(0.4 0.16 90) | i puntini di stato dei bot |
 | `--bot-dot-c6` | oklch(0.39 0.12 195) | i puntini di stato dei bot |
 | `--bot-dot-c7` | oklch(0.25 0.01 80) | i puntini di stato dei bot |
-| `--shadow-soft` | 0 20px 50px -25px oklch(0.2 0.02 80 / 0.25) | l'ombra morbida |
+| `--shadow-soft` | 0 2px 8px -2px oklch(0 0 0 / 0.07), 0 1px 2px oklch(0 0 0 / 0.04) | l'ombra morbida |
 
 **Colori — tema scuro (`.dark`)** — gli stessi nomi del tema chiaro, con i valori che il blocco `.dark` ridefinisce.
 
 | Token | Valore | Quando si usa |
 |---|---|---|
-| `--background` | oklch(0.129 0.042 264.695) | il fondo dell'app in scuro |
-| `--foreground` | oklch(0.984 0.003 247.858) | il testo in scuro |
-| `--card` | oklch(0.208 0.042 265.755) | le schede in scuro |
-| `--card-foreground` | oklch(0.984 0.003 247.858) | il testo sulle schede |
-| `--popover` | oklch(0.208 0.042 265.755) | i menu in scuro |
-| `--popover-foreground` | oklch(0.984 0.003 247.858) | il testo dei menu |
-| `--primary` | oklch(0.929 0.013 255.508) | il primario in scuro |
-| `--primary-foreground` | oklch(0.208 0.042 265.755) | il testo sul primario |
-| `--secondary` | oklch(0.279 0.041 260.031) | il fondo secondario |
-| `--secondary-foreground` | oklch(0.984 0.003 247.858) | il testo sul secondario |
-| `--muted` | oklch(0.279 0.041 260.031) | il fondo tenue |
-| `--muted-foreground` | oklch(0.704 0.04 256.788) | il grigio delle seconde righe |
-| `--accent` | oklch(0.279 0.041 260.031) | la voce di menu evidenziata |
-| `--accent-foreground` | oklch(0.984 0.003 247.858) | il testo sulla voce evidenziata |
-| `--destructive` | oklch(0.704 0.191 22.216) | le azioni distruttive |
-| `--destructive-foreground` | oklch(0.984 0.003 247.858) | il testo sulle azioni distruttive |
+| `--background` | oklch(0.145 0.004 260) | il fondo dell'app in scuro |
+| `--foreground` | oklch(0.96 0.003 250) | il testo in scuro |
+| `--card` | oklch(0.20 0.005 260) | le schede in scuro |
+| `--card-foreground` | oklch(0.96 0.003 250) | il testo sulle schede |
+| `--popover` | oklch(0.195 0.005 260) | i menu in scuro |
+| `--popover-foreground` | oklch(0.96 0.003 250) | il testo dei menu |
+| `--primary` | oklch(0.54 0.13 155) | il primario in scuro |
+| `--primary-foreground` | oklch(0.99 0 0) | il testo sul primario |
+| `--secondary` | oklch(0.235 0.005 260) | il fondo secondario |
+| `--secondary-foreground` | oklch(0.96 0.003 250) | il testo sul secondario |
+| `--muted` | oklch(0.225 0.005 260) | il fondo tenue |
+| `--muted-foreground` | oklch(0.67 0.008 250) | il grigio delle seconde righe |
+| `--accent` | oklch(0.255 0.006 260) | la voce di menu evidenziata |
+| `--accent-foreground` | oklch(0.96 0.003 250) | il testo sulla voce evidenziata |
+| `--destructive` | oklch(0.68 0.19 24) | le azioni distruttive |
+| `--destructive-foreground` | oklch(0.99 0 0) | il testo sulle azioni distruttive |
 | `--border` | oklch(1 0 0 / 10%) | i filetti in scuro |
 | `--input` | oklch(1 0 0 / 15%) | il bordo dei campi |
-| `--ring` | oklch(0.551 0.027 264.364) | l'anello del fuoco |
+| `--ring` | oklch(0.54 0.13 155) | l'anello del fuoco |
 | `--waiting` | oklch(0.78 0.11 80) | l'ambra dei «ti aspetta» |
-| `--bubble-user` | oklch(0.929 0.013 255.508) | la bolla dell'utente (come --primary) |
-| `--bubble-user-foreground` | oklch(0.208 0.042 265.755) | il testo nella bolla |
+| `--bubble-user` | oklch(0.26 0.006 260) | la bolla dell'utente |
+| `--bubble-user-foreground` | oklch(0.96 0.003 250) | il testo nella bolla |
 | `--chart-1` | oklch(0.488 0.243 264.376) | grafici e pallini di stato |
 | `--chart-2` | oklch(0.696 0.17 162.48) | grafici |
 | `--guide-good` | oklch(0.696 0.17 162.48) | il verde dei testi della guida |
 | `--chart-3` | oklch(0.769 0.188 70.08) | grafici |
 | `--chart-4` | oklch(0.627 0.265 303.9) | grafici |
 | `--chart-5` | oklch(0.645 0.246 16.439) | grafici |
-| `--sidebar` | oklch(0.208 0.042 265.755) | la barra di sinistra |
-| `--sidebar-foreground` | oklch(0.984 0.003 247.858) | il testo della barra |
-| `--sidebar-primary` | oklch(0.488 0.243 264.376) | il primario della barra |
-| `--sidebar-primary-foreground` | oklch(0.984 0.003 247.858) | il testo sul primario della barra |
-| `--sidebar-accent` | oklch(0.279 0.041 260.031) | la voce evidenziata della barra |
-| `--sidebar-accent-foreground` | oklch(0.984 0.003 247.858) | il testo sulla voce evidenziata |
-| `--sidebar-border` | oklch(1 0 0 / 10%) | i filetti della barra |
-| `--sidebar-ring` | oklch(0.551 0.027 264.364) | l'anello del fuoco nella barra |
+| `--sidebar` | oklch(0.118 0.004 260) | la barra di sinistra |
+| `--sidebar-foreground` | oklch(0.96 0.003 250) | il testo della barra |
+| `--sidebar-primary` | oklch(0.54 0.13 155) | il primario della barra |
+| `--sidebar-primary-foreground` | oklch(0.99 0 0) | il testo sul primario della barra |
+| `--sidebar-accent` | oklch(0.21 0.005 260) | la voce evidenziata della barra |
+| `--sidebar-accent-foreground` | oklch(0.96 0.003 250) | il testo sulla voce evidenziata |
+| `--sidebar-border` | oklch(1 0 0 / 9%) | i filetti della barra |
+| `--sidebar-ring` | oklch(0.54 0.13 155) | l'anello del fuoco nella barra |
 | `--bot-dot-c1` | oklch(0.76 0.2 45) | i puntini in scuro: luminosità che si vede (≥ 3:1) |
 | `--bot-dot-c2` | oklch(0.81 0.24 355) | i puntini in scuro |
 | `--bot-dot-c3` | oklch(0.72 0.17 155) | i puntini in scuro |

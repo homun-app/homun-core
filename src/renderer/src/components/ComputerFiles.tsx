@@ -309,16 +309,16 @@ export function ComputerFiles({ agentId, active }: { agentId: string; active: bo
             <Button
               variant={showHidden ? 'secondary' : 'ghost'}
               size="sm"
-              icon
+              icon aria-label={showHidden ? t`Nascondi i file nascosti` : t`Mostra i file nascosti`}
               title={showHidden ? t`Nascondi i file nascosti` : t`Mostra i file nascosti`}
               onClick={() => setShowHidden(!showHidden)}
             >
               {showHidden ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </Button>
-            <Button variant="ghost" size="sm" icon title={t`Aggiorna`} onClick={() => void load(path)}>
+            <Button variant="ghost" size="sm" icon aria-label={t`Aggiorna`} title={t`Aggiorna`} onClick={() => void load(path)}>
               <RefreshCw className="size-4" />
             </Button>
-            <Button variant="ghost" size="sm" icon title={t`Scarica sul Mac`} disabled={!selected || busy} onClick={() => void download()}>
+            <Button variant="ghost" size="sm" icon aria-label={t`Scarica sul Mac`} title={t`Scarica sul Mac`} disabled={!selected || busy} onClick={() => void download()}>
               <Download className="size-4" />
             </Button>
             <Button variant="secondary" size="sm" disabled={busy} onClick={() => void upload()}>

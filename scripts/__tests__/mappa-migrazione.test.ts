@@ -186,7 +186,7 @@ describe('migrazione-catalogo M0: il catalogo letto dal sorgente', () => {
     const button = per('Button')
     expect(button.stato).toBe('letto')
     expect(button.tag).toBe('button')
-    expect(button.prodotti.find((p) => p.etichetta === '')!.classi).toEqual(expect.arrayContaining(['h-control', 'px-4', 'rounded-full', 'bg-foreground', 'text-background', 'font-medium', 'text-body']))
+    expect(button.prodotti.find((p) => p.etichetta === '')!.classi).toEqual(expect.arrayContaining(['h-control', 'px-4', 'rounded-full', 'bg-primary', 'text-primary-foreground', 'font-medium', 'text-body']))
     expect(button.prodotti.find((p) => p.etichetta === 'icon')!.classi).toEqual(expect.arrayContaining(['w-control', 'rounded-full']))
     expect(button.prodotti.find((p) => p.etichetta === 'icon')!.classi).not.toContain('px-4')
     expect(button.prodotti.find((p) => p.etichetta === 'variant="secondary" surface="card"')!.classi).toEqual(expect.arrayContaining(['bg-card', 'hover:bg-card/80']))

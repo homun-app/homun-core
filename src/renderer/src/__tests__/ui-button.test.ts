@@ -40,7 +40,7 @@ beforeEach(() => { capture.els.length = 0 })
 
 /** Ciò che rende riconoscibile ogni variante: fondo, colore del testo, il passaggio del mouse. */
 const FIRME: Record<string, string[]> = {
-  primary: ['bg-foreground', 'text-background', 'hover:opacity-90'],
+  primary: ['bg-primary', 'text-primary-foreground', 'hover:opacity-90', 'disabled:bg-muted', 'disabled:text-muted-foreground', 'disabled:opacity-100'],
   secondary: ['bg-muted', 'text-foreground', 'hover:bg-muted/70'],
   ghost: ['text-muted-foreground', 'hover:bg-muted', 'hover:text-foreground'],
   destructive: ['bg-destructive', 'text-destructive-foreground', 'hover:opacity-90']
@@ -50,7 +50,7 @@ const VARIANTI = Object.keys(FIRME)
 /** Le classi uguali per tutti i bottoni, qualunque variante, taglia e forma. */
 const BASE = [
   'inline-flex', 'shrink-0', 'cursor-pointer', 'items-center', 'justify-center', 'gap-2', 'whitespace-nowrap', 'font-medium', 'transition',
-  'disabled:pointer-events-none', 'disabled:opacity-50',
+  'disabled:pointer-events-none',
   // il testo è il default dell'interfaccia (14/20) e le icone 16 px
   'text-body', '[&_svg]:size-4', '[&_svg]:shrink-0',
   'outline-none', 'focus-visible:ring-2', 'focus-visible:ring-ring', 'focus-visible:ring-offset-2', 'focus-visible:ring-offset-background'
@@ -222,7 +222,7 @@ describe('DS2: Button — asChild e className', () => {
     expect(link.attrs.href).toBe('/plugin')
     expect(link.attrs.type).toBeUndefined()
     expect(textOf(link)).toBe('Apri')
-    for (const cls of ['bg-foreground', 'text-background', 'rounded-full', 'h-control', 'text-body', 'mt-2']) {
+    for (const cls of ['bg-primary', 'text-primary-foreground', 'rounded-full', 'h-control', 'text-body', 'mt-2']) {
       expect(has(link, cls), cls).toBe(true)
     }
   })
@@ -237,7 +237,7 @@ describe('DS2: Button — asChild e className', () => {
     for (const c of ['rounded-control', 'h-control-sm', 'px-3', 'bg-destructive', 'text-destructive-foreground', 'mt-2']) {
       expect(cls, c).toContain(c)
     }
-    for (const c of ['rounded-full', 'h-control', 'px-4', 'bg-foreground', 'text-background']) {
+    for (const c of ['rounded-full', 'h-control', 'px-4', 'bg-primary', 'text-primary-foreground']) {
       expect(cls, `non più ${c}`).not.toContain(c)
     }
     // ciò che il chiamante non tocca resta
@@ -249,7 +249,7 @@ describe('DS2: Button — asChild e className', () => {
     const cls = of({ className: 'text-caption' }, 'x')
     expect(cls).toContain('text-caption')
     expect(cls).not.toContain('text-body')
-    expect(cls).toContain('text-background')
+    expect(cls).toContain('text-primary-foreground')
   })
 
   it('buttonVariants da solo dà le classi del bottone, con la forma di tipo e quella data', () => {
