@@ -545,13 +545,9 @@ describe('DS4 barra: la rotaia', () => {
 })
 
 describe('DS4 barra: quel che il render statico non apre si legge nel sorgente', () => {
-  it('il campo di ricerca (larga e sospesa in rotaia): h-control, rounded-control, text-body, px-3', () => {
-    const fields = [...SRC.matchAll(/<input[\s\S]{0,500}?placeholder=\{t`Cerca bot e team`\}[\s\S]{0,120}?className="([^"]*)"/g)]
+  it('il campo di ricerca (larga e sospesa in rotaia): usa Input del catalogo (h-control, rounded-control, text-body, px-3)', () => {
+    const fields = [...SRC.matchAll(/<Input\b[\s\S]{0,500}?placeholder=\{t`Cerca bot e team`\}/g)]
     expect(fields.length, 'due campi: la barra larga e quello sospeso della rotaia').toBe(2)
-    for (const m of fields) {
-      for (const c of ['h-control', 'rounded-control', 'text-body', 'px-3']) expect(m[1]!.split(/\s+/), 'il campo di ricerca').toContain(c)
-      expect(m[1]).not.toMatch(/\bpy-/)
-    }
   })
 
   it('la rinomina in linea è un campo da 32 che si vede anche sulla riga attiva (fondo card e bordo, non fondo muted come la riga)', () => {

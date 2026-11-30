@@ -27,6 +27,7 @@ import { msg } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import { Plus, Search, Library as LibraryIcon, LayoutGrid, ChevronRight, Activity as ActivityIcon, PanelLeftClose, PanelLeftOpen, ShieldCheck, MoreHorizontal, Puzzle } from 'lucide-react'
 import { useStore, useResolvedModel, api } from '../store'
+import { Input } from './ui/input'
 import {
   buildSidebarModel, collapsedVoices, teamOpenState, teamAutoOpens, orderRows, cutRows, memberCut,
   timeAgoShort, rowStateOf, SIDEBAR_ROW_LIMIT, TEAM_MEMBER_LIMIT,
@@ -1391,7 +1392,7 @@ export function Sidebar({ layout }: { layout: LayoutResult }) {
 
   return (
     <aside
-      className="relative flex shrink-0 select-none flex-col border-r border-border/50 bg-card"
+      className="relative flex shrink-0 select-none flex-col border-r border-sidebar-border bg-sidebar"
       style={{ width: layout.sidebarWidth }}
     >
       {/* U2: il bordo trascinabile c'è SEMPRE, tranne in rotaia FORZATA
@@ -1422,9 +1423,12 @@ export function Sidebar({ layout }: { layout: LayoutResult }) {
           <div data-col-head="barra" className="drag-region flex h-col-head shrink-0 items-center gap-2 px-3" style={{ paddingLeft: SIDEBAR_HEAD_PAD }}>
             <SidebarToggleButton layout={layout} />
             <span className="flex-1" aria-hidden="true" />
-            <div className="flex items-center gap-2">
-              <button
-                className={`no-drag grid size-control-sm place-items-center rounded-full transition ${searchOpen ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'}`}
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                icon
+                className={searchOpen ? 'no-drag bg-muted text-foreground' : 'no-drag'}
                 aria-label={t`Cerca`}
                 title={t`Cerca`}
                 onClick={() => {
@@ -1433,17 +1437,20 @@ export function Sidebar({ layout }: { layout: LayoutResult }) {
                 }}
               >
                 <Search className="size-4" />
-              </button>
+              </Button>
               {/* B2 (fase beta.4): il «+» apre SUBITO il dialogo «Nuovo» (come
                   la voce Nuovo della barra, che la tavola 6 mette in cima) */}
-              <button
-                className="no-drag grid size-control-sm place-items-center rounded-full text-muted-foreground transition hover:bg-muted/60 hover:text-foreground"
+              <Button
+                variant="ghost"
+                size="sm"
+                icon
+                className="no-drag"
                 aria-label={t`Crea`}
                 title={t`Crea`}
                 onClick={() => setNewBotOpen(true)}
               >
                 <Plus className="size-4" />
-              </button>
+              </Button>
             </div>
           </div>
           {searchOpen && (
@@ -1452,7 +1459,7 @@ export function Sidebar({ layout }: { layout: LayoutResult }) {
             // fondo delle righe (8 px dai lembi della barra): campo e riga
             // attiva sono due superfici uguali, e si vede
             <div className="px-2 pb-2">
-              <input
+              <Input
                 autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -1464,7 +1471,7 @@ export function Sidebar({ layout }: { layout: LayoutResult }) {
                 }}
                 placeholder={t`Cerca bot e team`}
                 aria-label={t`Cerca bot e team`}
-                className="no-drag h-control w-full rounded-control bg-muted px-3 text-body outline-none placeholder:text-muted-foreground"
+                className="no-drag"
               />
             </div>
           )}
@@ -1566,7 +1573,7 @@ export function Sidebar({ layout }: { layout: LayoutResult }) {
               l'ingranaggio — tutto nell'AccountMenu (tavola 6). Fase design
               (DS4): alta come la testata (h-col-head), l'ultima riga della
               griglia dei 52 */}
-          <div className="mb-3 flex h-col-head shrink-0 items-center px-2">
+          <div className="flex h-col-head shrink-0 items-center border-t border-sidebar-border px-2 py-2">
             <AccountMenu />
           </div>
         </>
@@ -1582,7 +1589,7 @@ export function Sidebar({ layout }: { layout: LayoutResult }) {
           raggio dei controlli, text-body); sta 12 px sotto la riga dei 52 */}
       {collapsed && searchOpen && (
         <div className="absolute left-2 top-16 z-30 w-60">
-          <input
+          <Input
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -1594,7 +1601,7 @@ export function Sidebar({ layout }: { layout: LayoutResult }) {
             }}
             placeholder={t`Cerca bot e team`}
             aria-label={t`Cerca bot e team`}
-            className="no-drag h-control w-full rounded-control bg-card px-3 text-body shadow-soft outline-none placeholder:text-muted-foreground"
+            className="no-drag bg-card shadow-soft"
           />
         </div>
       )}

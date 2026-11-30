@@ -282,7 +282,7 @@ const Sezione = ({ id }: { id: IdSezione }) => {
             <Button variant="primary" size="sm">Piccolo</Button>
             <Button variant="primary" shape="control">Controllo</Button>
             <Button variant="primary" disabled>Disattivato</Button>
-            <Button variant="primary" disabled><Loader2 className="size-4" />In caricamento</Button>
+            <Button variant="primary" disabled aria-busy="true"><Loader2 className="size-4" />In caricamento</Button>
           </Riga>
           <Riga label="secondary">
             <Button variant="secondary">Secondario</Button>

@@ -66,9 +66,13 @@ describe('DS3 (correzione): la riga interna della testata riempie la testata', (
     expect(head.children).toHaveLength(1)
     const row = head.children[0]!
     expect(has(row, 'w-full'), `${dove}: la riga interna è larga quanto la testata`).toBe(true)
-    // e DENTRO la riga lo spazio che centra la pillola è quello che resta
-    const centre = first(row, (n) => has(n, 'justify-center'))
-    expect(has(centre, 'flex-1')).toBe(true)
+    if (dove === 'Chat') {
+      expect(has(row, 'justify-between')).toBe(true)
+    } else {
+      // e DENTRO la riga lo spazio che centra la pillola è quello che resta
+      const centre = first(row, (n) => has(n, 'justify-center'))
+      expect(has(centre, 'flex-1')).toBe(true)
+    }
   }
 
   it('in Chat la figlia della testata porta w-full', () => {

@@ -51,7 +51,7 @@ const buttonClasses = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-primary text-primary-foreground hover:opacity-90 text-body disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100',
+        primary: 'bg-primary text-primary-foreground hover:opacity-90 text-body disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 disabled:aria-busy:bg-primary disabled:aria-busy:text-primary-foreground disabled:aria-busy:opacity-100',
         secondary: 'bg-muted text-foreground hover:bg-muted/70 text-body',
         ghost: 'text-muted-foreground hover:bg-muted hover:text-foreground text-body',
         destructive: 'bg-destructive text-destructive-foreground hover:opacity-90 text-body',

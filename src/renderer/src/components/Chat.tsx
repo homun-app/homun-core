@@ -108,7 +108,7 @@ import { Text } from './ui/text'
  * min-w-0: in una riga flex il contenuto lungo non impone la sua larghezza
  * (una tabella o un blocco di codice larghi scorrono dentro, non allargano).
  */
-const BOLLA_BOT = 'min-w-0 rounded-surface bg-muted px-4 py-2 text-reading'
+const BOLLA_BOT = 'min-w-0 bg-transparent px-0 py-2 text-reading'
 /** La bolla in una riga flex: quanto il testo, fino all'85% della colonna. */
 const BOLLA_BOT_LARGA = 'max-w-[85%]'
 
@@ -584,40 +584,32 @@ export function Chat({ layout }: { layout?: LayoutResult }) {
           — sfondo della colonna velato, sfocatura e sfumatura sul bordo basso.
           Il transcript le scorre SOTTO, come le barre di macOS; il primo
           messaggio, a scorrimento zero, resta sotto la fascia (pt-16 più giù) */}
-      <div data-col-head="chat" className="col-head-velo drag-region absolute inset-x-0 top-0 z-10 flex h-col-head">
-        {/* w-full: la testata è una riga flex, e una sua figlia è larga quanto
-            il contenuto — senza, lo flex-1 che centra la pillola non aveva
-            spazio e la pillola restava a sinistra (difetto di DS3, visto dal
-            vivo; lo fissa __tests__/ds4-chat.test.ts) */}
-        <div className="flex h-full w-full min-w-0 items-center gap-3 px-4">
-          <span className="w-8 shrink-0" aria-hidden="true" />
-          <span className="flex min-w-0 flex-1 justify-center">
-            <button
-              type="button"
-              className="no-drag flex h-control-sm min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-full bg-card/95 pl-1.5 pr-4 text-left shadow-soft transition hover:bg-card"
-              aria-expanded={rightPanel}
-              /* R2 (fase linguaggio-ritocchi): il nome accessibile della pillola
-                 è il NOME DEL BOT che mostra; «Mostra il pannello del bot» è
-                 dell'ICONA accanto, e due controlli visibili con lo stesso
-                 nome li prende il controllo dei duplicati della galleria */
-              onClick={() => setRightPanel(!rightPanel)}
-            >
-              <Bot family={info.avatar.family} color={info.avatar.color} state={info.state} size={24} track={false} dimmed={info.dimmed} />
-              <Text as="span" weight="medium" truncate shrink={false}>{agent.name}</Text>
-            </button>
-          </span>
+      <div data-col-head="chat" className="col-head-velo drag-region absolute inset-x-0 top-0 z-10 flex h-col-head border-b border-border/70">
+        <div className="flex h-full w-full min-w-0 items-center justify-between gap-3 px-4">
+          <button
+            type="button"
+            className="no-drag flex h-control-sm min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-control px-2 text-left transition hover:bg-muted"
+            aria-expanded={rightPanel}
+            onClick={() => setRightPanel(!rightPanel)}
+          >
+            <Bot family={info.avatar.family} color={info.avatar.color} state={info.state} size={24} track={false} dimmed={info.dimmed} />
+            <Text as="span" weight="medium" truncate shrink={false}>{agent.name}</Text>
+          </button>
           {rightPanel ? (
             <span className="w-8 shrink-0" aria-hidden="true" />
           ) : (
-            <button
+            <Button
               ref={panelBtnRef}
-              className="no-drag grid size-control-sm shrink-0 place-items-center rounded-full bg-muted/60 text-muted-foreground transition hover:text-foreground"
+              variant="ghost"
+              size="sm"
+              icon
+              className="no-drag"
               aria-label={t`Mostra il pannello del bot`}
               title={t`Mostra il pannello del bot`}
               onClick={() => setRightPanel(true)}
             >
               <PanelRight className="size-4" />
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -780,7 +772,7 @@ export function Chat({ layout }: { layout?: LayoutResult }) {
                 il LAYOUT a più righe. I controlli sono quelli del sistema:
                 l'icona (graffetta) in un bottone da 32, le azioni da 36 */}
             <form
-              className={`flex items-end gap-2 rounded-surface bg-card py-2 pl-2 pr-2 shadow-soft ${layoutCls.form}`}
+              className={`flex items-end gap-2 rounded-surface border border-border bg-card p-2 shadow-soft ${layoutCls.form}`}
               onSubmit={(e) => { e.preventDefault(); sendNow() }}
             >
               <div className="relative shrink-0"><Button
