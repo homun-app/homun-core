@@ -56,7 +56,7 @@ describe('K2 → PL5: la sezione «Sfoglia» sta nella pagina Plugin (segmento S
     expect(src).toMatch(/data-testid="plugin-skill-filters"/)
     expect(src).toMatch(/onSelect=\{\(\) => setSkillCatFilter\('all'\)\}/)
     expect(src).toContain('>Tutte<')
-    expect(src).not.toMatch(/skillCatFilter === c \? 'bg-foreground/)
+    expect(src).not.toMatch(/skillCatFilter === c \? 'bg-(foreground|primary)/)
   })
 
   it('la ricerca in alto filtra ANCHE il catalogo, con la funzione condivisa del catalogo', () => {

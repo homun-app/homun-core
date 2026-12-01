@@ -136,7 +136,7 @@ describe('PP4: UnderlineTabs — schede come testo', () => {
       expect(has(other, 'text-muted-foreground')).toBe(true)
       expect(has(other, 'border-transparent')).toBe(true)
     }
-    for (const t of tabs) expect(t.attrs.class ?? '').not.toMatch(/bg-foreground|rounded-full/)
+    for (const t of tabs) expect(t.attrs.class ?? '').not.toMatch(/bg-foreground|bg-primary|rounded-full/)
     // tabindex a scacchi: solo l'attiva entra nel giro di Tab
     expect(tabs.map((t) => t.attrs.tabindex)).toEqual(['-1', '0', '-1'])
   })
