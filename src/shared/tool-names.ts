@@ -27,6 +27,7 @@ const NAMES: Record<string, ToolNameEntry> = {
   draft_external: { it: 'Bozze di messaggi in uscita', en: 'Outbound drafts', action: { it: 'preparare una bozza in uscita', en: 'draft an outbound message' } },
   'read-file': { it: 'Lettura di file', en: 'Read files', action: { it: 'leggere un file', en: 'read a file' } },
   'list-directory': { it: 'Elenco delle cartelle', en: 'List folders', action: { it: 'elencare una cartella', en: 'list a folder' } },
+  cerca_file: { it: 'Ricerca nei file del Mac', en: 'Search files on the Mac', action: { it: 'cercare nei file del Mac collegati', en: 'search the linked folders on the Mac' } },
   'write-file': { it: 'Scrittura di file', en: 'Write files', action: { it: 'scrivere un file', en: 'write a file' } },
   'run-command': { it: 'Comandi', en: 'Commands', action: { it: 'eseguire un comando', en: 'run a command' } },
   'use-app': { it: 'Computer e schermo', en: 'Computer and screen', action: { it: 'usare il computer e lo schermo', en: 'use the computer and the screen' } },

@@ -131,6 +131,14 @@ export const TOOL_GROUPS: ReadonlyArray<ToolGroup> = [
     tools: ['use-app']
   },
   {
+    // fase cartelle-mac (CM2): i file del Mac dell'utente, nelle cartelle
+    // collegate al bot (CM1) — fuori dal box. Oggi cerca_file; leggi_file e
+    // scrivi_file arrivano con le prossime tappe
+    id: 'mac',
+    description: 'Files on the user Mac: search the folders linked to the bot.',
+    tools: ['cerca_file']
+  },
+  {
     id: 'admin',
     description: 'Skills, permission rules, file exchange with the user Mac (the box).',
     tools: ['update_skill', 'propose_rule_change', 'copy_to_box', 'copy_from_box']

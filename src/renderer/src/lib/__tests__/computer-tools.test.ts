@@ -62,7 +62,9 @@ const NOT_COMPUTER_TOOLS: ReadonlySet<string> = new Set([
   // le facciate che NON sono il browser
   'document', 'task', 'memory',
   // la richiesta di presa di controllo è una domanda ALL'UTENTE, non un'azione nel box
-  'request_takeover'
+  'request_takeover',
+  // i file del Mac dell'utente (fase cartelle-mac): fuori dal box del bot
+  'cerca_file'
 ])
 
 describe('CC4: il registro degli strumenti è TUTTO classificato (computer o escluso)', () => {

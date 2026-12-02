@@ -243,6 +243,19 @@ export const toolDefs: ToolDef[] = [
     }
   },
   {
+    name: 'cerca_file',
+    description: `Searches the Mac folders linked to the bot (max 200 results, 20 s): file names, or text inside text files and PDF/Office. cartella: one of the linked folders.`,
+    parameters: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'The text to search for' },
+        tipo: { type: 'string', enum: ['nome', 'contenuto'], description: 'nome = file names (default); contenuto = text inside files' },
+        cartella: { type: 'string', description: 'Optional: search only this linked folder (default: all the folders linked to the bot)' }
+      },
+      required: ['query']
+    }
+  },
+  {
     name: 'use-app',
     description: 'Controls the user own Mac: screenshot, open_url {url} (instead of typing an address), open_app, type, key, click {x,y}. type/key/click REQUIRES `app`: it comes to the front.',
     parameters: {
@@ -1236,6 +1249,13 @@ export async function executeTool(
     case 'list-directory': {
       const out = await sandbox.listDirectoryInBox(agentId, String(input.path ?? '.'))
       return { output: out, meta: {} }
+    }
+    case 'cerca_file': {
+      // fase cartelle-mac (CM2): la ricerca nelle cartelle collegate al bot; i
+      // motori (rg, mdfind) e il confine si risolvono dentro searchFiles
+      const { searchFiles } = await import('./file-search')
+      const r = await searchFiles(agentId, input)
+      return { output: r.output, meta: r.meta }
     }
     case 'use-app': {
       const { executeUseApp } = await import('../computeruse')
