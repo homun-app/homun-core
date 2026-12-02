@@ -151,6 +151,9 @@ describe('U1 — toolActionPhrase: la frase verbale per «{name} vuole {azione}�
     expect(toolActionPhrase('update_state', 'it')).toBe('cambiare un’automazione')
     expect(toolActionPhrase('update_state', 'en')).toBe('change an automation')
     expect(toolActionPhrase('use_tool', 'en')).toBe('use a tool')
+    // fase cartelle-mac: il titolo della card di scrivi_file non nomina un «Mac collegato»
+    expect(toolActionPhrase('scrivi_file', 'it')).toBe('scrivere un file sul tuo Mac')
+    expect(toolActionPhrase('scrivi_file', 'en')).toBe('write a file on your Mac')
   })
 
   it('copre TUTTI gli strumenti del bot che possono chiedere approvazione (come i nomi, P2)', () => {

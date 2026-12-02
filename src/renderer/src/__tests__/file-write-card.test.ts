@@ -22,12 +22,15 @@ const { Chat } = await import('../components/Chat')
 const { useStore } = await import('../store')
 
 const agent = { id: 'bot-chat', name: 'Bot', description: '', providerId: null, model: null, status: 'offline', unread: 0, createdAt: 1 }
-const fileWrite = (over: Record<string, unknown>): TranscriptEntry => ({
-  id: 1, agentId: 'bot-chat', kind: 'approval', role: 'system', content: 'scrivi_file: ~/Fatture/nota.md (21 byte)', createdAt: 1,
+/** L'entry com'è nel database (loop.ts): il testo è card.fileWrite (card.fileWrite), il corpo sta in meta.fileWrite */
+const fileWrite = (over: Record<string, unknown>, esito: 'new' | 'replace' = 'new'): TranscriptEntry => ({
+  id: 1, agentId: 'bot-chat', kind: 'approval', role: 'system', createdAt: 1,
+  content: esito === 'replace' ? 'scrivi_file: ~/Fatture/nota.md (21 byte) — sostituisce il file esistente, che va nel Cestino' : 'scrivi_file: ~/Fatture/nota.md (21 byte) — file nuovo',
   meta: {
     approvalId: 'fw-1', tool: 'scrivi_file', status: 'pending',
     input: { percorso: '~/Fatture/nota.md', contenuto: '# Titolo\n\nPrima riga.' },
-    fileWrite: { path: '/Users/test/Fatture/nota.md', shortPath: '~/Fatture/nota.md', folder: '~/Fatture', size: 21, preview: ['# Titolo', '', 'Prima riga.'], replacing: false, ...over }
+    ui: { id: 'card.fileWrite', values: { path: '~/Fatture/nota.md', size: 21, esito } },
+    fileWrite: { path: '/Users/test/Fatture/nota.md', shortPath: '~/Fatture/nota.md', folder: '~/Fatture', size: 21, preview: ['# Titolo', '', 'Prima riga.'], replacing: esito === 'replace', ...over }
   }
 })
 const render = (entries: TranscriptEntry[]): HtmlNode => {
@@ -45,8 +48,13 @@ describe('CM4: la card di scrivi_file', () => {
     const tree = render([fileWrite({})])
     const card = byTestid(tree, 'card-approvazione')[0]!
     const t = textOf(card)
-    expect(t).toContain('vuole scrivere un file sul Mac collegato')
+    // non esiste un «Mac collegato»: è il Mac dell'utente
+    expect(t).toContain('vuole scrivere un file sul tuo Mac')
+    expect(t).not.toContain('Mac collegato')
     expect(t).toContain('~/Fatture/nota.md')
+    // la riga tecnica dell'entry (nome interno, percorso e dimensione ripetuti, il trattino appeso) NON sta nella card
+    expect(t).not.toContain('scrivi_file')
+    expect(t).not.toMatch(/—/)
     expect(t).toContain('File nuovo')
     expect(t).toContain('21 byte')
     expect(t).toContain('# Titolo')
@@ -61,11 +69,22 @@ describe('CM4: la card di scrivi_file', () => {
   })
 
   it('sostituzione: «Sostituisce il file esistente» e il vecchio che va nel Cestino', () => {
-    const tree = render([fileWrite({ replacing: true })])
+    const tree = render([fileWrite({}, 'replace')])
     const t = textOf(byTestid(tree, 'card-approvazione')[0]!)
     expect(t).toContain('Sostituisce il file esistente')
     expect(t).toContain('Cestino')
     expect(t).not.toContain('File nuovo')
+    expect(t).not.toContain('scrivi_file')
+    expect(t).not.toMatch(/—/)
+  })
+
+  it('le ALTRE card tengono la riga del motivo (il testo dell’entry): solo quella di scrivi_file lo toglie', () => {
+    const other: TranscriptEntry = {
+      id: 2, agentId: 'bot-chat', kind: 'approval', role: 'system', content: 'Il motivo di questa richiesta', createdAt: 1,
+      meta: { approvalId: 'o-1', tool: 'send_to_agent', status: 'pending', input: { to: 'Altro', text: 'ciao' } }
+    }
+    const t = textOf(byTestid(render([other]), 'card-approvazione')[0]!)
+    expect(t).toContain('Il motivo di questa richiesta')
   })
 
   it('dopo la decisione la card resta leggibile in sola lettura (senza bottoni)', () => {

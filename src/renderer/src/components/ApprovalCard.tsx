@@ -392,14 +392,17 @@ export function ApprovalRequestContent({
       {/* R3: per Composio e MCP la frase umana; gli altri motivi del gate
           restano i testi di sempre (sono già umani). C7: per il blocco la
           frase nomina le app (e dice quando non si può annullare); il motivo
-          SPECIFICO del gate (fiducia C4, voce senza nome) vince sulla frase */}
-      {composioBatch && composioBatch.reason === 'trust' && reasonText && reasonText !== tool ? (
+          SPECIFICO del gate (fiducia C4, voce senza nome) vince sulla frase.
+          fase cartelle-mac (CM4): la card di scrivi_file NON ha la riga del
+          motivo — è il testo dell'entry (card.fileWrite: nome interno,
+          percorso e dimensione che il corpo già mostra, il trattino appeso) */}
+      {!fileWrite && (composioBatch && composioBatch.reason === 'trust' && reasonText && reasonText !== tool ? (
         <Text tone="muted">{reasonText}</Text>
       ) : humanReason ? (
         <Text tone="muted">{i18n.t(humanReason)}</Text>
       ) : reasonText && reasonText !== tool && (
         <Text tone="muted">{reasonText}</Text>
-      )}
+      ))}
       {appInfo && <TechDetails testo={approvalTechnicalLine(appInfo, tool)} testId="approval-tech-details" />}
       {isRoutine && (
         <CardBlock className="flex flex-col gap-1">
