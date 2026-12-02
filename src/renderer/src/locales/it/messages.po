@@ -1586,6 +1586,7 @@ msgstr "Carica qui"
 
 #: src/renderer/src/components/ActivityPanel.tsx
 #: src/renderer/src/components/ApprovalsCenter.tsx
+#: src/renderer/src/components/BotFolders.tsx
 #: src/renderer/src/components/plugin/catalog-preview.tsx
 #: src/renderer/src/components/plugin/skill-editor.tsx
 #: src/renderer/src/components/PluginCard.tsx
@@ -1611,6 +1612,10 @@ msgstr "Caricato: {0}"
 #: src/renderer/src/components/ComputerFiles.tsx
 msgid "Cartella vuota."
 msgstr "Cartella vuota."
+
+#: src/renderer/src/components/BotFolders.tsx
+msgid "Cartelle"
+msgstr "Cartelle"
 
 #: src/renderer/src/components/Settings.tsx
 msgid "Cassaforte"
@@ -1988,6 +1993,10 @@ msgstr "collega {app}…"
 #: src/renderer/src/components/GuideModelStep.tsx
 msgid "Collega un modello"
 msgstr "Collega un modello"
+
+#: src/renderer/src/components/BotFolders.tsx
+msgid "Collega una cartella"
+msgstr "Collega una cartella"
 
 #: src/renderer/src/components/PluginPanel.tsx
 msgid "Collegamento"
@@ -4197,6 +4206,11 @@ msgstr "Il percorso contiene «..»: scrivilo dalla cartella in poi."
 msgid "folders.modeInvalid"
 msgstr "Il permesso di una cartella è «read» (sola lettura) oppure «write» (lettura e scrittura)."
 
+#. placeholder {0}: f.name
+#: src/renderer/src/components/BotFolders.tsx
+msgid "Il permesso su {0}"
+msgstr "Il permesso su {0}"
+
 #. js-lingui-explicit-id
 #: src/shared/ui-messages.ts
 msgid "notice.ownModelUnavailable"
@@ -5017,6 +5031,10 @@ msgstr "leggere la posta, cercare sul web, preparare bozze"
 msgid "Leggo e cerco da solo. Prima di cambiare qualcosa, ti chiedo."
 msgstr "Leggo e cerco da solo. Prima di cambiare qualcosa, ti chiedo."
 
+#: src/renderer/src/components/BotFolders.tsx
+msgid "Lettura e scrittura"
+msgstr "Lettura e scrittura"
+
 #: src/renderer/src/lib/approvals-center.ts
 msgid "Letture del server consentite"
 msgstr "Letture del server consentite"
@@ -5691,6 +5709,10 @@ msgstr "nessun tool riconosciuto nel connettore: configura tool e idField a mano
 #: src/renderer/src/components/PluginPanel.tsx
 msgid "Nessuna app trovata. Prova con un altro nome."
 msgstr "Nessuna app trovata. Prova con un altro nome."
+
+#: src/renderer/src/components/BotFolders.tsx
+msgid "Nessuna cartella: il bot non cerca né legge i file del Mac."
+msgstr "Nessuna cartella: il bot non cerca né legge i file del Mac."
 
 #: src/renderer/src/components/Settings.tsx
 msgid "Nessuna chiamata nel periodo."
@@ -8092,6 +8114,10 @@ msgstr "Solo {0} +{1}"
 msgid "solo con /"
 msgstr "solo con /"
 
+#: src/renderer/src/components/BotFolders.tsx
+msgid "Solo lettura"
+msgstr "Solo lettura"
+
 #: src/renderer/src/components/ApprovalsQueue.tsx
 msgid "Solo tu puoi decidere"
 msgstr "Solo tu puoi decidere"
@@ -8409,6 +8435,11 @@ msgstr "Titolo (es. Riepilogo email del mattino)"
 #: src/renderer/src/components/RightPanel.tsx
 msgid "Togli"
 msgstr "Togli"
+
+#. placeholder {0}: f.name
+#: src/renderer/src/components/BotFolders.tsx
+msgid "Togli {0}"
+msgstr "Togli {0}"
 
 #: src/renderer/src/components/plugin/gateway-accounts.tsx
 msgid "Togli davvero"

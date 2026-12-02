@@ -122,6 +122,8 @@ const api: SandbotApi = {
   settingsSet: (key, value) => ipcRenderer.invoke('settings:set', key, value),
   quickAsk: (agentId, question) => ipcRenderer.invoke('quickask', agentId, question),
   pickImage: () => ipcRenderer.invoke('dialog:pick-image'),
+  // fase cartelle-mac (CM1): la finestra di sistema per scegliere una cartella (null = annullato)
+  pickFolder: () => ipcRenderer.invoke('dialog:pick-folder'),
   // fase cartelle-mac (CM1): le cartelle del Mac collegate al bot
   listAgentFolders: (agentId) => ipcRenderer.invoke('agent-folders:list', agentId),
   addAgentFolder: (agentId, path) => ipcRenderer.invoke('agent-folders:add', agentId, path),

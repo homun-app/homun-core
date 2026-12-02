@@ -317,6 +317,16 @@ export function registerIpc(
     return buf.toString('base64')
   })
 
+  // fase cartelle-mac (CM1): la finestra di sistema per collegare al bot una
+  // cartella del Mac (solo cartelle). Il percorso lo sceglie SEMPRE l'utente
+  // qui: il renderer lo riceve e lo passa ad agent-folders:add, che lo mette
+  // al confine. null = annullato
+  ipcMain.handle('dialog:pick-folder', async () => {
+    const r = await dialog.showOpenDialog({ properties: ['openDirectory', 'createDirectory'] })
+    if (r.canceled || !r.filePaths[0]) return null
+    return r.filePaths[0]
+  })
+
   // ---- fase 19b (T3.2): le finestre del Mac della vista File ----
   // Il macPath lo sceglie SEMPRE l'utente nel dialog: il renderer non vede
   // né sceglie mai un path del Mac se non da questi dialog o dal

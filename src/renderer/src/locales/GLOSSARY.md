@@ -38,6 +38,9 @@ Scelte aggiunte durante la traduzione del catalogo (usate ovunque):
 | consiglio/salva cifrato | stored encrypted / save encrypted |
 | riepilogo (turni precedenti) | summary (of earlier turns) |
 | Fissa / Sblocca (libreria) | Pin / Unpin |
+| cartella collegata / Collega una cartella (fase cartelle-mac) | linked folder / Link a folder |
+| Solo lettura / Lettura e scrittura (il permesso su una cartella) | Read only / Read and write |
+| Togli (una cartella collegata) | Remove |
 | Esporta | Export |
 | Archivia / Archiviati / Ripristina (libreria) | Archive / Archived / Restore |
 | Elimina / Annulla | Delete / Cancel |

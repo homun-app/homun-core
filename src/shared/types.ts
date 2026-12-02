@@ -1165,6 +1165,8 @@ export interface SandbotApi {
   quickAsk(agentId: string, question: string): Promise<string>
   // allegati
   pickImage(): Promise<string | null>
+  /** fase cartelle-mac (CM1): la finestra di sistema «solo cartelle» (null = annullato) */
+  pickFolder(): Promise<string | null>
   // fase cartelle-mac (CM1): le cartelle del Mac collegate al bot (il percorso lo sceglie l'utente: pickFolder o il trascinamento)
   listAgentFolders(agentId: string): Promise<AgentFolderInfo[]>
   addAgentFolder(agentId: string, path: string): Promise<AgentFolderInfo>

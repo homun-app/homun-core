@@ -51,6 +51,8 @@ import type { LayoutResult } from '../layout'
 // fase 19b (T1) → fase 16b (S4): il pannello «Computer» vive QUI come scheda
 import { ComputerPanel } from './ComputerPanel'
 import { ComputerPrepRow } from './ComputerPrepRow'
+// fase cartelle-mac (CM1): la sezione «Cartelle» del foglio «Impostazioni del bot»
+import { BotFolders } from './BotFolders'
 import { ScreenThumb } from './ScreenThumb'
 // Q1 (fase squadra): la schermata Autonomia della squadra (tavola 3 del disegno)
 import { TeamAutonomySheet, autonomyShortLabel, autonomyBlurb } from './TeamAutonomySheet'
@@ -1006,6 +1008,7 @@ function BotSettingsSheet({ agentId, avatar, onClose }: { agentId: string; avata
     if (!focus) return
     const t = setTimeout(() => {
       if (focus === 'routines') contentRef.current?.querySelector('[data-testid="bot-sheet-routines"]')?.scrollIntoView({ block: 'start' })
+      else if (focus === 'folders') contentRef.current?.querySelector('[data-testid="bot-sheet-folders"]')?.scrollIntoView({ block: 'start' })
       else if (focus === 'description') {
         const el = contentRef.current?.querySelector<HTMLTextAreaElement>('[data-testid="bot-instructions"]')
         el?.focus()
@@ -1016,17 +1019,19 @@ function BotSettingsSheet({ agentId, avatar, onClose }: { agentId: string; avata
   }, [focus])
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose() }}>
-      <DialogContent className="max-w-xl">
+      <DialogContent className="max-w-xl" data-testid="bot-sheet">
         <DialogTitle>{i18n.t(msg`Impostazioni del bot`)}</DialogTitle>
         <div ref={contentRef} className="max-h-[70vh] overflow-y-auto scroll-thin pr-1">
           {/* fase design (DS4): il nome è il titolo del foglio (text-title: i
               titoli dei pannelli e dei dialoghi; Bricolage resta solo al titolo
-              di pagina) e le tre sezioni sono Section, a 16 px l'una dall'altra */}
+              di pagina) e le sezioni sono Section, a 16 px l'una dall'altra */}
           <div className="flex flex-col gap-4">
             <Text size="title" weight="semibold" shrink={false}>{name}</Text>
             <Section title={<Trans>Profilo</Trans>}>
               <ProfileTab onAvatar={() => setAvatarOpen(true)} />
             </Section>
+            {/* fase cartelle-mac (CM1): le cartelle del Mac collegate al bot, col permesso */}
+            <BotFolders />
             <Section title={<Trans>Routine</Trans>} testId="bot-sheet-routines" className="scroll-mt-4">
               <RoutinesTab />
             </Section>

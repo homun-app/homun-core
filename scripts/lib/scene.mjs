@@ -8,6 +8,7 @@
 // Le MISURE restano nella sonda di design (violationsOf, MEASURE_JS): qui sta
 // solo ciò che serve a APRIRE e PREPARARE una scena.
 import { join } from 'node:path'
+import { realpathSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { createServer } from 'node:http'
@@ -100,7 +101,14 @@ export const OVERLAYS = {
     await s.clicTesto('Rivedi tutte', `document.querySelector('[data-testid="team-pending-bar"]')`)
     await s.attendi(`!!document.querySelector('[data-testid="approvals-queue"]')`, { entro: 6_000, motivo: 'la coda «Da approvare» si apra con «Rivedi tutte»' })
   },
-  'pannello-libreria': async (s) => { await s.clicAria('Mostra il pannello del bot'); await s.attendi(`!!document.querySelector('[data-testid="bot-panel"]')`, { entro: 6_000, motivo: 'il pannello del bot si apra' }); await s.clic('bot-tab-library'); await s.attendiStabile('[data-testid="bot-panel"]', { entro: 4_000 }).catch(() => undefined) }
+  'pannello-libreria': async (s) => { await s.clicAria('Mostra il pannello del bot'); await s.attendi(`!!document.querySelector('[data-testid="bot-panel"]')`, { entro: 6_000, motivo: 'il pannello del bot si apra' }); await s.clic('bot-tab-library'); await s.attendiStabile('[data-testid="bot-panel"]', { entro: 4_000 }).catch(() => undefined) },
+  // fase cartelle-mac (CM1): il foglio «Impostazioni del bot» (la mascotte del pannello) con in vista la sezione «Cartelle», dal alto: il nome del bot, Profilo e le cartelle (senza scorrere). L'elenco arriva da una RPC che NON passa per la rete del renderer: si aspetta la CONDIZIONE (le righe, o lo stato vuoto), non un tempo
+  'pannello-cartelle': async (s) => {
+    await OVERLAYS['pannello'](s)
+    await s.clic('bot-settings-trigger')
+    await s.attendi(`!!document.querySelector('[data-testid="bot-folder"], [data-testid="bot-folders-empty"]')`, { entro: 8_000, motivo: 'il foglio «Impostazioni del bot» mostri la sezione «Cartelle» carica' })
+    await s.attendiStabile('[data-testid="bot-sheet"]', { entro: 4_000 }).catch(() => undefined)
+  }
 }
 
 /** Quel che si chiude da solo (menu, dialoghi, fogli, le Impostazioni, ⌘K): si apre DOPO la pagina, e si riprova se la prima volta non resta aperto. */
@@ -352,12 +360,40 @@ export const pulisciCodaSquadra = (s) => withDb(s, (db) => {
   db.prepare("DELETE FROM entries WHERE (kind = 'approval' AND meta LIKE '%\"approvalId\":\"gall-coda-%') OR (kind = 'tool-call' AND meta LIKE '%\"galleria\":\"coda\"%')").run()
 })
 
+/**
+ * fase cartelle-mac (CM1): le cartelle delle scene «Cartelle» — sotto la HOME
+ * finta della corsa (così la sezione le mostra abbreviate con ~), ma non
+ * esistono: la sezione li legge dal DB con l'RPC e li mostra, non li tocca.
+ * La casa è quella REALE (la base dei vincoli è un symlink: l'app risolve
+ * homedir() con realpath prima di abbreviare). Stessa data per tutte: l'ordine è per percorso.
+ */
+export const CARTELLE_GALLERIA = [['Documenti/Fatture', 'read'], ['Projects/competitoor', 'write']]
+export const seminaCartelle = (s, ctx) => withDb(s, (db) => {
+  const home = realpathSync.native(s.home)
+  for (const [rel, mode] of CARTELLE_GALLERIA) db.prepare('INSERT OR REPLACE INTO agent_folders (agent_id, path, mode, added_at) VALUES (?, ?, ?, ?)').run(ctx.mainBot.id, join(home, rel), mode, ISTANTE_FERMO)
+})
+export const pulisciCartelle = (s, ctx) => withDb(s, (db) => { db.prepare('DELETE FROM agent_folders WHERE agent_id = ?').run(ctx.mainBot.id) })
+
 export const GALLERIA_PAGES = [
   {
     id: 'chat-squadra-coda', label: 'Chat di una squadra · la coda «Da approvare»', group: 'Chat',
     root: `document.querySelector('[data-testid="approvals-queue"]')`, sizes: '1280', withSidebar: true, scroll: 'wide',
     open: 'team', overlay: 'coda-squadra', seed: seminaCodaSquadra, unseed: pulisciCodaSquadra,
     focus: `document.querySelector('[data-testid="approvals-back"]')`
+  },
+  // fase cartelle-mac (CM1): la sezione «Cartelle» del foglio «Impostazioni
+  // del bot» — con DUE cartelle seminate nel DB (una in lettura, una in
+  // scrittura) e SENZA. I percorsi sono finti (una casa che non esiste): la
+  // sezione li mostra, non li tocca. Il bot è quello del pannello nelle scene di prima: il principale (ctx.mainBot)
+  {
+    id: 'pannello-cartelle', label: 'Pannello del bot › Impostazioni › Cartelle (due: lettura e scrittura)', group: 'Chat',
+    root: `document.querySelector('[data-testid="bot-sheet"]')`, sizes: 'all', withSidebar: true, overlay: 'pannello-cartelle',
+    seed: seminaCartelle, unseed: pulisciCartelle, focus: `document.querySelector('[data-testid="bot-folder-mode"]')`
+  },
+  {
+    id: 'pannello-cartelle-vuote', label: 'Pannello del bot › Impostazioni › Cartelle (nessuna)', group: 'Chat',
+    root: `document.querySelector('[data-testid="bot-sheet"]')`, sizes: 'all', withSidebar: true, overlay: 'pannello-cartelle',
+    focus: `document.querySelector('[data-testid="bot-folder-add"]')`
   }
 ]
 

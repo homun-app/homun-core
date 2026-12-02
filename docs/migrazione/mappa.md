@@ -1,6 +1,6 @@
 # La mappa del tetto (fase migrazione-catalogo, M0)
 
-Generata da `scripts/migrazione/mappa.mjs --scrivi` il 2026-12-02 da HEAD `a2dad8aeb`: non si edita a mano, si rigenera. I dati completi — ogni voce con file, riga, tag, classi e forma del className — sono in `mappa.json`, accanto.
+Generata da `scripts/migrazione/mappa.mjs --scrivi` il 2026-12-02 da HEAD `6a6fdd33a`: non si edita a mano, si rigenera. I dati completi — ogni voce con file, riga, tag, classi e forma del className — sono in `mappa.json`, accanto.
 
 Conta con le **stesse regole della guardia** (`src/__tests__/guardie/tetto-regole.ts`, importate): la somma per file coincide con `tetto-ui.json`, e lo script esce con 1 se non coincide.
 
@@ -102,7 +102,7 @@ Raggruppati come le combinazioni, per tag e classi visive (le prime 40). Senza c
 | 13 | `button` | `text-body` | 4 | 2 | components/Sidebar.tsx:612 · <button> | «manca» |
 | 14 | `button` | `px-1.5 py-1 rounded-control text-muted-foreground text-small` | 3 | 2 | components/settings/AddProviderSheet.tsx:253 · <button> | «manca» |
 | 15 | `button` | `text-muted-foreground` | 3 | 2 | components/ComputerFiles.tsx:286 · <button> | «manca» |
-| 16 | `textarea` | — | 2 | 1 | components/RightPanel.tsx:453 · <textarea> | «manca» — il nudo <textarea>: ogni oggetto ci mette le sue classi |
+| 16 | `textarea` | — | 2 | 1 | components/RightPanel.tsx:455 · <textarea> | «manca» — il nudo <textarea>: ogni oggetto ci mette le sue classi |
 | 17 | `input` | `bg-card outline-none px-2 rounded-control text-body` | 2 | 1 | components/plugin/gateway-accounts.tsx:75 · <input> | «manca» |
 | 18 | `button` | `bg-foreground font-semibold min-h-[44px] px-5 py-2 rounded-full text-background text-body` | 2 | 1 | components/GuideComputerStep.tsx:107 · <button> | «manca» |
 | 19 | `input` | `bg-muted` | 2 | 1 | components/plugin/manual-servers.tsx:271 · <input> | «manca» |
@@ -130,9 +130,9 @@ Raggruppati come le combinazioni, per tag e classi visive (le prime 40). Senza c
 
 ## Fuori dal conteggio della guardia
 
-Dentro un className o una cn() la guardia conta tutto (da M1+M2 legge l’AST: anche le classi scritte come espressioni): 0 classi visive restano fuori da lì, e devono essere zero. Fuori da className e cn restano fino a 209 classi — costanti, tabelle di varianti, clsx, e qualche selettore CSS che sembra una classe: una stima per eccesso. Non entrano in questa fase: il tetto non le vedrà scendere.
+Dentro un className o una cn() la guardia conta tutto (da M1+M2 legge l’AST: anche le classi scritte come espressioni): 0 classi visive restano fuori da lì, e devono essere zero. Fuori da className e cn restano fino a 210 classi — costanti, tabelle di varianti, clsx, e qualche selettore CSS che sembra una classe: una stima per eccesso. Non entrano in questa fase: il tetto non le vedrà scendere.
 
-File con qualcosa fuori dal conteggio (classi non contate in className/cn · non viste · in commento): components/ActivityPanel.tsx (0 · 5 · 0), components/ApprovalCard.tsx (0 · 1 · 0), components/BotDialogs.tsx (0 · 4 · 0), components/Chat.tsx (0 · 5 · 0), components/DocumentMarkdown.tsx (0 · 6 · 0), components/GuideView.tsx (0 · 1 · 0), components/LibraryCards.tsx (0 · 4 · 0), components/LibraryPanel.tsx (0 · 20 · 0), components/MemoryEngineNotice.tsx (0 · 6 · 0), components/MemoryPanel.tsx (0 · 10 · 0), components/PageView.tsx (0 · 4 · 0), components/PluginCard.tsx (0 · 7 · 0), components/PluginPanel.tsx (0 · 14 · 0), components/RightPanel.tsx (0 · 11 · 0), components/ServerSetup.tsx (0 · 5 · 0), components/Settings.tsx (0 · 6 · 0), components/Sidebar.tsx (0 · 24 · 0), components/TaskCard.tsx (0 · 5 · 0), components/TeamAutonomySheet.tsx (0 · 4 · 0), components/TeamChat.tsx (0 · 6 · 0), components/guide-model-pills.tsx (0 · 6 · 0), components/plugin/ServerSecretRows.tsx (0 · 5 · 0), components/plugin/app-row.tsx (0 · 1 · 0), components/plugin/developers-content.tsx (0 · 8 · 0), components/plugin/gateway-accounts.tsx (0 · 6 · 0), components/plugin/manual-servers.tsx (0 · 5 · 0), components/plugin/skill-editor.tsx (0 · 6 · 0), components/settings/AddProviderSheet.tsx (0 · 4 · 0), components/settings/ModelsPage.tsx (0 · 4 · 0), components/settings/SettingsRow.tsx (0 · 16 · 0).
+File con qualcosa fuori dal conteggio (classi non contate in className/cn · non viste · in commento): components/ActivityPanel.tsx (0 · 5 · 0), components/ApprovalCard.tsx (0 · 1 · 0), components/BotDialogs.tsx (0 · 4 · 0), components/Chat.tsx (0 · 5 · 0), components/DocumentMarkdown.tsx (0 · 6 · 0), components/GuideView.tsx (0 · 1 · 0), components/LibraryCards.tsx (0 · 4 · 0), components/LibraryPanel.tsx (0 · 20 · 0), components/MemoryEngineNotice.tsx (0 · 6 · 0), components/MemoryPanel.tsx (0 · 10 · 0), components/PageView.tsx (0 · 4 · 0), components/PluginCard.tsx (0 · 7 · 0), components/PluginPanel.tsx (0 · 14 · 0), components/RightPanel.tsx (0 · 12 · 0), components/ServerSetup.tsx (0 · 5 · 0), components/Settings.tsx (0 · 6 · 0), components/Sidebar.tsx (0 · 24 · 0), components/TaskCard.tsx (0 · 5 · 0), components/TeamAutonomySheet.tsx (0 · 4 · 0), components/TeamChat.tsx (0 · 6 · 0), components/guide-model-pills.tsx (0 · 6 · 0), components/plugin/ServerSecretRows.tsx (0 · 5 · 0), components/plugin/app-row.tsx (0 · 1 · 0), components/plugin/developers-content.tsx (0 · 8 · 0), components/plugin/gateway-accounts.tsx (0 · 6 · 0), components/plugin/manual-servers.tsx (0 · 5 · 0), components/plugin/skill-editor.tsx (0 · 6 · 0), components/settings/AddProviderSheet.tsx (0 · 4 · 0), components/settings/ModelsPage.tsx (0 · 4 · 0), components/settings/SettingsRow.tsx (0 · 16 · 0).
 
 ## Come si legge
 

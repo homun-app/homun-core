@@ -334,8 +334,8 @@ interface Store {
    * campo da mettere a fuoco (description = le Istruzioni di Avanzate, G4).
    */
   botSheetOpen: boolean
-  botSheetFocus: 'routines' | 'description' | null
-  openBotSheet(focus?: 'routines' | 'description'): void
+  botSheetFocus: 'routines' | 'folders' | 'description' | null
+  openBotSheet(focus?: 'routines' | 'folders' | 'description'): void
   closeBotSheet(): void
   /**
    * RV4 (fase beta.2): il foglio piccolo del modello del bot (lo STESSO
