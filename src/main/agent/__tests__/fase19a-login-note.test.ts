@@ -14,6 +14,8 @@ import { TEST_TMP_BASE } from '../../../test-tmp'
 // la temporanea della suite: mkdtemp nella directory voluta (mai $TMPDIR)
 const TMP = mkdtempSync(join(TEST_TMP_BASE, 'sandbot-login-note-'))
 const { setDataDir } = await import('../../store/db')
+// B1 (fase box-motore-auto): l'auto non ha più un motore di default — questi test assumono Docker
+;(await import('../../sandbox/engine')).setActiveEngineForTests('docker')
 setDataDir(TMP)
 
 // il server MCP finto del repo (fedele anche sulla sonda del form di login)

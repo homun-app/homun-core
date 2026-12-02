@@ -16,6 +16,8 @@ vi.mock('../../main/agent/permissions', () => ({
 const { setDataDir, dataDir, db } = await import('../../main/store/db')
 const { buildApiMethods } = await import('../api')
 const engine = await import('../../main/sandbox/engine')
+// B1 (fase box-motore-auto): l'auto non ha più un motore di default — questi test assumono Docker
+engine.setActiveEngineForTests('docker')
 const u = await import('../../main/sandbox/apple-uninstall')
 const { initBoxRuntime, boxRuntime, setBoxRuntime, resetBoxRuntimeForTests } = await import('../../main/sandbox/box-runtime')
 const { setDockerRunnerForTests } = await import('../../main/sandbox')

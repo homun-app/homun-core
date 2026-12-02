@@ -22,6 +22,8 @@ setSetting('ui.activeLanguage', 'it')
 
 const TMP = mkdtempSync(join(TMP_BASE, 'sandbot-fill-test-'))
 const { setDataDir, dataDir, getSetting } = await import('../../store/db')
+// B1 (fase box-motore-auto): l'auto non ha più un motore di default — questi test assumono Docker
+;(await import('../../sandbox/engine')).setActiveEngineForTests('docker')
 setDataDir(TMP)
 
 // il server MCP finto del repo (fedele allo 0.0.83 anche sul testo digitato)

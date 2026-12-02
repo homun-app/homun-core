@@ -91,7 +91,13 @@ export function resetBoxRuntimeForTests(): void {
 export async function refreshBoxRuntime(): Promise<BoxRuntime> {
   lastRefreshAt = deps.now()
   if (!deps.boxMode()) return runtime
+  // B1 (fase box-motore-auto): senza motore la lettura non c'è — stato
+  // unknown, mai indovinato
   const engine = activeBoxEngine()
+  if (!engine) {
+    setBoxRuntime('unknown')
+    return runtime
+  }
   const ps = await deps.run(engine.argv.ps(BOX_CONTAINER), { timeoutMs: 15_000 }).catch(() => null)
   if (!ps || ps.exitCode !== 0) {
     setBoxRuntime('unknown')

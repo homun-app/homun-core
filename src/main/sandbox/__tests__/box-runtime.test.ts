@@ -31,6 +31,8 @@ const {
 } = await import('../box-runtime')
 const { setDiskSpaceProbeForTests } = await import('../disk-space')
 const { ensureBoxContainer, setDockerRunnerForTests } = await import('../index')
+// B1 (fase box-motore-auto): l'auto non ha più un motore di default — questi test assumono Docker
+;(await import('../engine')).setActiveEngineForTests('docker')
 
 // fase design (verifica della suite): il probe dello spazio disco, come fa
 // disk-space.test.ts — qui fingiamo TUTTO (la CLI del box, il runner) e il

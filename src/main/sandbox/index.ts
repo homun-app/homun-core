@@ -28,7 +28,7 @@ import { resolveBoxPath } from './box-paths'
 // pulizia della cache dopo, immagine vecchia eliminata dopo l'aggiornamento
 import { enoughDiskSpace, freeDiskBytesOf, BOX_BUILD_ESTIMATED_BYTES } from './disk-space'
 // fase box-container (BX1): il MOTORE del box (docker o apple-container)
-import { activeBoxEngine } from './engine'
+import { activeBoxEngine, requireBoxEngine } from './engine'
 import { boxShellEgress } from './box-egress'
 // CC2 (fase computer-card): lo stato del box in memoria (evento `box` alla UI)
 import { setBoxRuntime, refreshBoxRuntime } from './box-runtime'
@@ -130,7 +130,9 @@ export function setBoxWorkspaceLinkedForTests(v: boolean | null): void {
  */
 export async function ensureBoxWorkspaceLink(runner: DockerRunner, container: string): Promise<boolean> {
   const engine = activeBoxEngine()
-  if (!engine.argv.workspaceLink || !engine.argv.workspaceLinkCheck) return true
+  // B1 (fase box-motore-auto): senza motore non c'è box, e il collegamento
+  // non serve: il prompt resta su /workspace
+  if (!engine || !engine.argv.workspaceLink || !engine.argv.workspaceLinkCheck) return true
   try {
     const check = await runner(engine.argv.workspaceLinkCheck(container), { timeoutMs: 15_000 })
     if (check.exitCode === 0) {
@@ -167,8 +169,11 @@ export function browserSandboxOk(): boolean {
  * chiudi chiedendo: le eccezioni del gate non scattano se non si sa.
  */
 export function boxShellEgressOf(): import('./box-egress').ShellEgress {
+  // B1: senza motore non si sa → 'direct' (si chiude chiedendo), come per un errore
+  const engine = activeBoxEngine()
+  if (!engine) return 'direct'
   try {
-    return boxShellEgress(activeBoxEngine().id, sandboxNetwork())
+    return boxShellEgress(engine.id, sandboxNetwork())
   } catch {
     return 'direct'
   }
@@ -404,7 +409,7 @@ const dockerRunnerDefault: DockerRunner = (argv, opts, engine) => {
   if (process.env.VITEST && !realDockerAllowed) {
     throw new Error(`nei test docker va iniettato: setDockerRunnerForTests(…) — o allowRealDockerForTests() se il Docker vero serve davvero (argv: ${argv.join(' ')})`)
   }
-  return runWithEngine(engine ?? activeBoxEngine())(argv, opts)
+  return runWithEngine(engine ?? requireBoxEngine())(argv, opts)
 }
 
 let dockerRunner: DockerRunner = dockerRunnerDefault
@@ -437,7 +442,7 @@ export async function ensureBotHome(agentId: string): Promise<void> {
   // fase 12 (punto 1): la home di un FIGLIO è quella del padre
   const owner = boxOwnerOf(agentId)
   if (ensuredBotHomes.has(owner)) return
-  const r = await dockerRunner(activeBoxEngine().argv.ensureHome(BOX_CONTAINER, owner), { timeoutMs: 30_000 })
+  const r = await dockerRunner(requireBoxEngine().argv.ensureHome(BOX_CONTAINER, owner), { timeoutMs: 30_000 })
   if (r.exitCode !== 0) {
     throw new Error(`creation of home ${boxHomePath(owner)} in the container failed: ${r.stderr || `exit ${r.exitCode}`}`)
   }
@@ -453,7 +458,7 @@ async function execDocker(agentId: string, command: string, opts: ExecOptions): 
   await ensureBotHome(agentId)
   const home = boxHomePath(boxOwnerOf(agentId))
   const env = { HOME: home, ...(opts.env ?? {}) }
-  const r = await dockerRunner(activeBoxEngine().argv.exec(BOX_CONTAINER, command, { workdir: home, env }), {
+  const r = await dockerRunner(requireBoxEngine().argv.exec(BOX_CONTAINER, command, { workdir: home, env }), {
     ...opts,
     // F2: nell'env del processo docker sull'HOST restano il daemon + i SOLI
     // segreti: il client docker usa HOME sua per trovare ~/.docker (contesti,
@@ -575,7 +580,7 @@ export function ensureBoxImage(
   }
   {
     // OBV3: il motore di QUESTA build (esplicito o attivo) — e il log lo dice
-    const e = engine ?? activeBoxEngine()
+    const e = engine ?? requireBoxEngine()
     boxImageBuildEngine = e.id
     if (onProgress) boxImageBuildListeners.add(onProgress)
     boxImageBuild = (async () => {
@@ -651,7 +656,7 @@ export const BOX_ISOLATION_FAILED_MESSAGE = 'Non riesco a isolare il computer de
  */
 async function isolationFailClosed(cause: unknown): Promise<never> {
   console.error(`[sandbox] isolamento della rete del box (none) non riuscito: ${cause instanceof Error ? cause.message : String(cause)} — il box viene rimosso per sicurezza`)
-  const rm = await dockerRunner(activeBoxEngine().argv.boxRm(BOX_CONTAINER), { timeoutMs: 30_000 }).catch(() => null)
+  const rm = await dockerRunner(requireBoxEngine().argv.boxRm(BOX_CONTAINER), { timeoutMs: 30_000 }).catch(() => null)
   if (!rm || rm.exitCode !== 0) {
     console.warn('[sandbox] rimozione del box non riuscita: si ritenta al prossimo comando del bot')
   }
@@ -711,7 +716,7 @@ async function ensureBoxContainerUnchecked(): Promise<void> {
   // motore Apple la modalità none fallisce CHIUSA — mai un box none che
   // gira senza la sua rete isolata e la verifica passata
   const network = sandboxNetwork()
-  const engine = activeBoxEngine()
+  const engine = requireBoxEngine()
   const isolated = network === 'none' && engine.isolateBoxNetwork !== undefined
   // punto 1: l'immagine del box esiste (o viene costruita) PRIMA di tutto
   const image = boxImage()
@@ -852,7 +857,7 @@ async function ensureBoxContainerUnchecked(): Promise<void> {
   // finora non contano più: il ricordo si rifa dal container vero
   ensuredBotHomes.clear()
   if (plan.kind === 'recreate') {
-    const rm = await dockerRunner(activeBoxEngine().argv.boxRm(BOX_CONTAINER), { timeoutMs: 30_000 })
+    const rm = await dockerRunner(requireBoxEngine().argv.boxRm(BOX_CONTAINER), { timeoutMs: 30_000 })
     if (rm.exitCode !== 0) throw new Error(`container removal (${plan.reason}) failed: ${rm.stderr}`)
   }
   // M4 + P2 + BAV3 (fase box-apple-cli-vera): i volumi DEDICATI esistono
@@ -870,13 +875,13 @@ async function ensureBoxContainerUnchecked(): Promise<void> {
     const bvc = await dockerRunner(engine.argv.browserVolumeCreate(), { timeoutMs: 15_000 })
     if (bvc.exitCode !== 0) throw new Error(`creation of volume ${BROWSER_VOLUME} failed: ${bvc.stderr}`)
   }
-  const browserRoot = await dockerRunner(activeBoxEngine().argv.browserRoot(image), { timeoutMs: 60_000 })
+  const browserRoot = await dockerRunner(requireBoxEngine().argv.browserRoot(image), { timeoutMs: 60_000 })
   if (browserRoot.exitCode !== 0) throw new Error(`init of volume ${BROWSER_VOLUME} failed: ${browserRoot.stderr}`)
   // creazione (prima volta o ricreazione G2/H1): il one-shot rende il volume
   // NON vuoto (workspace e home) e lo consegna all'utente del container; il
   // mount :nocopy del create non dipende dal copy-up di docker
   // 0c: creazione e one-shot con l'immagine NOSTRA del box (tag dal Dockerfile)
-  const chown = await dockerRunner(activeBoxEngine().argv.boxChown(BOX_VOLUME, image), { timeoutMs: 60_000 })
+  const chown = await dockerRunner(requireBoxEngine().argv.boxChown(BOX_VOLUME, image), { timeoutMs: 60_000 })
   if (chown.exitCode !== 0) throw new Error(`init volume fallito: ${chown.stderr}`)
   const create = await dockerRunner(engine.argv.boxCreate(BOX_CONTAINER, BOX_VOLUME, network, boxLimits(), image), { timeoutMs: 60_000 })
   if (create.exitCode !== 0) throw new Error(`docker create fallito: ${create.stderr}`)
@@ -907,7 +912,7 @@ async function ensureBoxContainerUnchecked(): Promise<void> {
   // (fire-and-forget: se fallisce resta un'immagine in più, si ritenta al
   // prossimo aggiornamento; MAI la nuova, MAI i volumi)
   if (staleImage) {
-    void dockerRunner(activeBoxEngine().argv.removeImage(staleImage), { timeoutMs: 60_000 })
+    void dockerRunner(requireBoxEngine().argv.removeImage(staleImage), { timeoutMs: 60_000 })
       .then((r) => {
         if (r.exitCode !== 0) console.warn(`[sandbox] la vecchia immagine ${staleImage} non si è tolta: ${(r.stderr || '').slice(0, 200)}`)
       })
@@ -961,7 +966,7 @@ export function validBoxPathOf(agentId: string, path: string): boolean {
 export async function readFileInBox(agentId: string, path: string): Promise<string> {
   const abs = checkedBoxPath(agentId, path)
   if (sandboxMode() === 'box') {
-    const r = await docker(activeBoxEngine().argv.readFile(BOX_CONTAINER, abs), { timeoutMs: 30_000 })
+    const r = await docker(requireBoxEngine().argv.readFile(BOX_CONTAINER, abs), { timeoutMs: 30_000 })
     if (r.exitCode !== 0) throw new Error(r.stderr || `read fallito (${path})`)
     return r.stdout
   }
@@ -973,7 +978,7 @@ export async function writeFileInBox(agentId: string, path: string, content: str
   if (sandboxMode() === 'box') {
     // path come argomento posizionale, contenuto via stdin: byte per byte
     // identico, scritto su temporaneo e rinominato (atomico, come in host)
-    const r = await docker(activeBoxEngine().argv.writeFile(BOX_CONTAINER, abs), { timeoutMs: 30_000, input: content })
+    const r = await docker(requireBoxEngine().argv.writeFile(BOX_CONTAINER, abs), { timeoutMs: 30_000, input: content })
     if (r.exitCode !== 0) throw new Error(r.stderr || `write fallito (${path})`)
     return
   }
@@ -988,7 +993,7 @@ export async function writeFileInBox(agentId: string, path: string, content: str
 export async function listDirectoryInBox(agentId: string, path: string): Promise<string> {
   const abs = checkedBoxPath(agentId, path)
   if (sandboxMode() === 'box') {
-    const r = await docker(activeBoxEngine().argv.listDir(BOX_CONTAINER, abs), { timeoutMs: 30_000 })
+    const r = await docker(requireBoxEngine().argv.listDir(BOX_CONTAINER, abs), { timeoutMs: 30_000 })
     if (r.exitCode !== 0) throw new Error(r.stderr || `ls fallito (${path})`)
     return r.stdout
   }
@@ -1026,7 +1031,7 @@ export async function copyMacIntoBox(agentId: string, macPath: string, boxAbsPat
       throw new Error(`File too large (${size} bytes, limit ${COPY_INTO_BOX_MAX_BYTES}): not copied into the box.`)
     }
     const bytes = await readFile(macPath) // i byte veri, mai una stringa UTF-8
-    const r = await docker(activeBoxEngine().argv.writeFile(BOX_CONTAINER, boxAbsPath), { timeoutMs: 120_000, input: bytes })
+    const r = await docker(requireBoxEngine().argv.writeFile(BOX_CONTAINER, boxAbsPath), { timeoutMs: 120_000, input: bytes })
     if (r.exitCode !== 0) throw new Error(`write into the box failed: ${r.stderr || `exit ${r.exitCode}`}`)
     return
   }
@@ -1040,7 +1045,7 @@ export async function copyMacIntoBox(agentId: string, macPath: string, boxAbsPat
  */
 export async function copyBoxOntoMac(agentId: string, boxAbsPath: string, macPath: string): Promise<void> {
   if (sandboxMode() === 'box') {
-    const engine = activeBoxEngine()
+    const engine = requireBoxEngine()
     const r = await runProcess(engine.command(), engine.argv.cpFromBox(BOX_CONTAINER, boxAbsPath, macPath), { timeoutMs: 120_000, env: engine.childEnv(process.env) })
     if (r.exitCode !== 0) throw new Error(`docker cp fallito: ${r.stderr}`)
     return
@@ -1077,7 +1082,7 @@ export async function migrateLegacyBoxes(
 ): Promise<BoxMigration> {
   const root = boxRoot()
   if (sandboxMode() === 'box') {
-    const engine = activeBoxEngine()
+    const engine = requireBoxEngine()
     const defaultRun = (argv: string[]): Promise<{ exitCode: number | null; stdout: string }> =>
       runProcess(engine.command(), argv, { timeoutMs: 120_000, env: engine.childEnv(process.env) })
     const run = deps.runDocker ?? defaultRun

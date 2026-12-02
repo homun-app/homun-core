@@ -18,6 +18,8 @@ vi.mock('../../store/db', () => ({
 }))
 
 const { migrateLegacyBoxes, boxRoot } = await import('../index')
+// B1 (fase box-motore-auto): l'auto non ha più un motore di default — questi test assumono Docker
+;(await import('../engine')).setActiveEngineForTests('docker')
 
 beforeAll(() => {
   // due vecchi box (uno per agente) nella vecchia radice

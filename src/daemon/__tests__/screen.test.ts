@@ -40,6 +40,8 @@ import {
 import { UiError } from '../../shared/ui-text'
 import { resetBrowserForTests, ensureBrowserForScreen, isBrowserRunning } from '../../main/agent/browser'
 import { TEST_TMP_BASE } from '../../test-tmp'
+// B1 (fase box-motore-auto): l'auto non ha più un motore di default — questi test assumono Docker
+;(await import('../../main/sandbox/engine')).setActiveEngineForTests('docker')
 
 /** Un finto server RFB su socket unix: handshake RFB + echo dei byte. */
 function fakeRfbServer(path: string): Promise<{ close: () => void; received: Buffer[]; sockets: Socket[] }> {

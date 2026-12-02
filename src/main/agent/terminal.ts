@@ -26,7 +26,7 @@
 // browser e delle shell).
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 // fase rilascio (A7): docker fuori dal PATH del Terminale
-import { activeBoxEngine } from '../sandbox/engine'
+import { requireBoxEngine } from '../sandbox/engine'
 import { randomBytes } from 'node:crypto'
 import type { Duplex } from 'node:stream'
 import type { IncomingMessage } from 'node:http'
@@ -339,7 +339,7 @@ function closeIdle(conn: TermConn): void {
 function spawnTerminalBridge(owner: string): ChildProcessWithoutNullStreams {
   const child = fakeTerminalEnabled()
     ? spawn('node', ['-e', FAKE_TERMINAL_BRIDGE_JS], { stdio: ['pipe', 'pipe', 'pipe'] })
-    : (() => { const engine = activeBoxEngine(); return spawn(engine.command(), engine.argv.terminal(owner), { env: engine.childEnv(process.env), stdio: ['pipe', 'pipe', 'pipe'] }) })()
+    : (() => { const engine = requireBoxEngine(); return spawn(engine.command(), engine.argv.terminal(owner), { env: engine.childEnv(process.env), stdio: ['pipe', 'pipe', 'pipe'] }) })()
   return child as ChildProcessWithoutNullStreams
 }
 
@@ -371,7 +371,7 @@ export async function killTerminalOrphans(agentIds: ReadonlyArray<string>): Prom
   if (sandboxMode() !== 'box') return
   const owners = new Set(agentIds.map((id) => boxOwnerOf(id)))
   for (const owner of owners) {
-    const list = await runDockerRaw(activeBoxEngine().argv.termPidList(BOX_CONTAINER, owner), { timeoutMs: 15_000 }).catch(() => null)
+    const list = await runDockerRaw(requireBoxEngine().argv.termPidList(BOX_CONTAINER, owner), { timeoutMs: 15_000 }).catch(() => null)
     if (!list || list.exitCode !== 0) continue
     const pids = list.stdout
       .split('\n')
@@ -384,7 +384,7 @@ export async function killTerminalOrphans(agentIds: ReadonlyArray<string>): Prom
     for (const pgid of pids) {
       await runDockerRaw(dockerKillGroupArgv(BOX_CONTAINER, pgid, 'HUP', CONTAINER_USER), { timeoutMs: 15_000 }).catch(() => undefined)
     }
-    await runDockerRaw(activeBoxEngine().argv.termPidClean(BOX_CONTAINER, owner), { timeoutMs: 15_000 }).catch(() => undefined)
+    await runDockerRaw(requireBoxEngine().argv.termPidClean(BOX_CONTAINER, owner), { timeoutMs: 15_000 }).catch(() => undefined)
   }
 }
 

@@ -13,6 +13,8 @@ const TMP = mkdtempSync(join(TEST_TMP_BASE, 'sandbot-boxloader-'))
 const { setDataDir, setSetting } = await import('../../store/db')
 setDataDir(TMP)
 const mcp = await import('../index')
+// B1 (fase box-motore-auto): l'auto non ha più un motore di default — questi test assumono Docker
+;(await import('../../sandbox/engine')).setActiveEngineForTests('docker')
 import type { McpServerConfig } from '../index'
 
 beforeAll(() => {

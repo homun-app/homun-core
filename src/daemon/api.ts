@@ -2964,23 +2964,23 @@ export function buildApiMethods(
       const { runDockerRaw, boxImage } = await import('../main/sandbox')
       const { activeBoxEngine } = await import('../main/sandbox/engine')
       const { parseDfJson, diskSpaceRows, freeDiskBytesOf, DISK_MARGIN_BYTES } = await import('../main/sandbox/disk-space')
+      // B1 (fase box-motore-auto): senza motore (auto) le righe restano senza
+      // dimensione — MAI numeri inventati, e la RPC non cade
       const engine = activeBoxEngine()
-      // il df del motore è best-effort: senza motore le righe restano senza
-      // dimensione, MAI numeri inventati
-      const dfRaw = await runDockerRaw(engine.argv.df(), { timeoutMs: 15_000 }).catch(() => null)
+      const dfRaw = engine ? await runDockerRaw(engine.argv.df(), { timeoutMs: 15_000 }).catch(() => null) : null
       const df = dfRaw && dfRaw.exitCode === 0 ? parseDfJson(dfRaw.stdout) : null
       // U4 (fase prima-release): la stima Apple conta SOLO ciò che la pulizia
       // toglie davvero (il buildkit fermo se TUTTI i fermi sono builder) —
       // si decide dall'elenco dei container, non dal tipo
       let reclaimable: number | null | undefined
-      if (engine.id === 'apple-container') {
+      if (engine?.id === 'apple-container') {
         const { applePsArgv, appleStoppedAllBuildersFromLsJson } = await import('../main/sandbox/apple-container-argv')
         const ls = await runDockerRaw(applePsArgv(), { timeoutMs: 15_000 }).catch(() => null)
         const { appleCleanupReclaimableBytes } = await import('../main/sandbox/disk-space')
         reclaimable = appleCleanupReclaimableBytes(df, ls && ls.exitCode === 0 ? appleStoppedAllBuildersFromLsJson(ls.stdout) : null)
       }
       let boxImageBytes: number | null = null
-      if (df) {
+      if (df && engine) {
         // BAV2 (fase box-apple-cli-vera): la dimensione la legge il MOTORE —
         // Apple dal JSON dell'image inspect (variants[].size), Docker dal
         // numero in USCITA del suo --format {{.Size}}
@@ -3007,7 +3007,7 @@ export function buildApiMethods(
         memoryModelBytes = st.model.present ? st.model.bytes ?? null : null
       } catch { /* memoria non disponibile */ }
       return {
-        engine: engine.id,
+        engine: engine?.id ?? 'none',
         rows: diskSpaceRows({ df, boxImageBytes, modelBytes, memoryModelBytes, reclaimable }),
         freeBytes: freeDiskBytesOf(dataDir()),
         marginBytes: DISK_MARGIN_BYTES
@@ -3016,10 +3016,10 @@ export function buildApiMethods(
     /** «Rimuovi» l'immagine del box: il box si FERMA, l'immagine si elimina. */
     'box:image-remove': async () => {
       const { runDockerRaw, boxImage } = await import('../main/sandbox')
-      const { activeBoxEngine } = await import('../main/sandbox/engine')
+      const { requireBoxEngine } = await import('../main/sandbox/engine')
       const { BOX_CONTAINER } = await import('../main/sandbox/docker-argv')
       const { setBoxRuntime } = await import('../main/sandbox/box-runtime')
-      const engine = activeBoxEngine()
+      const engine = requireBoxEngine()
       const stop = await runDockerRaw(engine.argv.stop(BOX_CONTAINER), { timeoutMs: 30_000 }).catch(() => null)
       void stop
       const rm = await runDockerRaw(engine.argv.removeImage(boxImage()), { timeoutMs: 60_000 })
@@ -3032,10 +3032,10 @@ export function buildApiMethods(
     /** «Elimina i file dei bot»: IRREVERSIBILE (la UI chiede la conferma). */
     'box:box-files-remove': async () => {
       const { runDockerRaw } = await import('../main/sandbox')
-      const { activeBoxEngine } = await import('../main/sandbox/engine')
+      const { requireBoxEngine } = await import('../main/sandbox/engine')
       const { BOX_CONTAINER, BOX_VOLUME } = await import('../main/sandbox/docker-argv')
       const { setBoxRuntime } = await import('../main/sandbox/box-runtime')
-      const engine = activeBoxEngine()
+      const engine = requireBoxEngine()
       // il container va via prima: il volume è in suo uso finché esiste
       await runDockerRaw(engine.argv.stop(BOX_CONTAINER), { timeoutMs: 30_000 }).catch(() => null)
       await runDockerRaw(engine.argv.boxRm(BOX_CONTAINER), { timeoutMs: 30_000 }).catch(() => null)
@@ -3065,9 +3065,9 @@ export function buildApiMethods(
      */
     'box:space-prune': async () => {
       const { runDockerRaw } = await import('../main/sandbox')
-      const { activeBoxEngine } = await import('../main/sandbox/engine')
+      const { requireBoxEngine } = await import('../main/sandbox/engine')
       const { freeDiskBytesOf } = await import('../main/sandbox/disk-space')
-      const engine = activeBoxEngine()
+      const engine = requireBoxEngine()
       const before = freeDiskBytesOf(dataDir())
       let argvs = engine.argv.pruneSafe()
       if (engine.id === 'apple-container') {

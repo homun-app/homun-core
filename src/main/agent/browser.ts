@@ -20,7 +20,7 @@
 // con `node <path>` (verifica d'integrazione, non esiste in produzione).
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 // fase rilascio (A7): docker fuori dal PATH del Terminale
-import { activeBoxEngine } from '../sandbox/engine'
+import { requireBoxEngine } from '../sandbox/engine'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import type { ToolDef } from './llm'
 import { checkUrl } from './web-guard'
@@ -329,7 +329,7 @@ export interface BrowserOrphanCheck {
  * che il gruppo di un altro processo ucciso.
  */
 async function checkAndKillBrowserOrphan(pidFile: string): Promise<BrowserOrphanCheck> {
-  const r = await runDockerRaw(activeBoxEngine().browserPidBootRead(BOX_CONTAINER, pidFile), { timeoutMs: 15_000 }).catch(() => null)
+  const r = await runDockerRaw(requireBoxEngine().browserPidBootRead(BOX_CONTAINER, pidFile), { timeoutMs: 15_000 }).catch(() => null)
   if (!r || r.exitCode !== 0) return { read: false, pidRaw: null, bootId: null, sameBoot: false, pgid: null }
   const { pidRaw, bootId } = parsePidBootRead(r.stdout)
   const parsed = parseBrowserPidFile(pidRaw)
@@ -338,7 +338,7 @@ async function checkAndKillBrowserOrphan(pidFile: string): Promise<BrowserOrphan
     console.warn(`[browser] pid file ${pidFile} di un altro avvio (pid ${parsed.pgid}, boot ${parsed.bootId ?? 'sconosciuto'} ≠ ${bootId ?? 'sconosciuto'}): NESSUN kill — il numero può essere di un altro processo di questa VM`)
   }
   if (sameBoot) {
-    await runDockerRaw(activeBoxEngine().argv.killGroup(BOX_CONTAINER, parsed.pgid, 'TERM', BROWSER_USER), { timeoutMs: 15_000 }).catch(() => undefined)
+    await runDockerRaw(requireBoxEngine().argv.killGroup(BOX_CONTAINER, parsed.pgid, 'TERM', BROWSER_USER), { timeoutMs: 15_000 }).catch(() => undefined)
   }
   return { read: true, pidRaw, bootId, sameBoot, pgid: parsed.ok ? parsed.pgid : null }
 }
@@ -371,10 +371,10 @@ export async function killBrowserOrphan(agentId: string): Promise<void> {
 async function rmBrowserStaleLocks(orphan: BrowserOrphanCheck, owner: string): Promise<void> {
   if (!orphan.read) return // lettura caduta: non si sa nulla, niente rm
   if (orphan.sameBoot && orphan.pgid !== null) {
-    const alive = await runDockerRaw(activeBoxEngine().argv.killGroup(BOX_CONTAINER, orphan.pgid, '0', BROWSER_USER), { timeoutMs: 15_000 }).catch(() => null)
+    const alive = await runDockerRaw(requireBoxEngine().argv.killGroup(BOX_CONTAINER, orphan.pgid, '0', BROWSER_USER), { timeoutMs: 15_000 }).catch(() => null)
     if (alive && alive.exitCode === 0) return // un MCP di QUESTO avvio è vivo: i lock sono suoi
   }
-  const rm = await runDockerRaw(activeBoxEngine().argv.browserLocksRm(BOX_CONTAINER, owner), { timeoutMs: 15_000 }).catch(() => null)
+  const rm = await runDockerRaw(requireBoxEngine().argv.browserLocksRm(BOX_CONTAINER, owner), { timeoutMs: 15_000 }).catch(() => null)
   if (rm && rm.exitCode !== 0) {
     console.warn(`[browser] rimozione dei lock di un avvio precedente fallita (${rm.stderr || `exit ${rm.exitCode}`}): l'avvio del browser può fallire con «already in use»`)
   }
@@ -401,7 +401,7 @@ async function startBrowserSession(agentId: string): Promise<BrowserSession> {
   }
   let proxyPort = await ensureBrowserProxy()
   // fase rilascio (A7): il PERCORSO risolto, non il nome semplice
-  let command = activeBoxEngine().command()
+  let command = requireBoxEngine().command()
   let args: string[]
   let env: Record<string, string> | undefined
   const fakeMcp = fakeBrowserMcpPath()
@@ -467,7 +467,7 @@ async function startBrowserSession(agentId: string): Promise<BrowserSession> {
     // browser fallisce IN PAROLE dal catalogo it/en e Chromium NON parte:
     // MAI un browser avviato verso un proxy irraggiungibile (il difetto dal
     // vivo: warn e via, il bot vedeva «No internet» e non capiva)
-    if (activeBoxEngine().id === 'apple-container' && sandboxNetwork() === 'bridge') {
+    if (requireBoxEngine().id === 'apple-container' && sandboxNetwork() === 'bridge') {
       let gw = boxNetworkGateway()
       let subnet = boxNetworkSubnet()
       if (!gw || !subnet) {
@@ -482,12 +482,12 @@ async function startBrowserSession(agentId: string): Promise<BrowserSession> {
       const listen = await ensureBrowserProxyGateway(gw, subnet)
       proxyPort = listen.port
     }
-    const w = await runDockerRaw(activeBoxEngine().argv.browserWritable(BOX_CONTAINER), { timeoutMs: 15_000 })
+    const w = await runDockerRaw(requireBoxEngine().argv.browserWritable(BOX_CONTAINER), { timeoutMs: 15_000 })
     if (w.exitCode !== 0) {
       throw new Error(`the browser volume is not owned by ${BROWSER_USER} and 0700 (test -O/-w /browser failed as 1001): the browser state is not secure, the browser does not start. The volumes were not touched.`)
     }
     if (!child) {
-      const rm = await runDockerRaw(activeBoxEngine().argv.browserOldProfileRm(BOX_CONTAINER, owner), { timeoutMs: 30_000 })
+      const rm = await runDockerRaw(requireBoxEngine().argv.browserOldProfileRm(BOX_CONTAINER, owner), { timeoutMs: 30_000 })
       if (rm.exitCode !== 0) {
         throw new Error(`removal of the old browser profile failed: ${rm.stderr || `exit ${rm.exitCode}`}`)
       }
@@ -495,7 +495,7 @@ async function startBrowserSession(agentId: string): Promise<BrowserSession> {
     // fase 12 (punto 1) + P2: il browser di un FIGLIO ha istanza e pid file
     // SUOI (--isolated, output- e pid col suo id) ma gira ANCH'ESSO come 1001
     // nello stato del PADRE (/browser/<owner>)
-    args = activeBoxEngine().argv.browserMcp(agentId, proxyPort, { child, owner })
+    args = requireBoxEngine().argv.browserMcp(agentId, proxyPort, { child, owner })
   }
   const client = new Client({ name: 'sandbot', version: '0.1.0' })
   await client.connect(new StdioClientTransport(env ? { command, args, env } : { command, args }))
@@ -925,13 +925,13 @@ export async function callBrowserTool(agentId: string, tool: string, input: Reco
  */
 export async function copyBrowserScreenshot(owner: string, name: string, dest: string): Promise<string | null> {
   const src = `${browserStateDir(owner)}/${name}`
-  const read = await runDockerArgv(activeBoxEngine().argv.browserReadB64(BOX_CONTAINER, src), { timeoutMs: 30_000 })
+  const read = await runDockerArgv(requireBoxEngine().argv.browserReadB64(BOX_CONTAINER, src), { timeoutMs: 30_000 })
   if (read.exitCode !== 0) return `failed to read the screenshot in the browser volume: ${read.stderr || `exit ${read.exitCode}`}`
   // base64 troncato dal tetto dell'output = PNG corrotto: meglio fermarsi
   if (read.trimmed) return 'screenshot too large to copy (read truncated): try again with a simpler page'
-  const write = await runDockerArgv(activeBoxEngine().argv.browserWriteB64(BOX_CONTAINER, dest), { timeoutMs: 30_000, input: read.stdout })
+  const write = await runDockerArgv(requireBoxEngine().argv.browserWriteB64(BOX_CONTAINER, dest), { timeoutMs: 30_000, input: read.stdout })
   if (write.exitCode !== 0) return `failed to write the screenshot in the bot's home: ${write.stderr || `exit ${write.exitCode}`}`
-  const rm = await runDockerArgv(activeBoxEngine().argv.browserRmFile(BOX_CONTAINER, src), { timeoutMs: 30_000 })
+  const rm = await runDockerArgv(requireBoxEngine().argv.browserRmFile(BOX_CONTAINER, src), { timeoutMs: 30_000 })
   if (rm.exitCode !== 0) return `failed to delete the original in the browser state: ${rm.stderr || `exit ${rm.exitCode}`}`
   return null
 }

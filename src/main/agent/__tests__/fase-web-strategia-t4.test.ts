@@ -11,6 +11,8 @@ import { join, resolve } from 'node:path'
 
 const TMP = mkdtempSync(join(TEST_TMP_BASE, 'sandbot-t4-combo-'))
 const { setDataDir } = await import('../../store/db')
+// B1 (fase box-motore-auto): l'auto non ha più un motore di default — questi test assumono Docker
+;(await import('../../sandbox/engine')).setActiveEngineForTests('docker')
 setDataDir(TMP)
 
 // il server MCP finto del repo, con la pagina treni (combobox «From»)

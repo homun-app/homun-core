@@ -300,8 +300,12 @@ export function appleContainerReady(facts: BoxEngineFacts): boolean {
 }
 
 /**
- * La scelta del motore (PURa). `auto`: apple-container se PRONTO, altrimenti
- * docker se RISPONDE, altrimenti NESSUN motore (null: si resta in host).
+ * La scelta del motore (PURa). `auto` — B1 (fase box-motore-auto): Docker ESCE
+ * dall'auto — Apple container se è SUPPORTATO e INSTALLATO, SEMPRE, anche
+ * spento o senza kernel (spento lo accende B2, il kernel lo mette la
+ * preparazione: mai più il passaggio a Docker per un fatto di Apple); se
+ * Apple manca, docker se RISPONDE (le macchine vecchie restano coperte);
+ * altrimenti NESSUN motore (null: chi chiama dà l'errore chiaro).
  * Esplicito `docker`: docker SEMPRE (è il motore di riserva scelto dall'utente
  * — l'errore chiaro di oggi se manca). Esplicito `apple-container`: solo se
  * USABILE e installato (spento o senza kernel → null: l'interfaccia dice come
@@ -312,7 +316,7 @@ export function selectBoxEngine(setting: SandboxEngineSetting, facts: BoxEngineF
   if (setting === 'apple-container') {
     return appleContainerSupported(facts) && facts.containerInstalled ? 'apple-container' : null
   }
-  if (appleContainerReady(facts)) return 'apple-container'
+  if (appleContainerSupported(facts) && facts.containerInstalled) return 'apple-container'
   if (facts.dockerResponds) return 'docker'
   return null
 }
@@ -357,8 +361,9 @@ export function sandboxEngineSetting(): SandboxEngineSetting {
 //
 // La selezione in `auto` dipende da una sonda asincrona (container --version,
 // system status): i punti d'uso sono spawn sincroni, quindi il risultato si
-// MEMORIZZA (refreshActiveBoxEngine, chiamato dal boot del daemon e dalle RPC
-// del motore). Mai sondato → docker, il comportamento di oggi.
+// MEMORIZZA (refreshAutoEngine, chiamato dal boot del daemon e dalle RPC
+// del motore). Mai sondato → nessun motore (B1: prima era docker, e con
+// Docker spento l'errore parlava di Docker al posto del motore).
 
 import { execFile } from 'node:child_process'
 import { statSync } from 'node:fs'
@@ -387,16 +392,45 @@ export function cachedAutoEngine(): BoxEngineId | null {
 }
 
 /**
- * Il motore attivo (sincrono). Esplicito → quel motore; auto → l'esito della
- * sonda (default docker). Con NESSUN motore in auto si torna comunque docker:
- * lo spawn fallisce con ENOENT e l'errore in parole resta quello di oggi — la
- * modalità effettiva la decide sandbox.mode, che resta 'host'.
+ * B1 (fase box-motore-auto): l'errore di chi chiede il motore quando l'auto
+ * non ne ha NESSUNO (Apple non supportato o non installato, Docker che non
+ * risponde). Il CODICE è fisso: B3 lo traduce nel catalogo. Il testo per il
+ * modello è breve, in inglese, e NON nomina Docker né i riavvii; il motivo
+ * tecnico sta in `reason` (log e «Dettagli tecnici»).
  */
-export function activeBoxEngine(): BoxEngine {
+export class NoBoxEngineError extends Error {
+  readonly code = 'BOX_NO_ENGINE'
+  readonly reason: string
+  constructor(reason = 'sandbox.engine=auto: Apple container not supported or not installed, Docker not responding') {
+    super("the bots' computer is unavailable: tell the user to open Settings → Bots' computer")
+    this.name = 'NoBoxEngineError'
+    this.reason = reason
+  }
+}
+
+/**
+ * Il motore attivo (sincrono). Esplicito → quel motore; auto → l'esito della
+ * sonda. Con NESSUN motore in auto risponde NULL (B1: prima tornava docker
+ * «per default» e lo spawn cadeva con un errore che parlava di Docker).
+ */
+export function activeBoxEngine(): BoxEngine | null {
   const setting = sandboxEngineSetting()
   if (setting === 'docker') return dockerEngineImpl
   if (setting === 'apple-container') return appleContainerEngineImpl
-  return activeAutoEngine === 'apple-container' ? appleContainerEngineImpl : dockerEngineImpl
+  if (activeAutoEngine === 'apple-container') return appleContainerEngineImpl
+  if (activeAutoEngine === 'docker') return dockerEngineImpl
+  return null
+}
+
+/**
+ * Il motore attivo, o l'errore chiaro: per chi SERVE il box (ensure, build,
+ * exec, file del box). I controlli best-effort che ingoiano l'errore restano
+ * tali; chi propaga all'utente e al modello vede `NoBoxEngineError`.
+ */
+export function requireBoxEngine(): BoxEngine {
+  const engine = activeBoxEngine()
+  if (!engine) throw new NoBoxEngineError()
+  return engine
 }
 
 /** Aggiorna l'esito della sonda dell'auto (chiamata dal daemon e dalle RPC). */

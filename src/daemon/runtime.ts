@@ -70,7 +70,7 @@ import { setMasterKeyStorage, setMasterKeySealedDataProbe, safeStorageBackendFor
 import { daemonHasSealedData } from './sealed-data'
 import type { SafeStorageLike } from '../main/vault'
 // fase rilascio (A7): docker si trova anche fuori dal Terminale
-import { activeBoxEngine, appleContainerState, appleContainerSupported, lastBoxEngineFacts, refreshAutoEngine } from '../main/sandbox/engine'
+import { activeBoxEngine, requireBoxEngine, appleContainerState, appleContainerSupported, lastBoxEngineFacts, refreshAutoEngine } from '../main/sandbox/engine'
 // OB1 (fase onboarding-b): la preparazione del computer del bot — i byte
 // liberi del disco (disk-space.ts) e il percorso della CLI di Apple
 import { freeDiskBytesOf } from '../main/sandbox/disk-space'
@@ -135,8 +135,10 @@ export async function runDaemonRuntime(opts: DaemonRuntimeOptions): Promise<void
     void localModelBootCleanup()
   }
   // fase box-container (BX4): la sonda del MOTORE del box al boot — in auto
-  // la scelta (apple-container o docker) si ricorda qui, best-effort: se la
-  // sonda non risponde resta il default di oggi (docker)
+  // la scelta (apple-container o docker) si ricorda qui, best-effort. B1
+  // (fase box-motore-auto): se la sonda non risponde NON c'è un default —
+  // chi usa il box prima della risposta riceve l'errore chiaro (i passi
+  // best-effort del boot lo ingoiano e lo scrivono nel log)
   void import('../main/sandbox/engine')
     .then((m) => m.refreshAutoEngine())
     .catch(() => undefined)
@@ -673,7 +675,8 @@ export async function runDaemonRuntime(opts: DaemonRuntimeOptions): Promise<void
     // fase rilascio (A7): il percorso di docker risolto (PATH minimo di launchd)
     runDocker: (argv) =>
       new Promise((res, rej) => {
-        const engine = activeBoxEngine()
+        // B1: senza motore la promise RIFIUTA con l'errore chiaro (prima: spawn di docker e ENOENT)
+        const engine = requireBoxEngine()
         const child = spawn(engine.command(), argv, {
           stdio: ['ignore', 'pipe', 'pipe'],
           env: engine.childEnv(process.env)
@@ -837,7 +840,7 @@ export async function runDaemonRuntime(opts: DaemonRuntimeOptions): Promise<void
   let cachedHasBoxImage = false
   const hasBoxImageNow = async (): Promise<boolean> => {
     const { runDockerRaw, boxImage } = await import('../main/sandbox')
-    const r = await runDockerRaw(activeBoxEngine().argv.imageInspect(boxImage()), { timeoutMs: 15_000 }).catch(() => null)
+    const r = await runDockerRaw(requireBoxEngine().argv.imageInspect(boxImage()), { timeoutMs: 15_000 }).catch(() => null)
     cachedHasBoxImage = !!r && r.exitCode === 0
     return cachedHasBoxImage
   }
@@ -990,7 +993,7 @@ export async function runDaemonRuntime(opts: DaemonRuntimeOptions): Promise<void
     // stderr del build torna alla preparazione (e da lì alla UI, con la cadenza)
     buildBoxImage: (engineId, onProgress) =>
       import('../main/sandbox/engine').then((e) =>
-        import('../main/sandbox').then((m) => m.ensureBoxImage(engineId === 'apple-container' ? e.appleContainerEngine : e.activeBoxEngine(), onProgress))
+        import('../main/sandbox').then((m) => m.ensureBoxImage(engineId === 'apple-container' ? e.appleContainerEngine : e.requireBoxEngine(), onProgress))
       ),
     openInstaller: async (pkgPath) => {
       // `/usr/bin/open -a Installer <pkg>` (o l'override di prova): la

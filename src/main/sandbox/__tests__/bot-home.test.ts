@@ -17,6 +17,8 @@ vi.mock('../../store/db', () => ({
 }))
 
 const { execCommand, ensureBotHome, ensureBoxContainer, setDockerRunnerForTests, resetBotHomesForTests, boxImage } = await import('../index')
+// B1 (fase box-motore-auto): l'auto non ha più un motore di default — questi test assumono Docker
+;(await import('../engine')).setActiveEngineForTests('docker')
 
 /**
  * Runner finto del client docker: container SANO di default (ps lo vede,

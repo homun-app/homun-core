@@ -22,6 +22,8 @@ vi.mock('../../store/db', () => ({
 }))
 
 const { copyMacIntoBox, setDockerRunnerForTests, COPY_INTO_BOX_MAX_BYTES } = await import('../index')
+// B1 (fase box-motore-auto): l'auto non ha più un motore di default — questi test assumono Docker
+;(await import('../engine')).setActiveEngineForTests('docker')
 const { dockerWriteFileArgv, DOCKER_WRITE_SH, BOX_CONTAINER } = await import('../docker-argv')
 
 describe('fase 19b (T0): la copia Mac → box diventa del bot', () => {

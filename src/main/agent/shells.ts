@@ -18,7 +18,7 @@
 // innocui (echo/sleep su directory temporanea).
 import { spawn } from 'node:child_process'
 // fase box-container (BX1): il MOTORE del box dà comando e env dei figli
-import { activeBoxEngine } from '../sandbox/engine'
+import { requireBoxEngine } from '../sandbox/engine'
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { db as dbFn } from '../store/db'
@@ -213,7 +213,7 @@ async function dockerArgvExit(argv: string[]): Promise<number | null> {
 async function dockerArgvRun(argv: string[], env?: Record<string, string>): Promise<{ exitCode: number | null; stderr: string }> {
   const { spawn: sp } = await import('node:child_process')
   return new Promise((resolve) => {
-    const engine = activeBoxEngine()
+    const engine = requireBoxEngine()
     const p = sp(engine.command(), argv, { env: engine.childEnv(env ? { ...process.env, ...env } : process.env), stdio: ['ignore', 'ignore', 'pipe'] })
     let err = ''
     p.stderr?.on('data', (d: Buffer) => {
@@ -242,13 +242,13 @@ function defaultTerminate(deps: ShellHostDeps): (agentId: string, job: ShellJob)
         console.warn(`[shells] ${job.id}: ${parsed.reason}`)
         return
       }
-      await dockerArgvExit(activeBoxEngine().argv.killGroup(BOX_CONTAINER, parsed.pgid, 'TERM'))
+      await dockerArgvExit(requireBoxEngine().argv.killGroup(BOX_CONTAINER, parsed.pgid, 'TERM'))
       for (let i = 0; i < 10; i++) {
         await sleep(500)
         // segnale 0 = sola esistenza del gruppo (rc != 0, docker incluso, = morto)
-        if (await dockerArgvExit(activeBoxEngine().argv.killGroup(BOX_CONTAINER, parsed.pgid, '0')) !== 0) return
+        if (await dockerArgvExit(requireBoxEngine().argv.killGroup(BOX_CONTAINER, parsed.pgid, '0')) !== 0) return
       }
-      await dockerArgvExit(activeBoxEngine().argv.killGroup(BOX_CONTAINER, parsed.pgid, 'KILL'))
+      await dockerArgvExit(requireBoxEngine().argv.killGroup(BOX_CONTAINER, parsed.pgid, 'KILL'))
       return
     }
     const pgid = parsed.ok ? parsed.pgid : job.pid
@@ -318,7 +318,7 @@ function defaultShellLaunch(mode: 'host' | 'box'): NonNullable<ShellHostDeps['la
       // pid/log/exit nel box. F2: nel client docker sull'HOST restano il
       // daemon + i SOLI segreti; HOME del bot viaggia col valore nell'argv
       // (-e HOME=/box/home/<id>)
-      const r = await dockerArgvRun(activeBoxEngine().argv.execBackground(BOX_CONTAINER, command, { workdir: home, env: env2 }, p), dockerClientEnv(env2))
+      const r = await dockerArgvRun(requireBoxEngine().argv.execBackground(BOX_CONTAINER, command, { workdir: home, env: env2 }, p), dockerClientEnv(env2))
       if (r.exitCode !== 0) return { ok: false, exitCode: r.exitCode, stderr: r.stderr }
       return { ok: true, pid: null }
     }

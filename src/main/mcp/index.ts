@@ -16,7 +16,7 @@
 // un server in attesa di chiavi/variabili (needsAuth) non è offerto al modello.
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 // fase rilascio (A7): docker fuori dal PATH del Terminale
-import { activeBoxEngine } from '../sandbox/engine'
+import { requireBoxEngine } from '../sandbox/engine'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js'
@@ -279,7 +279,7 @@ export function boxOwnerOfWorkdir(box: { workdir: string; home?: string }): stri
 export function boxStdioArgv(cfg: McpServerConfig, stdioEnv?: Record<string, string>): string[] {
   const box = cfg.box!
   const envKeys = stdioEnv && Object.keys(stdioEnv).length ? Object.keys(stdioEnv) : box.envKeys
-  return activeBoxEngine().argv.stdioMcp({ ...box, envKeys })
+  return requireBoxEngine().argv.stdioMcp({ ...box, envKeys })
 }
 
 export function listServers(): McpServerConfig[] {
@@ -370,7 +370,7 @@ async function egressEnvOf(cfg: McpServerConfig): Promise<Record<string, string>
   const allow = (): readonly string[] => mcpEgressAllowHosts(egress.allowHosts, installedNow())
   const port = await ensureMcpEgressProxy(cfg.id, allow)
   let proxyUrl = `http://host.docker.internal:${port}`
-  if (activeBoxEngine().id === 'apple-container' && sandboxNetwork() === 'bridge') {
+  if (requireBoxEngine().id === 'apple-container' && sandboxNetwork() === 'bridge') {
     const { boxNetworkGateway, boxNetworkSubnet, ensureAppleBoxNetwork } = await import('../sandbox/apple-container-engine')
     const { runDockerRaw } = await import('../sandbox')
     let gw = boxNetworkGateway()
@@ -422,8 +422,8 @@ async function connect(cfg: McpServerConfig): Promise<Client> {
       const argv = boxStdioArgv(cfg, stdioEnv)
       await client.connect(
         stdioEnv && Object.keys(stdioEnv).length
-          ? new StdioClientTransport({ command: activeBoxEngine().command(), args: argv, env: { ...activeBoxEngine().childEnv(process.env), ...stdioEnv } as Record<string, string> })
-          : new StdioClientTransport({ command: activeBoxEngine().command(), args: argv })
+          ? new StdioClientTransport({ command: requireBoxEngine().command(), args: argv, env: { ...requireBoxEngine().childEnv(process.env), ...stdioEnv } as Record<string, string> })
+          : new StdioClientTransport({ command: requireBoxEngine().command(), args: argv })
       )
       return client
     }

@@ -45,6 +45,8 @@ describe('D7: l\'argv del collegamento /workspace → /box/workspace, per OGNI m
 })
 
 const { ensureBoxWorkspaceLink, setBoxWorkspaceLinkedForTests, workspaceNameForPrompt } = await import('../index')
+// B1 (fase box-motore-auto): l'auto non ha più un motore di default — il default di QUESTI test è Docker
+;(await import('../engine')).setActiveEngineForTests('docker')
 
 describe('D7: l\'ensure del collegamento — due avvii, nessun errore, ln UNA volta sola', () => {
   type Call = { argv: string[] }

@@ -25,12 +25,15 @@ const facts = (over: Partial<import('../engine').BoxEngineFacts> = {}): import('
 
 // sandbox.mode pilotabile (la migrazione 'docker' → 'box' si prova SENZA store)
 const mode = vi.hoisted(() => ({ value: 'host' as string }))
+// B1 (fase box-motore-auto): anche sandbox.engine è pilotabile (auto | docker | apple-container)
+const engineSetting = vi.hoisted(() => ({ value: 'auto' as string }))
 vi.mock('../../store/db', () => ({
-  getSetting: (key: string, fallback: unknown) => (key === 'sandbox.mode' ? mode.value : fallback),
+  getSetting: (key: string, fallback: unknown) =>
+    key === 'sandbox.mode' ? mode.value : key === 'sandbox.engine' ? engineSetting.value : fallback,
   dataDir: () => '/tmp/sandbot-engine-test'
 }))
 
-const { selectBoxEngine, appleContainerState, macOsMajorFromDarwin, activeBoxEngine, setActiveEngineForTests, dockerEngine, appleContainerEngine } = await import('../engine')
+const { selectBoxEngine, appleContainerState, macOsMajorFromDarwin, activeBoxEngine, setActiveEngineForTests, dockerEngine, appleContainerEngine, requireBoxEngine, NoBoxEngineError } = await import('../engine')
 import type { BoxEngineArgv } from '../engine'
 const { sandboxMode } = await import('../index')
 
@@ -51,12 +54,16 @@ describe('BX1: la scelta del motore (selectBoxEngine, pura)', () => {
     expect(selectBoxEngine('auto', facts({ containerInstalled: false }))).toBe('docker')
   })
 
-  it('auto: container installato ma servizio spento → docker se risponde', () => {
-    expect(selectBoxEngine('auto', facts({ containerServiceRunning: false }))).toBe('docker')
+  // B1 (fase box-motore-auto): Docker ESCE dall'auto. PRIMA (beta.23, 28/11,
+  // chat «eBay Weekly Check») Apple era installato ma spento, la sonda sceglieva
+  // docker, Docker non girava e OGNI comando moriva su «box image build …
+  // failed … (docker build)».
+  it('auto: IL CASO VERO — Apple supportato e installato, servizio SPENTO, docker risponde → apple-container (prima: docker)', () => {
+    expect(selectBoxEngine('auto', facts({ containerServiceRunning: false }))).toBe('apple-container')
   })
 
-  it('auto: kernel mancante → NON pronto: docker se risponde (il kernel si installa solo col consenso)', () => {
-    expect(selectBoxEngine('auto', facts({ containerKernelOk: false }))).toBe('docker')
+  it('auto: Apple installato ma kernel mancante → apple-container lo stesso (il kernel lo mette la preparazione, mai il passaggio a Docker)', () => {
+    expect(selectBoxEngine('auto', facts({ containerKernelOk: false }))).toBe('apple-container')
   })
 
   it('auto: niente container e Docker non risponde → NESSUN motore (si resta in host)', () => {
@@ -82,6 +89,20 @@ describe('BX1: la scelta del motore (selectBoxEngine, pura)', () => {
 
   it('apple-container esplicito ma macOS < 26 → null (unsupported)', () => {
     expect(selectBoxEngine('apple-container', facts({ macOsMajor: 15 }))).toBeNull()
+  })
+
+  it('B1: Apple installato, SPENTO e senza kernel, e docker NON risponde → apple-container lo stesso (mai «nessun motore» con Apple installato)', () => {
+    expect(selectBoxEngine('auto', facts({ containerServiceRunning: false, containerKernelOk: false, dockerResponds: false }))).toBe('apple-container')
+  })
+
+  it('B1: Apple NON supportato (macOS 15, Intel) → docker se risponde: le macchine vecchie restano coperte', () => {
+    expect(selectBoxEngine('auto', facts({ macOsMajor: 15, containerInstalled: false }))).toBe('docker')
+    expect(selectBoxEngine('auto', facts({ arch: 'x64', containerInstalled: false }))).toBe('docker')
+  })
+
+  it('B1: Apple non installato → docker se risponde; docker spento → NESSUN motore', () => {
+    expect(selectBoxEngine('auto', facts({ containerInstalled: false }))).toBe('docker')
+    expect(selectBoxEngine('auto', facts({ containerInstalled: false, dockerResponds: false }))).toBeNull()
   })
 })
 
@@ -173,16 +194,47 @@ describe('BX1: il motore attivo (activeBoxEngine) e i due moduli motore', () => 
     }
   })
 
-  it('auto non ancora sondato → il motore di DEFAULT è docker (comportamento di oggi)', () => {
+  // B1 (fase box-motore-auto): activeBoxEngine() NON torna più a docker «per
+  // default» — con NESSUN motore risponde null, e chi chiama dà l'errore chiaro
+  it('B1: auto non ancora sondato → NESSUN motore (prima: docker «per default»)', () => {
     setActiveEngineForTests(null)
-    expect(activeBoxEngine().id).toBe('docker')
+    expect(activeBoxEngine()).toBeNull()
   })
 
-  it('la sonda dell\'auto può fissare apple-container e poi tornare', () => {
+  it('B1: la sonda dell\'auto fissa apple-container, poi può tornare a nessun motore', () => {
     setActiveEngineForTests('apple-container')
-    expect(activeBoxEngine().id).toBe('apple-container')
+    expect(activeBoxEngine()?.id).toBe('apple-container')
+    setActiveEngineForTests('docker')
+    expect(activeBoxEngine()?.id).toBe('docker')
     setActiveEngineForTests(null)
-    expect(activeBoxEngine().id).toBe('docker')
+    expect(activeBoxEngine()).toBeNull()
+  })
+
+  it('B1: l\'esplicito resta com\'è — docker SEMPRE (la scelta dell\'utente), apple-container sempre', () => {
+    setActiveEngineForTests(null)
+    engineSetting.value = 'docker'
+    expect(activeBoxEngine()?.id).toBe('docker')
+    engineSetting.value = 'apple-container'
+    expect(activeBoxEngine()?.id).toBe('apple-container')
+    engineSetting.value = 'auto'
+  })
+
+  it('B1: requireBoxEngine senza motore → l\'errore chiaro col CODICE (B3 lo traduce), senza la parola docker nel testo', () => {
+    setActiveEngineForTests(null)
+    let caught: unknown = null
+    try {
+      requireBoxEngine()
+    } catch (e) {
+      caught = e
+    }
+    expect(caught).toBeInstanceOf(NoBoxEngineError)
+    expect((caught as { code: string }).code).toBe('BOX_NO_ENGINE')
+    expect((caught as Error).message).not.toMatch(/docker/i)
+    expect((caught as Error).message).toMatch(/Settings → Bots' computer/)
+    // con un motore torna quel motore, senza errori
+    setActiveEngineForTests('docker')
+    expect(requireBoxEngine().id).toBe('docker')
+    setActiveEngineForTests(null)
   })
 })
 

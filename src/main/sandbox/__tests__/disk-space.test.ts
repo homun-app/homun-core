@@ -23,6 +23,8 @@ vi.mock('../../store/db', () => ({
 
 const disk = await import('../disk-space')
 const { ensureBoxContainer, setDockerRunnerForTests, boxImage, resetBotHomesForTests } = await import('../index')
+// B1 (fase box-motore-auto): l'auto non ha più un motore di default — questi test assumono Docker
+;(await import('../engine')).setActiveEngineForTests('docker')
 const { BOX_CONTAINER, boxImageTag } = await import('../docker-argv')
 
 const IMG = boxImageTag('FROM mcr.microsoft.com/playwright:v1.64.1-noble')

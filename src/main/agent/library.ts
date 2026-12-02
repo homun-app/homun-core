@@ -15,7 +15,7 @@
 // (store/library); un documento archiviato si legge e si riscrive ancora.
 import { createHash } from 'node:crypto'
 // fase rilascio (A7): docker fuori dal PATH del Terminale
-import { activeBoxEngine } from '../sandbox/engine'
+import { requireBoxEngine } from '../sandbox/engine'
 import { join, extname, basename } from 'node:path'
 import { mkdirSync, readFileSync, writeFileSync, statSync, readdirSync, createReadStream, existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
@@ -394,7 +394,7 @@ export async function saveFileFromBox(
     const stat = deps.dockerStatSize ?? (async (agent, p) => {
       const { runDockerArgv } = await import('../sandbox')
       const { BOX_CONTAINER } = await import('../sandbox/docker-argv')
-      const r = await runDockerArgv(activeBoxEngine().argv.statSize(BOX_CONTAINER, p), { timeoutMs: 15_000 })
+      const r = await runDockerArgv(requireBoxEngine().argv.statSize(BOX_CONTAINER, p), { timeoutMs: 15_000 })
       const n = Number(r.stdout.trim())
       return r.exitCode === 0 && Number.isFinite(n) ? n : null
     })
@@ -422,7 +422,7 @@ export async function saveFileFromBox(
     const cp = deps.dockerCp ?? (async (boxPath, dest) => {
       const { BOX_CONTAINER } = await import('../sandbox/docker-argv')
       const { execFile } = await import('node:child_process')
-      const engine = activeBoxEngine()
+      const engine = requireBoxEngine()
       await new Promise<void>((resolveP, rejectP) => {
         execFile(engine.command(), engine.argv.cpFromBox(BOX_CONTAINER, boxPath, dest), { env: engine.childEnv(process.env) }, (err) => (err ? rejectP(err) : resolveP()))
       })

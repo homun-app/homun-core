@@ -42,6 +42,8 @@ import {
 } from '../../main/agent/terminal'
 import { UiError } from '../../shared/ui-text'
 import { dockerTerminalArgv, BOX_CONTAINER, TERMINAL_PROGRAM_PY } from '../../main/sandbox/docker-argv'
+// B1 (fase box-motore-auto): l'auto non ha più un motore di default — questi test assumono Docker
+;(await import('../../main/sandbox/engine')).setActiveEngineForTests('docker')
 
 /** Frame client→server MASCHERATO (RFC 6455 §5.1). */
 function maskedFrame(opcode: number, payload: Buffer): Buffer {
