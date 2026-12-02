@@ -44,7 +44,7 @@ import {
 import { composioGateway } from '../connectors/composio-gateway'
 import { deniedRepeatRefusal, repeatsDeniedAction } from './composio-trust'
 import { llmStream, type ChatMessage, type ToolCall } from './llm'
-import { systemPrompt, secondaryPrompts, mainAgentSection, withLanguage, ROUTINE_SILENT_REPLY_GUIDANCE } from './prompts'
+import { systemPrompt, secondaryPrompts, mainAgentSection, withLanguage, ROUTINE_SILENT_REPLY_GUIDANCE, macFoldersBlock } from './prompts'
 // fase use-app (U1/U4): i rifiuti del loop per Homun stesso e per il tetto
 // degli errori di Accessibilità
 import { KEYBOARD_MOUSE_ACTIONS, ACCESSIBILITY_RESULT, HOMUN_SELF_RESULT, isHomunAppName } from '../computeruse'
@@ -175,7 +175,7 @@ import { ensureLocalTurnProvider } from '../../daemon/local-model'
 // di chat vengono rifiutati PRIMA di permessi e card, senza il valore
 import { hasExternalEvento, argGuardVerdict, redactGuardedArgs, userChatTextsOf } from './arg-guard'
 import { builtinGroupOf } from './core-tools'
-import type { Approval, ProviderConfig, SandbotEvent, SendMessagePayload, TurnEnd, ReadingPageMeta, TranscriptEntry, TurnRetry } from '../../shared/types'
+import type { Approval, AgentFolderInfo, ProviderConfig, SandbotEvent, SendMessagePayload, TurnEnd, ReadingPageMeta, TranscriptEntry, TurnRetry } from '../../shared/types'
 // fase 12: sottoagenti — policy pura del figlio, store del registro, formatters
 import {
   subagentToolDenyReason, subagentBriefError, subagentClosure, autoCloseSummary,
@@ -2262,6 +2262,21 @@ export async function runTurn(agentId: string, userText: string, emit: Emitter, 
       builtins = builtins.filter((t) => t.name !== 'use-app')
       browserDefs = browserDefs.filter((t) => t.name !== 'computer_observe' && t.name !== 'computer_act')
     }
+    // fase cartelle-mac (CM7): le cartelle collegate al bot. Con almeno una
+    // il gruppo «mac» si attiva DA SOLO (gli strumenti dei file stanno
+    // nell'elenco del turno, senza find_tools) e il prompt porta la sezione
+    // «I file del Mac»; l'ELENCO con il permesso viaggia in fondo, nel blocco
+    // variabile (il prompt fisso non cambia a ogni collegamento). Solo nei
+    // bot normali: il figlio non ha gli strumenti del Mac. Se lo store non
+    // risponde, il prompt resta quello di base
+    let macFolders: AgentFolderInfo[] = []
+    if (opts.subagent === undefined) {
+      try {
+        macFolders = (await import('./linked-folders')).linkedFolders(agentId)
+      } catch {
+        macFolders = []
+      }
+    }
     // fase token (T0/T1/T2): l'elenco del turno lo costruisce l'UNICA fonte
     // pura assembleTurnTools (turn-tools.ts) — la stessa che chiama l'eval
     // (T7) e che misura scripts/turn-tokens.ts: nucleo T1, find_tools con
@@ -2298,6 +2313,8 @@ export async function runTurn(agentId: string, userText: string, emit: Emitter, 
                   (opts.initiator === 'SUBAGENTS_DONE' || openSubagentsOf(db(), agentId) > 0)) {
                 groups.push('subagents')
               }
+              // fase cartelle-mac (CM7): con le cartelle collegate gli strumenti dei file servono subito
+              if (opts.subagent === undefined && macFolders.length > 0 && !groups.includes('mac')) groups.push('mac')
               return groups
             })(),
             ...(opts.subagent !== undefined ? { subagent: true } : {}),
@@ -2417,7 +2434,10 @@ export async function runTurn(agentId: string, userText: string, emit: Emitter, 
       // PRESENTE nel turno (stesso ordine dell'indice di find_tools)
       // fase token · nucleo (R8.2): i punti 1-3 della guida sono nel prompt
       // del bot NORMALE (spawn_subagent sta nel suo nucleo)
-      systemText = systemPrompt(agent, { main: isMain, teams: opts.groupTurn !== undefined, subagents: opts.groupTurn === undefined, groups: turnCatalog.map((g) => g.id) }) +
+      // fase cartelle-mac (CM7): la sezione «I file del Mac» solo con il gruppo mac attivo (cartelle collegate o find_tools)
+      systemText = systemPrompt(agent, { main: isMain, teams: opts.groupTurn !== undefined, subagents: opts.groupTurn === undefined, groups: turnCatalog.map((g) => g.id), mac: assembledActiveGroups.includes('mac') }) +
+        // l'ELENCO delle cartelle collegate (variabile, cambia solo quando l'utente le cambia): prima delle sezioni che cambiano più spesso
+        (macFolders.length ? `\n${macFoldersBlock(macFolders.map((f) => ({ shortPath: f.shortPath, mode: f.mode })))}` : '') +
         mainSection + buildSkillsSection(agentId) + connectorsSection +
         (connectionsNow ? `\n${connectionsNow}` : '') +
         await buildMemorySection(agentId)

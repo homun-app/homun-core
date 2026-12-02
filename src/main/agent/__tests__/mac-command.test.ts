@@ -158,8 +158,8 @@ describe('CM6: l’esecuzione — dentro la sandbox, con il profilo del bot', ()
     expect(SPAWNED).toHaveLength(1)
     expect(SPAWNED[0]!.argv[0]).toBe('/bin/bash')
     expect(SPAWNED[0]!.cwd).toBe(HOME)
-    const { TMPDIR: tmp } = SPAWNED[0]!.env // la temporanea del comando, come la riceve il processo
-    expect(typeof tmp).toBe('string')
+    const { TMPDIR } = SPAWNED[0]!.env // la temporanea del comando, come la riceve il processo
+    const tmp = String(TMPDIR)
     expect(tmp.startsWith(realpathSync.native(SCARTIRAPIDE))).toBe(true)
     expect(existsSync(tmp)).toBe(false)
     expect((m.wraps[0]!.config as { filesystem: { allowWrite: string[] } }).filesystem.allowWrite).toContain(tmp)

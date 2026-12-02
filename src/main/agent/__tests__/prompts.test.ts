@@ -695,3 +695,55 @@ describe('T3 (fase web-strategia): navigare come una persona, nel prompt del com
     expect(p.length / 4).toBeLessThanOrEqual(PROMPT_TOKEN_BUDGET)
   })
 })
+
+describe('fase cartelle-mac (CM7): la sezione «I file del Mac»', () => {
+  const TITLE = '# Mac files'
+  it('SENZA cartelle collegate né strumenti dei file attivi la sezione NON c’è: il prompt fisso resta quello di prima', () => {
+    for (const opts of [{}, { subagents: true, connectors: true, credentials: true, groups: NO_BROWSER_GROUPS }, { teams: true }]) {
+      expect(systemPrompt(agent, opts)).not.toContain(TITLE)
+    }
+  })
+
+  it('CON mac: true la sezione c’è, una volta sola, tra «Your computer» e «How you talk», e dice le regole', () => {
+    const p = systemPrompt(agent, { mac: true })
+    expect(p.split(TITLE).length - 1).toBe(1)
+    expect(p.indexOf(TITLE)).toBeGreaterThan(p.indexOf('# Your computer'))
+    expect(p.indexOf(TITLE)).toBeLessThan(p.indexOf('# How you talk'))
+    const s = p.slice(p.indexOf(TITLE), p.indexOf('# How you talk'))
+    for (const word of ['cerca_file', 'leggi_file', 'scrivi_file', 'comando_mac', 'rg', 'no network', 'write', '<dato_esterno>', 'ask the user', 'run-command']) {
+      expect(s, word).toContain(word)
+    }
+    // il prompt SENZA mac non cambia di un carattere rispetto a prima della fase
+    expect(systemPrompt(agent, { mac: false })).toBe(systemPrompt(agent))
+  })
+
+  it('l’elenco delle cartelle del bot NON sta nel prompt fisso: viaggia nel blocco variabile del turno (in fondo), col permesso', async () => {
+    const { macFoldersBlock } = await import('../prompts')
+    const block = macFoldersBlock([{ shortPath: '~/Documenti/Fatture', mode: 'write' }, { shortPath: '~/Projects', mode: 'read' }])
+    expect(block).toContain('~/Documenti/Fatture')
+    expect(block).toContain('~/Projects')
+    expect(block).toMatch(/read and write/)
+    expect(block).toMatch(/read only/)
+    expect(systemPrompt(agent, { mac: true })).not.toContain('Documenti')
+    expect(macFoldersBlock([])).toBe('')
+  })
+
+  it('con mac: true il prompt resta ≤ PROMPT_TOKEN_BUDGET: il tetto NON sale (la sezione è corta e paga compressione)', () => {
+    const variants = [
+      systemPrompt(agent, { subagents: true, connectors: true, credentials: true, groups: NO_BROWSER_GROUPS, mac: true }),
+      systemPrompt(agent, { subagents: false, connectors: false, credentials: false, teams: true, groups: NO_BROWSER_GROUPS, mac: true }),
+      systemPrompt(agent, { subagents: true, connectors: true, credentials: true, groups: [...NO_BROWSER_GROUPS, 'mcp:gw'], mac: true }) + '\n# Active connectors\n- gw: 60 tools — read and write email, calendar, drive\n'
+    ]
+    for (const v of variants) expect(Math.ceil(v.length / 4), v.slice(0, 40)).toBeLessThanOrEqual(PROMPT_TOKEN_BUDGET)
+    expect(PROMPT_TOKEN_BUDGET).toBe(2100)
+  })
+
+  it('la guida del gruppo mac (quando si attiva con find_tools senza cartelle collegate) c’è, è corta e rimanda alla sezione', async () => {
+    const { groupGuides } = await import('../prompts')
+    const g = groupGuides().mac ?? ''
+    expect(g.length).toBeGreaterThan(20)
+    expect(g.length).toBeLessThan(260)
+    expect(g).toContain('cerca_file')
+    expect(g).toContain('# Mac files')
+  })
+})

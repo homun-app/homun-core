@@ -15,8 +15,9 @@
 // Il binario di rg è quello di @vscode/ripgrep (fuori dall'asar nell'app).
 import { spawn } from 'node:child_process'
 import { extname } from 'node:path'
-import { rgPath } from '@vscode/ripgrep'
 import { folderBoundary, shortenHomePath, withinFolders, type BoundaryContext } from './folder-boundary'
+// CM7: i motori (rg, Spotlight) stanno dietro l'interfaccia per OS
+import { defaultRunnersOf, hostSearchEngine, type HostRunners } from './host-engines'
 
 export const FILE_SEARCH_MAX_RESULTS = 200
 export const FILE_SEARCH_TIMEOUT_MS = 20_000
@@ -43,9 +44,10 @@ export interface FileSearchDeps {
   turnFolders?: string[]
   /** il contesto del confine (default: quello vero) */
   ctx?: BoundaryContext
+  /** null: senza Spotlight (l'OS non lo ha) — si resta su rg e lo si dice */
   rg?: Runner
-  mdfind?: Runner
-  mdls?: Runner
+  mdfind?: Runner | null
+  mdls?: Runner | null
   /** il tempo massimo della chiamata (default 20 s) */
   timeoutMs?: number
 }
@@ -99,11 +101,8 @@ export const spawnRunner = (bin: string): Runner => (argv, { timeoutMs }) => new
   p.on('close', (code) => { clearTimeout(timer); resolve({ stdout, exitCode: code ?? -1, ...(timedOut ? { timedOut: true } : {}) }) })
 })
 
-export const defaultRunners = (): { rg: Runner; mdfind: Runner; mdls: Runner } => ({
-  rg: spawnRunner(rgPath),
-  mdfind: spawnRunner('/usr/bin/mdfind'),
-  mdls: spawnRunner('/usr/bin/mdls')
-})
+/** I motori dell'host (CM7: dall'interfaccia per OS — su macOS rg e Spotlight, altrove rg solo). */
+export const defaultRunners = (): HostRunners => defaultRunnersOf(hostSearchEngine())
 
 /**
  * cerca_file. `agentId` serve per le cartelle del bot quando `deps.folders` non
@@ -133,8 +132,8 @@ export async function searchFiles(agentId: string, input: Record<string, unknown
 
   const runners = defaultRunners()
   const rg = deps.rg ?? runners.rg
-  const mdfind = deps.mdfind ?? runners.mdfind
-  const mdls = deps.mdls ?? runners.mdls
+  const mdfind = deps.mdfind === undefined ? runners.mdfind : deps.mdfind
+  const mdls = deps.mdls === undefined ? runners.mdls : deps.mdls
   const timeoutMs = deps.timeoutMs ?? FILE_SEARCH_TIMEOUT_MS
   const deadline = Date.now() + timeoutMs
   const remaining = (): number => deadline - Date.now()
@@ -190,6 +189,11 @@ export async function searchFiles(agentId: string, input: Record<string, unknown
   /** Spotlight sul contenuto di PDF e Office: una volta per cartella, solo se l'indice la copre. */
   const spotlight = async (folder: string): Promise<void> => {
     const tail = `PDF and Office content was not searched there.`
+    // CM7: l'OS senza Spotlight (interfaccia per OS): resta rg, e lo si dice
+    if (!mdfind || !mdls) {
+      notes.push(`Spotlight is not available on this system: ${tail}`)
+      return
+    }
     try {
       const m = await run(mdls, ['-name', 'kMDItemFSIsContentIndexed', '-raw', folder])
       if (m.timedOut) {

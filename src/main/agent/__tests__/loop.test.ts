@@ -10249,3 +10249,69 @@ describe('fase cartelle-mac (CM6): comando_mac nel loop — due livelli di appro
     expect(msgs.filter((c) => c.includes('did not allow') && c.includes('Exit code: 0.'))).toHaveLength(2)
   })
 })
+
+describe('fase cartelle-mac (CM7): il bot sa cosa può fare — la sezione «I file del Mac» e l’elenco delle cartelle', () => {
+  const TMP = mkdtempSync(join(TEST_TMP_BASE, 'sandbot-loop-mac-prompt-'))
+  const HOME = join(realpathSync(TMP), 'macHome')
+  const DOCUMENTI = join(HOME, 'Documents')
+  const FOLDERS = [{ path: DOCUMENTI, name: 'Documents', shortPath: '~/Documents', mode: 'write' as const, addedAt: 1 }]
+  let setFolderBoundaryContextForTests: typeof import('../linked-folders').setFolderBoundaryContextForTests
+  let linked = false
+  const systemOf = (i: number): string => String(h.llm.calls[i]![0]!.content)
+  const toolNames = (i: number): string[] => (h.llm.toolsList![i] as Array<{ name: string }>).map((t) => t.name)
+  const toolResultsOf = (i: number): string[] => (h.llm.calls[i] ?? []).filter((m) => m?.role === 'tool').map((m) => String(m?.content))
+  beforeAll(async () => {
+    mkdirSync(DOCUMENTI, { recursive: true })
+    ;({ setFolderBoundaryContextForTests } = await import('../linked-folders'))
+    setFolderBoundaryContextForTests!({ home: HOME, dataDir: join(HOME, 'data'), realpath: (p: string): string => realpathSync(p) })
+  })
+  afterAll(() => {
+    setFolderBoundaryContextForTests?.(null)
+    rmSync(TMP, { recursive: true, force: true })
+  })
+  beforeEach(async () => {
+    // lo store del loop è finto: le cartelle collegate entrano da qui (il resto del modulo è quello vero)
+    const real = await import('../linked-folders')
+    vi.doMock('../linked-folders', () => ({ ...real, linkedFolders: () => (linked ? FOLDERS : []) }))
+  })
+  afterEach(() => vi.doUnmock('../linked-folders'))
+
+  it('CON cartelle collegate: la sezione «# Mac files» nel prompt, l’ELENCO in fondo col permesso, e il gruppo mac attivo (gli strumenti nell’elenco del turno, senza find_tools)', async () => {
+    linked = true
+    h.llm.queue = [{ text: '.' }]
+    await runTurn(AGENT, 'ciao', emit)
+    const system = systemOf(0)
+    expect(system).toContain('# Mac files')
+    expect(system.indexOf('# Mac files')).toBeGreaterThan(system.indexOf('# Your computer'))
+    expect(system.indexOf('# Mac files')).toBeLessThan(system.indexOf('# How you talk'))
+    // l'elenco è un blocco a parte, DOPO la parte fissa (il prompt fisso non cambia a ogni collegamento)
+    expect(system.indexOf('# Linked Mac folders')).toBeGreaterThan(system.indexOf('# Limits'))
+    expect(system).toContain('# Linked Mac folders\n- ~/Documents (read and write)')
+    expect(system).not.toContain('- mac: find files on the user Mac') // la riga «quando» di un gruppo già attivo è doppia
+    expect(toolNames(0)).toEqual(expect.arrayContaining(['cerca_file', 'leggi_file', 'scrivi_file', 'comando_mac']))
+  })
+
+  it('SENZA cartelle collegate: niente sezione né elenco; il gruppo mac resta da scoprire con find_tools (la riga «quando» c’è)', async () => {
+    linked = false
+    h.llm.queue = [{ text: '.' }]
+    await runTurn(AGENT, 'ciao', emit)
+    expect(systemOf(0)).not.toContain('# Mac files')
+    expect(systemOf(0)).not.toContain('# Linked Mac folders')
+    expect(systemOf(0)).toContain('- mac: find files on the user Mac')
+    expect(toolNames(0)).not.toContain('cerca_file')
+    expect(toolNames(0)).toContain('find_tools')
+  })
+
+  it('il gruppo attivato con find_tools (senza cartelle) porta la sezione dal turno dopo, senza elenco; la guida del gruppo entra nel result dell’attivazione', async () => {
+    linked = false
+    h.llm.queue = [{ toolCalls: [{ id: 'f0', name: 'find_tools', arguments: JSON.stringify({ group: 'mac' }) }] }, { text: '.' }, { text: '.' }]
+    await runTurn(AGENT, 'usa i file del mac', emit)
+    expect(toolResultsOf(1).some((c) => c.includes('# Mac files') && c.includes('comando_mac'))).toBe(true) // la guida del gruppo sta nel result dell'attivazione
+    await runTurn(AGENT, 'ancora', emit)
+    const last = h.llm.calls.length - 1
+    expect(systemOf(last)).toContain('# Mac files')
+    expect(systemOf(last)).not.toContain('# Linked Mac folders')
+    expect(systemOf(last)).not.toContain('- mac: find files on the user Mac')
+    expect(toolNames(last)).toEqual(expect.arrayContaining(['cerca_file', 'leggi_file', 'scrivi_file', 'comando_mac']))
+  })
+})

@@ -70,6 +70,13 @@ const macSearchEngine: HostSearchEngine = {
   ripgrepDir
 }
 
+/**
+ * I motori di ricerca per un OS: quelli del motore, o rg da solo dove il
+ * motore non c'è (Spotlight null: cerca_file resta su rg e lo dice).
+ */
+export const defaultRunnersOf = (engine: HostSearchEngine | null): HostRunners =>
+  engine ? engine.runners() : { rg: spawnRunner(rgPath), mdfind: null, mdls: null }
+
 /** Il motore di ricerca dell'host, o null (OS senza: cerca_file usa rg e lo dice). */
 export function hostSearchEngine(platform: string = process.platform): HostSearchEngine | null {
   return hostOsOf(platform) === 'macos' ? macSearchEngine : null

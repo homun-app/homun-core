@@ -263,3 +263,29 @@ describe('CM2: cerca_file — cartella, argomenti e tetto', () => {
     }
   })
 })
+
+describe('CM7: searchEngine dietro l\'interfaccia per OS (host-engines.ts)', () => {
+  it('solo macOS ha il motore: altrove null, e defaultRunners(null) dà rg SENZA Spotlight', async () => {
+    const { hostSearchEngine, defaultRunnersOf } = await import('../host-engines')
+    expect(hostSearchEngine('darwin')?.spotlight).toBe(true)
+    expect(hostSearchEngine('linux')).toBeNull()
+    expect(hostSearchEngine('win32')).toBeNull()
+    const r = defaultRunnersOf(null)
+    expect(typeof r.rg).toBe('function')
+    expect(r.mdfind).toBeNull()
+    expect(r.mdls).toBeNull()
+    const mac = hostSearchEngine('darwin')!.runners()
+    expect(typeof mac.mdfind).toBe('function')
+    expect(typeof mac.mdls).toBe('function')
+  })
+
+  it('senza Spotlight (OS senza): cerca_file per contenuto resta su rg e lo DICE nel risultato (non «non indicizzata»)', async () => {
+    RISPOSTE.set(`rg|${PROGETTO}`, { stdout: `${join(PROGETTO, 'a.txt')}\n`, exitCode: 0 })
+    const r = await pure.searchFiles('bot', { query: 'fattura', tipo: 'contenuto' }, deps({ folders: [PROGETTO], mdfind: null, mdls: null }))
+    expect(r.ok).toBe(true)
+    expect(r.output).toMatch(/Spotlight is not available on this system/)
+    expect(r.output).not.toMatch(/does not index/)
+    expect(CALLS.some((c) => c[0] === 'rg' && c[1] === '-l')).toBe(true)
+    expect(CALLS.some((c) => c[0] === 'mdfind' || c[0] === 'mdls')).toBe(false)
+  })
+})
