@@ -48,7 +48,7 @@ import { systemPrompt, secondaryPrompts, mainAgentSection, withLanguage, ROUTINE
 // fase use-app (U1/U4): i rifiuti del loop per Homun stesso e per il tetto
 // degli errori di Accessibilità
 import { KEYBOARD_MOUSE_ACTIONS, ACCESSIBILITY_RESULT, HOMUN_SELF_RESULT, isHomunAppName } from '../computeruse'
-import { toolDefs, executeTool, quarantinedMemoryNotice } from './tools'
+import { toolDefs, executeTool, quarantinedMemoryNotice, type ToolTurnContext } from './tools'
 import * as permissions from './permissions'
 // fase 16c (C1/C3.3): i provider si leggono dal modulo providers (vista del
 // daemon, chiavi in memoria) — MAI dallo store grezzo, che non ha la chiave
@@ -481,6 +481,12 @@ interface Running {
   superseded?: boolean
   /** fase 8 (punto 2): chiavi concesse "per questo turno" (in memoria, mai nel DB). */
   turnAllows: Set<string>
+  /** fase cartelle-mac (CM5): le cartelle concesse «Solo questa volta» (per il turno, in memoria, mai nel DB). */
+  turnFolders: Set<string>
+  /** fase cartelle-mac (CM5): le cartelle di cui l'utente ha detto di no (o non ha risposto) in questo turno: niente seconda card. */
+  /** fase cartelle-mac (CM5): il MODO con cui ogni card in attesa è stata risolta (link/turn/…): la card di permesso lo legge appena si riapre il loop. */
+  approvalModes: Map<string, string>
+  folderAsks: Map<string, 'no' | 'unanswered'>
   /**
    * Fase use-app (U4): errori di Accessibilità già visti in QUESTO turno. A
    * due, le altre azioni di tastiera e mouse non partono nemmeno: senza il
@@ -1216,6 +1222,11 @@ export function sessionKeyOf(facts: {
   return `${facts.agentId}:${facts.agentId}`
 }
 
+/** fase cartelle-mac (CM5): l'esito di cerca_file/leggi_file che apre la card di permesso (senza cartelle, o il percorso fuori da tutte). */
+export function isFolderAskMeta(meta: Record<string, unknown>): boolean {
+  return meta.noFolders === true || meta.outsideFolders === true
+}
+
 export async function runTurn(agentId: string, userText: string, emit: Emitter, images?: string[], opts: RunTurnOptions = {}): Promise<void> {
   const source = opts.source ?? 'user'
   // fase velocità (S1): il turno della traccia e l'indice della chiamata nel
@@ -1321,7 +1332,7 @@ export async function runTurn(agentId: string, userText: string, emit: Emitter, 
   if (!provider) throw new Error('provider not found')
 
   const controller = new AbortController()
-  const run: Running = { controller, approvals: new Map(), turnAllows: new Set(), turnGrantEpoch: 0, composioTrustedApps: new Set(), composioDenied: [], accessibilityFailures: 0, turnImages: new Map(), webReads: new TurnWebReads(), refusedCalls: new Map(), seenUrls: createSeenUrlState() }
+  const run: Running = { controller, approvals: new Map(), turnAllows: new Set(), turnFolders: new Set(), folderAsks: new Map(), approvalModes: new Map(), turnGrantEpoch: 0, composioTrustedApps: new Set(), composioDenied: [], accessibilityFailures: 0, turnImages: new Map(), webReads: new TurnWebReads(), refusedCalls: new Map(), seenUrls: createSeenUrlState() }
   // T5 (fase web-strategia): gli URL del testo di apertura del turno sono
   // VISTI (il messaggio dell'utente, o il BRIEF del figlio: così il figlio
   // eredita gli URL che il padre gli ha messo nel brief)
@@ -1607,6 +1618,53 @@ export async function runTurn(agentId: string, userText: string, emit: Emitter, 
     taskWorking()
     setStatus(agentId, 'thinking', emit)
     return decision
+  }
+
+  /**
+   * fase cartelle-mac (CM5): la CARD DI PERMESSO per una cartella del Mac.
+   * Nasce quando cerca_file o leggi_file non hanno cartelle (o il percorso sta
+   * fuori da tutte): la cartella proposta passa dal confine (folder-ask.ts:
+   * mai una zona segreta, la casa intera o la radice), il turno aspetta la
+   * scelta dell'utente e torna l'esito:
+   *   · 'once' — «Solo questa volta»: la cartella vale per questo turno
+   *     (run.turnFolders, in memoria: niente nel DB);
+   *   · 'link' — «Collega a questo bot»: la cartella la collega la CARD con
+   *     l'RPC di CM1 (agent-folders:add, sola lettura) prima di risolvere;
+   *   · 'no' — «No» (o nessuna risposta): il modello riceve il rifiuto in
+   *     parole, e nello stesso turno quella cartella non chiede più.
+   * `raw` è la cartella proposta dal bot (null: la prima tra Documenti,
+   * Scrivania e Download). È l'ENTRATA pronta per CM6 (comando_mac): la
+   * card è la stessa. Torna null se non c'è niente da proporre.
+   */
+  const askFolderAccess = async (
+    raw: unknown,
+    purpose: 'cerca' | 'leggi',
+    call: { id: string; name: string; arguments: string },
+    input: Record<string, unknown>
+  ): Promise<{ kind: 'result'; output: string; meta: Record<string, unknown> } | { kind: 'rerun'; proposal: import('./folder-ask').FolderProposal }> => {
+    const { proposeFolder, NO_FOLDER_PROPOSAL_OUTPUT, folderRefusedOutput } = await import('./folder-ask')
+    const linked = await import('./linked-folders')
+    const proposal = proposeFolder(raw, purpose, linked.boundaryContext())
+    // niente da proporre (la cartella volata è privata, la casa o la radice): le parole restano allo strumento
+    if (!proposal) return { kind: 'result', output: NO_FOLDER_PROPOSAL_OUTPUT, meta: { folderAsk: 'none' } }
+    // nello stesso turno, su quella cartella, l'utente ha già detto di no (o non ha risposto): niente seconda card
+    if (run.folderAsks.has(proposal.path)) return { kind: 'result', output: folderRefusedOutput(proposal.shortPath, purpose, run.folderAsks.get(proposal.path) === 'no'), meta: { folderAsk: 'no' } }
+    const approval: Approval = { id: randomUUID(), agentId, tool: call.name, input, status: 'pending', createdAt: Date.now() }
+    const cardUi = ui(UI.cardFolderAsk, { scopo: purpose, cartella: proposal.name, percorso: proposal.shortPath })
+    const decision = await awaitCard(approval, 'send-message', formatUi(cardUi, loopUiLanguage()), {
+      tool: call.name, input, ui: cardUi,
+      message: { type: 'folder-ask', purpose, path: proposal.path, name: proposal.name, shortPath: proposal.shortPath, wellKnown: proposal.wellKnown, tool: call.name }
+    })
+    if (decision !== 'allow') {
+      run.folderAsks.set(proposal.path, decision === 'deny' ? 'no' : 'unanswered')
+      return { kind: 'result', output: folderRefusedOutput(proposal.shortPath, purpose, decision === 'deny'), meta: { folderAsk: 'no' } }
+    }
+    // il modo lo scrive l'RPC approvals:resolve (resolutionMode nel meta della
+    // card) e resolveApproval lo lascia anche al turno: la card di permesso lo
+    // legge qui, appena il loop si riapre
+    const entry = getEntries(agentId).find((e) => e.meta?.approvalId === approval.id)
+    if ((run.approvalModes.get(approval.id) ?? entry?.meta?.resolutionMode) !== 'link') run.turnFolders.add(proposal.path)
+    return { kind: 'rerun', proposal }
   }
 
   /**
@@ -5720,8 +5778,10 @@ export async function runTurn(agentId: string, userText: string, emit: Emitter, 
           // correzione B3: il task corrente serve a update_task (dentro un
           // task si chiude SOLO quello); fase 14 (punto 6): contaminato e
           // turno utente servono alle scritture in libreria (tainted)
-          const { output, meta, images } = await executeTool(agentId, call.name, input, {
+          const toolCtx: ToolTurnContext = {
             turnInitiator: opts.initiator,
+            // fase cartelle-mac (CM5): le cartelle concesse per il turno («Solo questa volta»)
+            turnFolders: [...run.turnFolders],
             // fase memoria-engramma (M3): la fonte delle memorie scritte nel
             // turno (homun:chat/<bot>/<entry che apre il turno>)
             ...(turnEntryId ? { turnEntryId } : {}),
@@ -5734,7 +5794,20 @@ export async function runTurn(agentId: string, userText: string, emit: Emitter, 
             ...(source === 'user' && opts.initiator === undefined && !automatic && !untrustedTurn && !contaminated
               ? { routineActivateOk: true }
               : {})
-          })
+          }
+          let executed = await executeTool(agentId, call.name, input, toolCtx)
+          // fase cartelle-mac (CM5): cerca_file o leggi_file senza cartelle (o
+          // con il percorso fuori da tutte) non falliscono: la CARD DI PERMESSO
+          // propone la cartella (quella del bot, o la cartella del file) e la
+          // scelta dell'utente decide se e come rilanciare lo strumento
+          if ((call.name === 'cerca_file' || call.name === 'leggi_file') && isFolderAskMeta(executed.meta)) {
+            const purpose = call.name === 'cerca_file' ? 'cerca' : 'leggi'
+            const raw = call.name === 'cerca_file' ? input.cartella : (executed.meta.parentFolder as { path?: string } | undefined)?.path
+            const asked = await askFolderAccess(raw, purpose, call, input)
+            if (asked.kind === 'result') executed = { output: asked.output, meta: asked.meta, images: [] }
+            else executed = await executeTool(agentId, call.name, input, { ...toolCtx, turnFolders: [...run.turnFolders] })
+          }
+          const { output, meta, images } = executed
           // fase use-app (U4): l'errore di Accessibilità conta nel turno; al
           // PRIMO compare in chat la notice con la via d'uscita («Apri
           // Accessibilità» lo mette la UI dall'id notice.computerAccessibility)
@@ -6357,7 +6430,7 @@ export function resolveApproval(
   agentId: string,
   approvalId: string,
   decision: 'allow' | 'deny',
-  mode: 'once' | 'always' | 'turn' | 'minutes10' | 'mission' | 'site' | 'server-reads' = 'once'
+  mode: 'once' | 'always' | 'turn' | 'minutes10' | 'mission' | 'site' | 'server-reads' | 'link' = 'once'
 ): void {
   const run = running.get(agentId)
   const cb = run?.approvals.get(approvalId)
@@ -6415,5 +6488,6 @@ export function resolveApproval(
       })
       .catch(() => undefined)
   }
+  run.approvalModes.set(approvalId, mode)
   cb(decision)
 }

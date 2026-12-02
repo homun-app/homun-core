@@ -537,6 +537,11 @@ msgstr "{s} s fa"
 
 #. js-lingui-explicit-id
 #: src/shared/ui-messages.ts
+msgid "card.folderAsk"
+msgstr "{scopo, select, cerca {Posso cercare in {cartella}?} leggi {Posso leggere i file in {cartella}?} other {Posso usare la cartella {cartella}?}} ({percorso})"
+
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
 msgid "approval.toolTargetRequires"
 msgstr "{tool} ({target}) richiede approvazione"
 
@@ -1609,6 +1614,10 @@ msgstr "Caricati {ok} file."
 msgid "Caricato: {0}"
 msgstr "Caricato: {0}"
 
+#: src/renderer/src/components/FolderAskCard.tsx
+msgid "Cartella collegata"
+msgstr "Cartella collegata"
+
 #: src/renderer/src/components/ComputerFiles.tsx
 msgid "Cartella vuota."
 msgstr "Cartella vuota."
@@ -1903,6 +1912,7 @@ msgid "Chiudi la memoria"
 msgstr "Chiudi la memoria"
 
 #: src/renderer/src/components/ApprovalCard.tsx
+#: src/renderer/src/components/FolderAskCard.tsx
 msgid "Chiusa"
 msgstr "Chiusa"
 
@@ -1989,6 +1999,10 @@ msgstr "Collega {0} tramite Composio"
 #: src/renderer/src/lib/activity.ts
 msgid "collega {app}…"
 msgstr "collega {app}…"
+
+#: src/renderer/src/components/FolderAskCard.tsx
+msgid "Collega a questo bot"
+msgstr "Collega a questo bot"
 
 #: src/renderer/src/components/GuideModelStep.tsx
 msgid "Collega un modello"
@@ -2420,6 +2434,7 @@ msgid "Consentito per 10 minuti"
 msgstr "Consentito per 10 minuti"
 
 #: src/renderer/src/components/ApprovalCard.tsx
+#: src/renderer/src/components/FolderAskCard.tsx
 #: src/renderer/src/lib/approvals-center.ts
 msgid "Consentito per il turno"
 msgstr "Consentito per il turno"
@@ -2935,6 +2950,10 @@ msgstr "Docker non risponde: aprilo e riprova"
 msgid "docker.com"
 msgstr "docker.com"
 
+#: src/renderer/src/lib/folder-ask.ts
+msgid "Documenti"
+msgstr "Documenti"
+
 #. js-lingui-explicit-id
 #: src/shared/ui-messages.ts
 msgid "rpc.documentNotFound"
@@ -2985,6 +3004,10 @@ msgstr "Dove la trovo?"
 #: src/renderer/src/components/plugin/developers-content.tsx
 msgid "Dove la trovo? Copia la chiave API dalle impostazioni del tuo progetto su Composio (composio.dev → Settings → API Keys)."
 msgstr "Dove la trovo? Copia la chiave API dalle impostazioni del tuo progetto su Composio (composio.dev → Settings → API Keys)."
+
+#: src/renderer/src/lib/folder-ask.ts
+msgid "Download"
+msgstr "Download"
 
 #. placeholder {0}: pct ?? 0
 #: src/renderer/src/components/settings/ModelsPage.tsx
@@ -5834,6 +5857,7 @@ msgid "niente tool"
 msgstr "niente tool"
 
 #: src/renderer/src/components/ConnectorCards13.tsx
+#: src/renderer/src/components/FolderAskCard.tsx
 msgid "No"
 msgstr "No"
 
@@ -6551,6 +6575,14 @@ msgstr "Politica predefinita"
 msgid "poll di un connettore"
 msgstr "poll di un connettore"
 
+#: src/renderer/src/components/FolderAskCard.tsx
+msgid "Posso cercare in <0>{folder}</0>?"
+msgstr "Posso cercare in <0>{folder}</0>?"
+
+#: src/renderer/src/components/FolderAskCard.tsx
+msgid "Posso leggere i file in <0>{folder}</0>?"
+msgstr "Posso leggere i file in <0>{folder}</0>?"
+
 #: src/renderer/src/lib/guide-scene.ts
 msgid "Posso pensare tutto qui sul Mac."
 msgstr "Posso pensare tutto qui sul Mac."
@@ -6905,6 +6937,10 @@ msgstr "Questa azione chiede sempre l'approvazione"
 msgid "Questa build non riceve aggiornamenti"
 msgstr "Questa build non riceve aggiornamenti"
 
+#: src/renderer/src/components/FolderAskCard.tsx
+msgid "Questa cartella non è collegata al bot. «Solo questa volta» vale fino alla fine del turno; «Collega a questo bot» la aggiunge in sola lettura."
+msgstr "Questa cartella non è collegata al bot. «Solo questa volta» vale fino alla fine del turno; «Collega a questo bot» la aggiunge in sola lettura."
+
 #: src/renderer/src/components/GuideModelStep.tsx
 msgid "Questa chiave non funziona: {providerLabel} risponde “non autorizzata”. Controlla di averla copiata intera."
 msgstr "Questa chiave non funziona: {providerLabel} risponde “non autorizzata”. Controlla di averla copiata intera."
@@ -7242,6 +7278,7 @@ msgid "Rifiutate"
 msgstr "Rifiutate"
 
 #: src/renderer/src/components/ApprovalCard.tsx
+#: src/renderer/src/components/FolderAskCard.tsx
 #: src/renderer/src/components/LibraryCards.tsx
 #: src/renderer/src/lib/approvals-center.ts
 msgid "Rifiutato"
@@ -7534,6 +7571,7 @@ msgid "Scade: {0}"
 msgstr "Scade: {0}"
 
 #: src/renderer/src/components/ApprovalCard.tsx
+#: src/renderer/src/components/FolderAskCard.tsx
 #: src/renderer/src/components/TakeoverCard.tsx
 msgid "Scaduta: il bot non aspetta più"
 msgstr "Scaduta: il bot non aspetta più"
@@ -7711,6 +7749,10 @@ msgstr "Scollegare {0}? I bot che lo usano vanno spostati."
 #: src/renderer/src/components/PluginCard.tsx
 msgid "Scrittura"
 msgstr "Scrittura"
+
+#: src/renderer/src/lib/folder-ask.ts
+msgid "Scrivania"
+msgstr "Scrivania"
 
 #: src/renderer/src/lib/activity.ts
 msgid "scrive {file}…"
@@ -8130,6 +8172,10 @@ msgstr "solo con /"
 #: src/renderer/src/components/BotFolders.tsx
 msgid "Solo lettura"
 msgstr "Solo lettura"
+
+#: src/renderer/src/components/FolderAskCard.tsx
+msgid "Solo questa volta"
+msgstr "Solo questa volta"
 
 #: src/renderer/src/components/ApprovalsQueue.tsx
 msgid "Solo tu puoi decidere"

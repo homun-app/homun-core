@@ -244,7 +244,7 @@ export const toolDefs: ToolDef[] = [
   },
   {
     name: 'cerca_file',
-    description: `Searches the Mac folders linked to the bot (max 200 results, 20 s): file names, or text inside text files and PDF/Office. cartella: one of the linked folders.`,
+    description: `Searches the Mac folders linked to the bot (max 200 results, 20 s): file names, or text inside text files and PDF/Office. cartella: one of them; if none is linked, the folder you propose.`,
     parameters: {
       type: 'object',
       properties: {
@@ -1076,6 +1076,8 @@ function scopeLabel(note: { extensions: Record<string, unknown> }): 'agent' | 'u
 /** Contesto del turno in cui gira il tool (correzione A5): chi ha aperto il turno. */
 export interface ToolTurnContext {
   turnInitiator?: string
+  /** fase cartelle-mac (CM5): le cartelle concesse per questo turno («Solo questa volta»), in memoria: cerca_file e leggi_file le vedono come collegate */
+  turnFolders?: string[]
   /** fase memoria-engramma (M3): l'id dell'entry che apre il turno (source homun:chat/<bot>/<entry>) */
   turnEntryId?: number
   /** fase memoria-engramma (M8): il turno ha gli strumenti della storia (turni privati, mai gruppi e figli) */
@@ -1281,15 +1283,18 @@ export async function executeTool(
     case 'cerca_file': {
       // fase cartelle-mac (CM2): la ricerca nelle cartelle collegate al bot; i
       // motori (rg, mdfind) e il confine si risolvono dentro searchFiles
+      // (CM5: le cartelle concesse per il turno entrano da deps.turnFolders)
       const { searchFiles } = await import('./file-search')
-      const r = await searchFiles(agentId, input)
+      const { toolTurnFolders } = await import('./folder-ask')
+      const r = await searchFiles(agentId, input, toolTurnFolders(ctx))
       return { output: r.output, meta: r.meta }
     }
     case 'leggi_file': {
       // fase cartelle-mac (CM3): la lettura nelle cartelle collegate; il
       // confine, il worker dell'estrazione e textutil si risolvono dentro readMacFile
       const { readMacFile } = await import('./file-read')
-      const r = await readMacFile(agentId, input)
+      const { toolTurnFolders } = await import('./folder-ask')
+      const r = await readMacFile(agentId, input, toolTurnFolders(ctx))
       return { output: r.output, meta: r.meta }
     }
     case 'scrivi_file': {

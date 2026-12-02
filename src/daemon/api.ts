@@ -2554,7 +2554,7 @@ export function buildApiMethods(
       // A2 (fase approvazioni-chiare): 'server-reads' = «Consenti sempre le
       // letture di <server>» (la grant la scrive permissions:grant-server-reads,
       // qui la card passa e il registro ricorda IL MODO)
-      const m = mode === 'always' ? 'always' : mode === 'turn' ? 'turn' : mode === 'minutes10' ? 'minutes10' : mode === 'mission' ? 'mission' : mode === 'site' ? 'site' : mode === 'server-reads' ? 'server-reads' : 'once'
+      const m = mode === 'always' ? 'always' : mode === 'turn' ? 'turn' : mode === 'minutes10' ? 'minutes10' : mode === 'mission' ? 'mission' : mode === 'site' ? 'site' : mode === 'server-reads' ? 'server-reads' : mode === 'link' ? 'link' : 'once'
       // A2: DA DOVE si decide (chat / center / notification) — finisce nel
       // meta e da lì nella riga del REGISTRO quando la card si chiude
       const v = via === 'center' ? 'center' : via === 'notification' ? 'notification' : 'chat'

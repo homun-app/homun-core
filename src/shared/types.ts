@@ -397,6 +397,24 @@ export type SendMessagePayload =
       /** il motivo breve scritto dal bot (dato, mostrato com'è) */
       reason: string
     }
+  | {
+      /**
+       * fase cartelle-mac (CM5): la card di permesso «Posso cercare in
+       * <cartella>?» — nasce quando cerca_file o leggi_file non hanno
+       * cartelle (o il percorso sta fuori da tutte). Il turno aspetta;
+       * «Solo questa volta» (allow/turn), «Collega a questo bot» (l'RPC di
+       * CM1, poi allow/link), «No» (deny). `wellKnown` dice se è una delle
+       * tre cartelle note, che la card nomina tradotte.
+       */
+      type: 'folder-ask'
+      purpose: 'cerca' | 'leggi'
+      /** il percorso REALE della cartella proposta */
+      path: string
+      name: string
+      shortPath: string
+      wellKnown: 'documents' | 'desktop' | 'downloads' | null
+      tool: string
+    }
 
 /**
  * meta di una entry 'send-message':
@@ -1080,7 +1098,8 @@ export interface SandbotApi {
   draftUpdate(agentId: string, entryId: number, body: string): Promise<void>
   // approvazioni
   /** fase 8: mode 'once' (una volta), 'always' (standing grant), 'turn' (fino a fine turno, in memoria) */
-  resolveApproval(agentId: string, approvalId: string, decision: 'allow' | 'deny', mode: 'once' | 'always' | 'turn' | 'minutes10' | 'mission' | 'site' | 'server-reads', via?: 'chat' | 'center' | 'notification'): Promise<void>
+  /** mode: 'link' = la card di permesso di una cartella (CM5): la cartella la collega la card con l'RPC di CM1, qui si ricorda il modo */
+  resolveApproval(agentId: string, approvalId: string, decision: 'allow' | 'deny', mode: 'once' | 'always' | 'turn' | 'minutes10' | 'mission' | 'site' | 'server-reads' | 'link', via?: 'chat' | 'center' | 'notification'): Promise<void>
   /** A2 (fase approvazioni-chiare): il registro — decisioni e chiamate passate da sole */
   approvalsLog(limit?: number): Promise<ApprovalLogRow[]>
   /** D2 (fase deleghe): lo stato dei job delle deleghe accodate (riga di stato in chat) */

@@ -66,6 +66,13 @@ describe('CM2: cerca_file — senza cartelle collegate', () => {
     expect(CALLS).toEqual([])
   })
 
+  it('CM5: una cartella concessa per il turno (deps.turnFolders) vale come collegata, senza stare nel DB', async () => {
+    const r = await pure.searchFiles('bot', { query: 'fattura' }, deps({ folders: [], turnFolders: [DOCUMENTI] }))
+    expect(r.ok).toBe(true)
+    expect(r.meta).not.toMatchObject({ noFolders: true })
+    expect(CALLS.some((c) => c[0] === 'rg' && c[c.length - 1] === DOCUMENTI)).toBe(true)
+  })
+
   it('dal loop: executeTool("cerca_file") rende output e meta della ricerca (qui il modulo è finto: nessun motore vero)', async () => {
     vi.doMock('../file-search', () => ({ searchFiles: async () => pure.noFoldersOutcome() }))
     try {
@@ -248,7 +255,7 @@ describe('CM2: cerca_file — cartella, argomenti e tetto', () => {
     vi.doMock('../file-search', () => ({ searchFiles }))
     try {
       const r = await executeTool('bot', 'cerca_file', { query: 'x' })
-      expect(searchFiles).toHaveBeenCalledWith('bot', { query: 'x' })
+      expect(searchFiles).toHaveBeenCalledWith('bot', { query: 'x' }, { turnFolders: [] })
       expect(r.output).toContain('Found 1 file')
       expect(r.meta).toMatchObject({ fileSearch: true, count: 1 })
     } finally {

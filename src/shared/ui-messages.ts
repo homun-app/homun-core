@@ -195,6 +195,13 @@ export const UI = {
     id: 'card.fileWrite',
     message: 'scrivi_file: {path} ({size} byte) — {esito, select, nuovo {file nuovo} sostituisce {sostituisce il file esistente, che va nel Cestino} other {}}'
   }),
+  // fase cartelle-mac (CM5): la card di permesso di una cartella del Mac. Il
+  // titolo lo compone la card dal meta.message (con la cartella in parole);
+  // questo è il testo dell'entry e dell'anteprima della notifica
+  cardFolderAsk: msg({
+    id: 'card.folderAsk',
+    message: '{scopo, select, cerca {Posso cercare in {cartella}?} leggi {Posso leggere i file in {cartella}?} other {Posso usare la cartella {cartella}?}} ({percorso})'
+  }),
 
   // ---- motivi delle card di approvazione (ui accanto a reason, C2) ----
   approvalToolRequires: msg({ id: 'approval.toolRequires', message: '{tool} richiede approvazione' }),

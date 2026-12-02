@@ -5,6 +5,7 @@ import { describe, expect, it, beforeAll, beforeEach, afterEach, afterAll, vi } 
 import type { TranscriptEntry, Agent, PermissionsConfig } from '../../../shared/types'
 import { TurnHeldForModel } from '../turn-held'
 import { TEST_TMP_BASE } from '../../../test-tmp'
+import { mkdirSync, realpathSync } from 'node:fs'
 
 // ---- stato condiviso coi mock (hoisted: disponibile dentro le factory) ----
 const h = vi.hoisted(() => {
@@ -5023,6 +5024,111 @@ describe('fase cartelle-mac (CM4): scrivi_file nel loop — la card SEMPRE, come
     const reviewer = { ok: true as const, decision: 'allow' as const, basis: 'rule' as const, ruleMatched: 'tutto' }
     expect(autoReviewDecision(cfg, { tool: 'scrivi_file', neverAuto: false, untrustedTurn: false }, reviewer, 0).autoAllow).toBe(false)
     expect(neverAskDecision({ tool: 'scrivi_file', args: {}, neverAuto: false, untrustedTurn: false }).allow).toBe(false)
+  })
+})
+
+describe('fase cartelle-mac (CM5): senza cartelle il bot CHIEDE — la card di permesso', () => {
+  // una casa FINTA con solo Documenti: la proposta passa dal confine vero (folderBoundary) senza toccare la casa dell'utente
+  const TMP = mkdtempSync(join(TEST_TMP_BASE, 'sandbot-loop-folder-ask-'))
+  const HOME = join(realpathSync(TMP), 'macHome')
+  const DOCUMENTI = join(HOME, 'Documents')
+  let setFolderBoundaryContextForTests: typeof import('../linked-folders').setFolderBoundaryContextForTests
+  const noFolders = { ok: false, output: 'No folder is linked to this bot yet', results: [], discarded: 0, truncated: 0, meta: { noFolders: true } }
+  const searchFiles = vi.fn()
+  const readMacFile = vi.fn()
+  /** senza cartelle il motore dice noFolders; con la cartella (di turno o collegata) trova */
+  let linked = false
+  const found = (input: Record<string, unknown>, deps: { turnFolders?: string[] }): unknown => ({ ok: true, output: `Found 3 files (name search "${String(input.query)}" in 1 linked folder: ~/Documents):`, results: [], discarded: 0, truncated: 0, meta: { fileSearch: true, folders: deps.turnFolders ?? [] } })
+  beforeAll(async () => {
+    for (const d of [DOCUMENTI, join(HOME, 'data')]) mkdirSync(d, { recursive: true })
+    ;({ setFolderBoundaryContextForTests } = await import('../linked-folders'))
+    setFolderBoundaryContextForTests!({ home: HOME, dataDir: join(HOME, 'data'), realpath: (p: string): string => realpathSync.native(p) })
+  })
+  afterAll(() => {
+    setFolderBoundaryContextForTests?.(null)
+    rmSync(TMP, { recursive: true, force: true })
+  })
+  beforeEach(() => {
+    linked = false
+    searchFiles.mockReset().mockImplementation(async (_a: string, input: Record<string, unknown>, deps: { turnFolders?: string[] } = {}) =>
+      deps.turnFolders?.length || linked ? found(input, deps) : noFolders)
+    readMacFile.mockReset().mockImplementation(async (_a: string, input: Record<string, unknown>) => ({
+      ok: false, output: 'leggi_file: outside the folders linked to this bot', meta: { fileRead: true, outsideFolders: true, parentFolder: { path: DOCUMENTI, name: 'Documents', shortPath: '~/Documents' } }
+    }))
+    vi.doMock('../file-search', () => ({ searchFiles }))
+    vi.doMock('../file-read', () => ({ readMacFile }))
+  })
+  afterEach(() => {
+    vi.doUnmock('../file-search')
+    vi.doUnmock('../file-read')
+  })
+  /** cerca_file sta nel gruppo «mac»: la prima chiamata lo attiva, la seconda passa dal loop */
+  const callS = (id: string, input: Record<string, unknown>) => ({ toolCalls: [{ id, name: 'cerca_file', arguments: JSON.stringify(input) }] })
+  const askCards = () => h.db.entries.filter((e) => (e.meta?.message as { type?: string } | undefined)?.type === 'folder-ask')
+  /** i risultati tool dell'ULTIMA richiesta (ogni richiesta porta tutta la storia: flat li conterebbe più volte) */
+  const toolMessages = (): string[] => (h.llm.calls.at(-1) ?? []).filter((m) => m?.role === 'tool').map((m) => String(m?.content))
+  const waitCard = async (): Promise<TranscriptEntry> => {
+    await vi.waitFor(() => expect(askCards().find((e) => e.meta?.status === 'pending')).toBeTruthy())
+    return askCards().find((e) => e.meta?.status === 'pending')!
+  }
+
+  it('senza cartelle collegate nasce la card di permesso: la cartella in parole, mai un errore; «Solo questa volta» vale per il TURNO (rilancio con deps.turnFolders, niente nel DB)', async () => {
+    h.llm.queue = [callS('s0', { query: 'fattura' }), callS('s1', { query: 'fattura' }), { text: '.' }]
+    const turn = runTurn(AGENT, 'cerca le fatture', emit)
+    const card = await waitCard()
+    expect(card.kind).toBe('send-message')
+    expect(card.meta).toMatchObject({ status: 'pending', message: { type: 'folder-ask', purpose: 'cerca', path: DOCUMENTI, wellKnown: 'documents', shortPath: '~/Documents' } })
+    expect(typeof card.meta?.approvalId).toBe('string')
+    expect(toolMessages().some((c) => c.includes('Found 3 files'))).toBe(false) // prima della card niente risultato finto
+    resolveApproval(AGENT, String(card.meta?.approvalId), 'allow', 'turn')
+    await turn
+    expect(searchFiles.mock.calls.map((c) => (c[2] as { turnFolders?: string[] }).turnFolders)).toEqual([[], [DOCUMENTI]])
+    expect(toolMessages().some((c) => c.includes('Found 3 files'))).toBe(true)
+    expect(askCards()[0]!.meta).toMatchObject({ status: 'allowed' })
+  })
+
+  it('«Collega a questo bot»: la cartella è collegata (lo fa la card con l’RPC di CM1) e cerca_file rilancia trovandola', async () => {
+    h.llm.queue = [callS('s0', { query: 'fattura' }), callS('s1', { query: 'fattura' }), { text: '.' }]
+    const turn = runTurn(AGENT, 'cerca le fatture', emit)
+    const card = await waitCard()
+    linked = true // la card ha chiamato agent-folders:add (CM1): la cartella ora è del bot
+    resolveApproval(AGENT, String(card.meta?.approvalId), 'allow', 'link')
+    await turn
+    expect(searchFiles.mock.calls.map((c) => (c[2] as { turnFolders?: string[] }).turnFolders)).toEqual([[], []]) // nessuna concessione di turno: la cartella sta nel DB
+    expect(toolMessages().some((c) => c.includes('Found 3 files'))).toBe(true)
+  })
+
+  it('«No» chiude e il modello riceve il rifiuto IN PAROLE; nello stesso turno, sulla stessa cartella, nessuna seconda card', async () => {
+    h.llm.queue = [callS('s0', { query: 'fattura' }), callS('s1', { query: 'fattura' }), callS('s2', { query: 'fattura' }), { text: '.' }]
+    const turn = runTurn(AGENT, 'cerca le fatture', emit)
+    const card = await waitCard()
+    resolveApproval(AGENT, String(card.meta?.approvalId), 'deny', 'once')
+    await turn
+    expect(askCards()).toHaveLength(1)
+    const msgs = toolMessages()
+    expect(msgs.filter((c) => c.includes('did not allow'))).toHaveLength(2)
+    expect(msgs[1]).toContain('~/Documents')
+    expect(searchFiles).toHaveBeenCalledTimes(2)
+  })
+
+  it('scaduta o interrotta: il modello lo sa, senza cercare', async () => {
+    h.llm.queue = [callS('s0', { query: 'fattura' }), callS('s1', { query: 'fattura' }), { text: '.' }]
+    const turn = runTurn(AGENT, 'cerca le fatture', emit)
+    const card = await waitCard()
+    resolveApproval(AGENT, String(card.meta?.approvalId), 'deny', 'once')
+    await turn
+    expect(toolMessages().some((c) => /did not allow|did not answer/i.test(c))).toBe(true)
+  })
+
+  it('leggi_file con il percorso fuori da tutte le cartelle: la card propone la CARTELLA DEL FILE (il suo genitore)', async () => {
+    vi.doMock('../file-read', () => ({ readMacFile }))
+    h.llm.queue = [{ toolCalls: [{ id: 'l0', name: 'leggi_file', arguments: JSON.stringify({ percorso: '~/Documents/manca.pdf' }) }] }, { toolCalls: [{ id: 'l1', name: 'leggi_file', arguments: JSON.stringify({ percorso: '~/Documents/manca.pdf' }) }] }, { text: '.' }]
+    const turn = runTurn(AGENT, 'leggimi il pdf', emit)
+    const card = await waitCard()
+    expect(card.meta).toMatchObject({ message: { type: 'folder-ask', purpose: 'leggi', path: DOCUMENTI } })
+    resolveApproval(AGENT, String(card.meta?.approvalId), 'allow', 'turn')
+    await turn
+    expect(readMacFile.mock.calls[1]?.[2]).toEqual({ turnFolders: [DOCUMENTI] })
   })
 })
 

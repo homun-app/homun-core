@@ -374,6 +374,28 @@ export const seminaCartelle = (s, ctx) => withDb(s, (db) => {
 })
 export const pulisciCartelle = (s, ctx) => withDb(s, (db) => { db.prepare('DELETE FROM agent_folders WHERE agent_id = ?').run(ctx.mainBot.id) })
 
+/**
+ * fase cartelle-mac (CM5): la card di permesso «Posso cercare in Documenti?»
+ * com'è nel database dopo che il loop l'ha scritta (loop.ts, askFolderAccess:
+ * una entry kind «send-message» col suo approvalId, in attesa). La cartella è
+ * Documenti nella casa della corsa (il percorso si mostra abbreviato): la
+ * card non la tocca. Il bot è quello principale (ctx.mainBot), l'entry è
+ * l'ULTIMA della chat (un'ora dopo l'istante fermo: si legge in fondo).
+ */
+export const seminaCartellaPermesso = (s, ctx) => withDb(s, (db) => {
+  const home = realpathSync.native(s.home)
+  const meta = {
+    approvalId: 'gall-cartella-permesso', status: 'pending', tool: 'cerca_file',
+    ui: { id: 'card.folderAsk', values: { scopo: 'cerca', cartella: 'Documents', percorso: '~/Documents' } },
+    message: { type: 'folder-ask', purpose: 'cerca', path: join(home, 'Documents'), name: 'Documents', shortPath: '~/Documents', wellKnown: 'documents', tool: 'cerca_file' }
+  }
+  db.prepare('INSERT INTO entries (agent_id, kind, role, content, meta, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(ctx.mainBot.id, 'send-message', 'assistant', 'Posso cercare in Documenti? (~/Documents)', JSON.stringify(meta), ISTANTE_FERMO + 3_600_000)
+})
+export const pulisciCartellaPermesso = (s, ctx) => withDb(s, (db) => {
+  db.prepare('DELETE FROM entries WHERE agent_id = ? AND meta LIKE ?').run(ctx.mainBot.id, '%"type":"folder-ask"%')
+})
+
 export const GALLERIA_PAGES = [
   {
     id: 'chat-squadra-coda', label: 'Chat di una squadra · la coda «Da approvare»', group: 'Chat',
@@ -394,6 +416,13 @@ export const GALLERIA_PAGES = [
     id: 'pannello-cartelle-vuote', label: 'Pannello del bot › Impostazioni › Cartelle (nessuna)', group: 'Chat',
     root: `document.querySelector('[data-testid="bot-sheet"]')`, sizes: 'all', withSidebar: true, overlay: 'pannello-cartelle',
     focus: `document.querySelector('[data-testid="bot-folder-add"]')`
+  },
+  // fase cartelle-mac (CM5): la card di permesso in fondo alla chat del bot
+  // principale (seminta nel DB: in attesa, con i suoi tre bottoni), in chiaro e in scuro
+  {
+    id: 'card-cartella-permesso', label: 'Chat › la card di permesso «Posso cercare in Documenti?»', group: 'Chat',
+    root: CHAT, sizes: 'all', withSidebar: true, scroll: 'reading', prepare: 'chat-fondo',
+    seed: seminaCartellaPermesso, unseed: pulisciCartellaPermesso, focus: `document.querySelector('[data-testid="folder-ask-once"]')`
   }
 ]
 

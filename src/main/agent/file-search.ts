@@ -39,6 +39,8 @@ export interface Runner {
 export interface FileSearchDeps {
   /** le cartelle collegate (default: quelle del bot, dallo store) */
   folders?: string[]
+  /** fase CM5: cartelle concesse per il turno («Solo questa volta»), mai nel DB */
+  turnFolders?: string[]
   /** il contesto del confine (default: quello vero) */
   ctx?: BoundaryContext
   rg?: Runner
@@ -114,7 +116,7 @@ export async function searchFiles(agentId: string, input: Record<string, unknown
   if (tipo !== 'nome' && tipo !== 'contenuto') return refuse(`cerca_file: tipo must be nome (file names, the default) or contenuto (text inside files), not "${tipo}".`)
   const linked = await import('./linked-folders')
   const ctx = deps.ctx ?? linked.boundaryContext()
-  const folders = deps.folders ?? linked.linkedFolderPaths(agentId)
+  const folders = [...new Set([...(deps.folders ?? linked.linkedFolderPaths(agentId)), ...(deps.turnFolders ?? [])])]
   if (folders.length === 0) return noFoldersOutcome()
   const short = (p: string): string => shortenHomePath(p, ctx.home)
 

@@ -77,6 +77,7 @@ import { DocumentCard, ChartCard, FillCard, SecureInputCard, ContactCard } from 
 import { PageView } from './PageView'
 // fase 19a (V4/V5): la card della presa di controllo chiesta dal bot
 import { TakeoverCard } from './TakeoverCard'
+import { FolderAskCard } from './FolderAskCard'
 import { MemoryPanel } from './MemoryPanel'
 import { Bot } from '../bot/Bot'
 import { useBotInfo } from '../bot/use-bot'
@@ -1130,6 +1131,8 @@ function EntryRow({ entry, repeat = 1, showReasoning, debugSteps, modelOpenings 
       if (message?.type === 'contact') return <ContactCard entry={entry} />
       // fase 19a (V5): il bot chiede all'utente di prendere il controllo
       if (message?.type === 'takeover-request') return <TakeoverCard entry={entry} />
+      // fase cartelle-mac (CM5): la card di permesso «Posso cercare in <cartella>?»
+      if (message?.type === 'folder-ask') return <FolderAskCard entry={entry} />
       return (
         // la bolla del bot (DS4: BOLLA_BOT), azioni al passaggio (S3.2)
         <div className="group flex items-end gap-1.5">
