@@ -215,6 +215,11 @@ msgstr "{0} / {1} per M"
 msgid "{0} azioni aspettano te"
 msgstr "{0} actions are waiting for you"
 
+#. placeholder {0}: fileWrite.size ?? 0
+#: src/renderer/src/components/ApprovalCard.tsx
+msgid "{0} byte"
+msgstr "{0} bytes"
+
 #. placeholder {0}: i + 1
 #. placeholder {1}: ordered.length
 #: src/renderer/src/components/ComposerApproval.tsx
@@ -7796,7 +7801,7 @@ msgstr "Write your own…"
 #. js-lingui-explicit-id
 #: src/shared/ui-messages.ts
 msgid "card.fileWrite"
-msgstr "scrivi_file: {path} ({size} bytes) — {esito, select, nuovo {new file} sostituisce {replaces the existing file, which goes to the Trash} other {}}"
+msgstr "scrivi_file: {path} ({size} bytes) — {esito, select, new {new file} replace {replaces the existing file, which goes to the Trash} other {}}"
 
 #: src/renderer/src/components/Settings.tsx
 #: src/renderer/src/components/Sidebar.tsx

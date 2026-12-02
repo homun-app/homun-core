@@ -153,7 +153,8 @@ describe('M4a — ruoli.json sul repo vero', () => {
     const casi: Array<[string, string]> = [
       ['components/Sidebar.tsx:1177', 'icona'], ['App.tsx:81', 'icona'], ['components/RightPanel.tsx:1137', 'area'],
       ['guide-model-pills.tsx:23', 'scelta'], ['settings/SettingsRow.tsx:210', 'scelta'], ['components/PluginCard.tsx:329', 'riga'],
-      ['GuideView.tsx:216', 'tessera'], ['BotDialogs.tsx:74', 'a-mano/colore-bot'], ['Chat.tsx:749', 'sospesa'],
+      // Chat.tsx:750 (era 749: l'import di FolderAskCard, fase cartelle-mac CM5, ha spostato di una riga la stessa voce)
+      ['GuideView.tsx:216', 'tessera'], ['BotDialogs.tsx:74', 'a-mano/colore-bot'], ['Chat.tsx:750', 'sospesa'],
       ['DocumentMarkdown.tsx:100', 'codice'], ['components/Sidebar.tsx:338', 'indicatore'], ['components/RightPanel.tsx:438', 'interruttore'],
       ['GuideComputerStep.tsx:105', 'avviso']
     ]

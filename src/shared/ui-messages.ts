@@ -193,7 +193,7 @@ export const UI = {
   // meta.fileWrite col catalogo del renderer; questo è il testo dell'entry
   cardFileWrite: msg({
     id: 'card.fileWrite',
-    message: 'scrivi_file: {path} ({size} byte) — {esito, select, nuovo {file nuovo} sostituisce {sostituisce il file esistente, che va nel Cestino} other {}}'
+    message: 'scrivi_file: {path} ({size} byte) — {esito, select, new {file nuovo} replace {sostituisce il file esistente, che va nel Cestino} other {}}'
   }),
   // fase cartelle-mac (CM5): la card di permesso di una cartella del Mac. Il
   // titolo lo compone la card dal meta.message (con la cartella in parole);

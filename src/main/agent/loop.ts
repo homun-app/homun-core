@@ -4212,7 +4212,7 @@ export async function runTurn(agentId: string, userText: string, emit: Emitter, 
             messages.push({ role: 'tool', toolCallId: call.id, content: pre.error })
             continue
           }
-          const writeUi = ui(UI.cardFileWrite, { path: pre.plan.shortPath, size: pre.plan.size, esito: pre.plan.replacing ? 'sostituisce' : 'nuovo' })
+          const writeUi = ui(UI.cardFileWrite, { path: pre.plan.shortPath, size: pre.plan.size, esito: pre.plan.replacing ? 'replace' : 'new' })
           const approval: Approval = {
             id: randomUUID(), agentId, tool: call.name, input, status: 'pending', createdAt: Date.now()
           }

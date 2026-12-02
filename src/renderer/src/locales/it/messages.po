@@ -215,6 +215,11 @@ msgstr "{0} / {1} per M"
 msgid "{0} azioni aspettano te"
 msgstr "{0} azioni aspettano te"
 
+#. placeholder {0}: fileWrite.size ?? 0
+#: src/renderer/src/components/ApprovalCard.tsx
+msgid "{0} byte"
+msgstr "{0} byte"
+
 #. placeholder {0}: i + 1
 #. placeholder {1}: ordered.length
 #: src/renderer/src/components/ComposerApproval.tsx

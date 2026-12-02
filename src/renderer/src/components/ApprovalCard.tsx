@@ -328,7 +328,7 @@ export function ApprovalRequestContent({
         <CardBlock testId="file-write" className="flex flex-col gap-2">
           <Tag tone={fileWrite.replacing ? 'waiting' : 'ok'}>{fileWrite.replacing ? <Trans>Sostituisce il file esistente</Trans> : <Trans>File nuovo</Trans>}</Tag>
           <Code testId="file-write-path">{fileWrite.shortPath ?? ''}</Code>
-          <Text size="small" tone="muted">{fileWrite.size ?? 0} byte</Text>
+          <Text size="small" tone="muted"><Trans>{fileWrite.size ?? 0} byte</Trans></Text>
           {Array.isArray(fileWrite.preview) && fileWrite.preview.length > 0 && (
             <Code aCapo tone="card" testId="file-write-preview" className="max-h-40">{fileWrite.preview.join('\n')}</Code>
           )}
