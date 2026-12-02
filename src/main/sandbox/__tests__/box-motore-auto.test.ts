@@ -27,7 +27,9 @@ const { setDiskSpaceProbeForTests } = await import('../disk-space')
 const { execCommand, setDockerRunnerForTests } = await import('../index')
 const {
   engineProbeDeps, refreshAutoEngine, lastBoxEngineFacts, ensureAppleServiceRunning,
-  APPLE_SERVICE_START_MIN_INTERVAL_MS, AppleServiceStartError
+  APPLE_SERVICE_START_MIN_INTERVAL_MS, AppleServiceStartError,
+  activeBoxEngine, setActiveEngineForTests, resetAutoEngineForTests, NoBoxEngineError,
+  AUTO_ENGINE_PROBE_MAX_WAIT_MS, BoxEngineStartingError
 } = await import('../engine')
 const { appleSystemStartArgv } = await import('../apple-container-argv')
 
@@ -50,12 +52,15 @@ let serviceRunning = false
 let startAnswer: { exitCode: number; stderr: string } = { exitCode: 0, stderr: '' }
 /** ogni argv ricevuto dalla CLI di Apple finta. */
 const cliCalls: string[][] = []
+/** quando c'è, `system status` aspetta LUI prima di rispondere (la sonda in corso). */
+let statusGate: Promise<void> | null = null
 
 const stubAppleCli = (): void => {
   engineProbeDeps.runCli = (async (_file: string, argv: string[]) => {
     cliCalls.push(argv)
     if (argv[0] === '--version') return { stdout: 'container version 1.7.1 (fake)', stderr: '', exitCode: 0 }
     if (argv.join(' ') === 'system status --format json') {
+      if (statusGate) await statusGate
       return { stdout: serviceRunning ? SYSTEM_STATUS_JSON : STOPPED_STATUS_JSON, stderr: '', exitCode: 0 }
     }
     if (argv.join(' ') === START_ARGV) {
@@ -104,6 +109,7 @@ beforeEach(() => {
   serviceRunning = false
   startAnswer = { exitCode: 0, stderr: '' }
   cliCalls.length = 0
+  statusGate = null
 })
 
 afterEach(() => {
@@ -219,4 +225,87 @@ describe('B2: il servizio del motore Apple SPENTO si accende da solo quando serv
       settings.value['sandbox.engine'] = 'auto'
     }
   })
+})
+
+// ---- il difetto della tappa 1 (dal revisore): «mai sondato» NON è «nessun motore» ----
+// In auto l'esito della sonda si MEMORIZZA; prima della risposta (il boot la lancia e
+// non l'aspetta) la cache valeva null — cioè «nessun motore» — e il primo comando del
+// bot cadeva con BOX_NO_ENGINE anche su un Mac dove Apple è pronto. Adesso chi serve
+// il box aspetta la sonda in corso (o la lancia) con un tempo massimo.
+describe('difetto della tappa 1: chi serve il box aspetta la sonda dell\'auto', () => {
+  it('auto, sonda del boot NON ancora finita, il bot chiede il box → aspetta la sonda e usa apple-container (prima: BOX_NO_ENGINE)', async () => {
+    resetAutoEngineForTests()
+    serviceRunning = true
+    // la sonda del boot parte e RESTA in corso: `system status` non ha ancora risposto
+    let release!: () => void
+    statusGate = new Promise<void>((r) => { release = r })
+    const probing = refreshAutoEngine()
+    await Promise.resolve()
+    // nel frattempo la cache NON ha ancora un motore (la sonda non ha risposto)
+    expect(activeBoxEngine()).toBeNull()
+
+    // il bot chiede il box PRIMA della risposta: aspetta, non cade
+    const cmd = execCommand('agent_x', 'echo aspetta')
+    let settled = false
+    void cmd.then(() => { settled = true }, () => { settled = true })
+    for (let i = 0; i < 20; i++) await Promise.resolve()
+    expect(settled, 'il comando aspetta la sonda, non fallisce subito').toBe(false)
+
+    release()
+    statusGate = null
+    const r = await cmd
+    await probing
+    expect(r.exitCode).toBe(0)
+    expect(activeBoxEngine()?.id).toBe('apple-container')
+    // UNA sola sonda: il comando si è agganciato a quella in corso
+    expect(cliCalls.filter((a) => a[0] === '--version')).toHaveLength(1)
+    // il servizio era acceso: nessun avvio
+    expect(cliCalls.filter(isStart)).toHaveLength(0)
+    setActiveEngineForTests('apple-container')
+  }, 20_000)
+
+  it('auto MAI sondato, nessuna sonda in corso → la lancia e aspetta quella', async () => {
+    resetAutoEngineForTests()
+    serviceRunning = true
+    cliCalls.length = 0
+    const r = await execCommand('agent_x', 'echo lanciata')
+    expect(r.exitCode).toBe(0)
+    expect(cliCalls.filter((a) => a[0] === '--version')).toHaveLength(1)
+    expect(activeBoxEngine()?.id).toBe('apple-container')
+    setActiveEngineForTests('apple-container')
+  }, 20_000)
+
+  it('la sonda non risponde entro il tempo massimo → l\'errore chiaro di «sta partendo» (codice fisso, senza Docker né riavvii)', async () => {
+    resetAutoEngineForTests()
+    statusGate = new Promise<void>(() => undefined) // mai
+    const maxWait = AUTO_ENGINE_PROBE_MAX_WAIT_MS
+    vi.useFakeTimers()
+    try {
+      const outcome = execCommand('agent_x', 'echo').then(() => null, (e: unknown) => e)
+      await vi.advanceTimersByTimeAsync(maxWait - 1)
+      // un millisecondo prima della scadenza: sta ancora aspettando
+      const early = await Promise.race([outcome, Promise.resolve('pending')])
+      expect(early).toBe('pending')
+      await vi.advanceTimersByTimeAsync(2)
+      const err = await outcome
+      expect(err).toBeInstanceOf(BoxEngineStartingError)
+      const e = err as { code: string; message: string; reason: string }
+      expect(e.code).toBe('BOX_ENGINE_STARTING')
+      expect(e.message).toBe("the bots' computer is starting, retry in a moment")
+      expect(e.message).not.toMatch(/docker|riavvia|restart/i)
+    } finally {
+      vi.useRealTimers()
+      statusGate = null
+      setActiveEngineForTests('apple-container')
+    }
+  }, 20_000)
+
+  it('auto GIÀ sondato e NESSUN motore → BOX_NO_ENGINE subito, senza sondare di nuovo', async () => {
+    setActiveEngineForTests(null)
+    serviceRunning = true
+    cliCalls.length = 0
+    await expect(execCommand('agent_x', 'echo')).rejects.toThrow(NoBoxEngineError)
+    expect(cliCalls).toHaveLength(0)
+    setActiveEngineForTests('apple-container')
+  }, 20_000)
 })

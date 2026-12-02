@@ -70,7 +70,7 @@ import { setMasterKeyStorage, setMasterKeySealedDataProbe, safeStorageBackendFor
 import { daemonHasSealedData } from './sealed-data'
 import type { SafeStorageLike } from '../main/vault'
 // fase rilascio (A7): docker si trova anche fuori dal Terminale
-import { activeBoxEngine, requireBoxEngine, appleContainerState, appleContainerSupported, lastBoxEngineFacts, refreshAutoEngine } from '../main/sandbox/engine'
+import { resolveBoxEngine, appleContainerState, appleContainerSupported, lastBoxEngineFacts, refreshAutoEngine } from '../main/sandbox/engine'
 // OB1 (fase onboarding-b): la preparazione del computer del bot — i byte
 // liberi del disco (disk-space.ts) e il percorso della CLI di Apple
 import { freeDiskBytesOf } from '../main/sandbox/disk-space'
@@ -367,6 +367,11 @@ export async function runDaemonRuntime(opts: DaemonRuntimeOptions): Promise<void
   try {
     const { killBrowserOrphans } = await import('../main/agent/browser')
     const { allSubagentIds } = await import('../main/store/subagents')
+    // difetto della tappa 1 (fase box-motore-auto): in modalità box l'auto non
+    // ancora sondato aspetta la sonda del boot — prima gli orfani si
+    // perdevano con «nessun motore» al primo avvio; senza motore l'errore è
+    // chiaro e si salta
+    if (sandboxMode() === 'box') await resolveBoxEngine()
     await killBrowserOrphans([...listAgents().map((a) => a.id), ...allSubagentIds(database)])
   } catch {
     // niente da uccidere
@@ -377,6 +382,7 @@ export async function runDaemonRuntime(opts: DaemonRuntimeOptions): Promise<void
   // (stesso schema del browser e delle shell), poi i file si cancellano
   try {
     const { killTerminalOrphans } = await import('../main/agent/terminal')
+    if (sandboxMode() === 'box') await resolveBoxEngine()
     await killTerminalOrphans([...listAgents().map((a) => a.id), ...(await import('../main/store/subagents')).allSubagentIds(database)])
   } catch {
     // niente da chiudere
@@ -673,10 +679,11 @@ export async function runDaemonRuntime(opts: DaemonRuntimeOptions): Promise<void
     npmEgressGuaranteed: () => boxShellEgressOf() === 'none',
     dataDir,
     // fase rilascio (A7): il percorso di docker risolto (PATH minimo di launchd)
-    runDocker: (argv) =>
-      new Promise((res, rej) => {
-        // B1: senza motore la promise RIFIUTA con l'errore chiaro (prima: spawn di docker e ENOENT)
-        const engine = requireBoxEngine()
+    runDocker: async (argv) => {
+      // B1: senza motore la promise RIFIUTA con l'errore chiaro (prima: spawn di docker e ENOENT);
+      // difetto della tappa 1: l'auto non ancora sondato aspetta la sonda
+      const engine = await resolveBoxEngine()
+      return new Promise((res, rej) => {
         const child = spawn(engine.command(), argv, {
           stdio: ['ignore', 'pipe', 'pipe'],
           env: engine.childEnv(process.env)
@@ -687,7 +694,8 @@ export async function runDaemonRuntime(opts: DaemonRuntimeOptions): Promise<void
         child.stderr.on('data', (d: Buffer) => { stderr += d.toString() })
         child.on('error', rej)
         child.on('close', (code) => res({ code: code ?? 1, stdout, stderr }))
-      }),
+      })
+    },
     clientMetadataUrl: () => getSetting<string>('connectors.oauth.clientMetadataUrl', ''),
     onChange: () => emit({ type: 'connectors' })
   }
@@ -840,7 +848,7 @@ export async function runDaemonRuntime(opts: DaemonRuntimeOptions): Promise<void
   let cachedHasBoxImage = false
   const hasBoxImageNow = async (): Promise<boolean> => {
     const { runDockerRaw, boxImage } = await import('../main/sandbox')
-    const r = await runDockerRaw(requireBoxEngine().argv.imageInspect(boxImage()), { timeoutMs: 15_000 }).catch(() => null)
+    const r = await runDockerRaw((await resolveBoxEngine()).argv.imageInspect(boxImage()), { timeoutMs: 15_000 }).catch(() => null)
     cachedHasBoxImage = !!r && r.exitCode === 0
     return cachedHasBoxImage
   }
@@ -993,7 +1001,7 @@ export async function runDaemonRuntime(opts: DaemonRuntimeOptions): Promise<void
     // stderr del build torna alla preparazione (e da lì alla UI, con la cadenza)
     buildBoxImage: (engineId, onProgress) =>
       import('../main/sandbox/engine').then((e) =>
-        import('../main/sandbox').then((m) => m.ensureBoxImage(engineId === 'apple-container' ? e.appleContainerEngine : e.requireBoxEngine(), onProgress))
+        import('../main/sandbox').then((m) => m.ensureBoxImage(engineId === 'apple-container' ? e.appleContainerEngine : e.dockerEngine, onProgress))
       ),
     openInstaller: async (pkgPath) => {
       // `/usr/bin/open -a Installer <pkg>` (o l'override di prova): la

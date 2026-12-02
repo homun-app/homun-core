@@ -362,8 +362,13 @@ export function sandboxEngineSetting(): SandboxEngineSetting {
 // La selezione in `auto` dipende da una sonda asincrona (container --version,
 // system status): i punti d'uso sono spawn sincroni, quindi il risultato si
 // MEMORIZZA (refreshAutoEngine, chiamato dal boot del daemon e dalle RPC
-// del motore). Mai sondato → nessun motore (B1: prima era docker, e con
-// Docker spento l'errore parlava di Docker al posto del motore).
+// del motore). Con NESSUN motore l'auto risponde NULL (B1: prima era docker,
+// e con Docker spento l'errore parlava di Docker al posto del motore).
+// «Mai sondato» è un ALTRO stato (difetto della tappa 1): il boot lancia la
+// sonda e non l'aspetta, e il primo comando del bot cadeva con BOX_NO_ENGINE
+// anche su un Mac dove Apple è pronto. Chi SERVE il box passa da
+// `resolveBoxEngine()`: aspetta la sonda in corso (o la lancia) con un tempo
+// massimo; `null` resta SOLO per «sondato e nessun motore».
 
 import { execFile } from 'node:child_process'
 import { statSync } from 'node:fs'
@@ -379,16 +384,35 @@ import { isPackagedRuntime } from '../../shared/packaged'
 export const dockerEngine = dockerEngineImpl
 export const appleContainerEngine = appleContainerEngineImpl
 
+/** L'esito dell'ultima sonda dell'auto: un motore, o null = sondato e NESSUN motore. */
 let activeAutoEngine: BoxEngineId | null = null
+/** false = l'auto NON è ancora stato sondato (la cache qui sopra non dice niente). */
+let autoEngineProbed = false
+/** La sonda in corso finché l'auto non è sondato: chi chiede il motore aspetta LEI (mai due sonde insieme). */
+let firstProbe: Promise<{ facts: BoxEngineFacts; chosen: BoxEngineId | null }> | null = null
 
-/** Solo per i test: fissa (o ripristina) l'esito della sonda dell'auto. */
+/** Solo per i test: fissa l'esito della sonda dell'auto (null = sondato e nessun motore). */
 export function setActiveEngineForTests(id: BoxEngineId | null): void {
   activeAutoEngine = id
+  autoEngineProbed = true
+  firstProbe = null
+}
+
+/** Solo per i test: l'auto torna «mai sondato» (la cache non dice niente, nessuna sonda in corso). */
+export function resetAutoEngineForTests(): void {
+  activeAutoEngine = null
+  autoEngineProbed = false
+  firstProbe = null
 }
 
 /** L'esito fissato dell'ultima sonda dell'auto (null = mai sondata o nessun motore). */
 export function cachedAutoEngine(): BoxEngineId | null {
   return activeAutoEngine
+}
+
+/** L'auto è già stato sondato? (false: la cache non dice ancora niente) */
+export function autoEngineIsProbed(): boolean {
+  return autoEngineProbed
 }
 
 /**
@@ -423,19 +447,85 @@ export function activeBoxEngine(): BoxEngine | null {
 }
 
 /**
- * Il motore attivo, o l'errore chiaro: per chi SERVE il box (ensure, build,
- * exec, file del box). I controlli best-effort che ingoiano l'errore restano
- * tali; chi propaga all'utente e al modello vede `NoBoxEngineError`.
+ * Il motore attivo, o l'errore chiaro: per chi legge il motore in modo
+ * SINCRONO (spawn già pronti) quando l'auto è già sondato. I controlli
+ * best-effort che ingoiano l'errore restano tali; chi propaga all'utente e
+ * al modello vede `NoBoxEngineError`. Chi SERVE il box e può aspettare usa
+ * `resolveBoxEngine()`: l'auto non ancora sondato aspetta la sonda.
  */
 export function requireBoxEngine(): BoxEngine {
   const engine = activeBoxEngine()
-  if (!engine) throw new NoBoxEngineError()
+  if (!engine) throw new NoBoxEngineError(noEngineReason())
   return engine
 }
 
-/** Aggiorna l'esito della sonda dell'auto (chiamata dal daemon e dalle RPC). */
-export function setCachedAutoEngine(id: BoxEngineId | null): void {
-  activeAutoEngine = id
+/**
+ * Il motivo tecnico di «nessun motore» (inglese: log e Dettagli tecnici),
+ * dai fatti dell'ultima sonda quando ci sono.
+ */
+function noEngineReason(): string {
+  const setting = sandboxEngineSetting()
+  const f = lastBoxEngineFacts()
+  if (!f) return `sandbox.engine=${setting}: no box engine`
+  const apple = !appleContainerSupported(f)
+    ? 'not supported on this Mac'
+    : !f.containerInstalled
+      ? 'not installed'
+      : `installed (state: ${appleContainerState(f)})`
+  const docker = f.dockerResponds ? 'responding' : f.dockerInstalled ? 'installed but not responding' : 'not installed'
+  return `sandbox.engine=${setting}: Apple container ${apple}; Docker ${docker}`
+}
+
+/** Il tempo massimo di attesa della sonda dell'auto (la sonda sta in ~15 s: tre chiamate da 5 s). */
+export const AUTO_ENGINE_PROBE_MAX_WAIT_MS = 20_000
+
+/**
+ * Difetto della tappa 1: la sonda dell'auto non ha risposto entro il tempo
+ * massimo. NON è «nessun motore» (non si sa): il CODICE è fisso (B3 lo
+ * traduce: «Il computer dei bot è spento: lo sto riaccendendo»), il testo
+ * per il modello dice di riprovare; la sonda PROSEGUE e fisserà la cache.
+ */
+export class BoxEngineStartingError extends Error {
+  readonly code = 'BOX_ENGINE_STARTING'
+  readonly reason: string
+  constructor(reason: string) {
+    super("the bots' computer is starting, retry in a moment")
+    this.name = 'BoxEngineStartingError'
+    this.reason = reason
+  }
+}
+
+/** Aspetta una promise al massimo `ms`: oltre, rifiuta con l'errore di `onTimeout`. */
+function waitFor<T>(p: Promise<T>, ms: number, onTimeout: () => Error): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(onTimeout()), ms)
+    p.then(
+      (v) => { clearTimeout(timer); resolve(v) },
+      (e) => { clearTimeout(timer); reject(e) }
+    )
+  })
+}
+
+/**
+ * Il motore attivo per CHI SERVE IL BOX (ensure, build, exec, file del box, i
+ * passi del boot): esplicito → quel motore; auto → l'esito della sonda, e se
+ * la sonda non è ancora finita la ASPETTA (quella in corso, o una nuova),
+ * al massimo AUTO_ENGINE_PROBE_MAX_WAIT_MS. «Nessun motore» (dopo la
+ * sonda) resta `NoBoxEngineError`; «non si sa ancora» è `BoxEngineStartingError`.
+ */
+export async function resolveBoxEngine(): Promise<BoxEngine> {
+  const setting = sandboxEngineSetting()
+  if (setting === 'docker') return dockerEngineImpl
+  if (setting === 'apple-container') return appleContainerEngineImpl
+  if (!autoEngineProbed) {
+    const probe = firstProbe ?? refreshAutoEngine()
+    await waitFor(
+      probe,
+      AUTO_ENGINE_PROBE_MAX_WAIT_MS,
+      () => new BoxEngineStartingError(`sandbox.engine=auto: the engine probe did not answer within ${AUTO_ENGINE_PROBE_MAX_WAIT_MS / 1_000}s (still running)`)
+    )
+  }
+  return requireBoxEngine()
 }
 
 /** La pagina ufficiale delle release di Apple container (BX1.4: la mostra la UI). */
@@ -597,13 +687,28 @@ export function machineFactsOverride(
 
 /**
  * La sonda completa e la MEMORIA del risultato per l'auto (BX1: i punti
- * d'uso sono sincroni; qui si aggiorna la cache dopo il sondaggio).
+ * d'uso sono sincroni; qui si aggiorna la cache dopo il sondaggio). Ogni
+ * chiamata Sonda DAVVERO (mai il risultato di una sonda vecchia: dopo
+ * `system start` i fatti devono essere quelli di ADESSO). Finché l'auto non
+ * è sondato, la sonda in corso si ricorda: chi chiede il motore prima della
+ * risposta (resolveBoxEngine) aspetta LEI invece di lanciarne un'altra.
  */
 export async function refreshAutoEngine(): Promise<{ facts: BoxEngineFacts; chosen: BoxEngineId | null }> {
-  const facts = await probeBoxEngineFacts()
-  const chosen = selectBoxEngine(sandboxEngineSetting(), facts)
-  if (sandboxEngineSetting() === 'auto') setCachedAutoEngine(chosen)
-  return { facts, chosen }
+  const run = (async () => {
+    const facts = await probeBoxEngineFacts()
+    const chosen = selectBoxEngine(sandboxEngineSetting(), facts)
+    if (sandboxEngineSetting() === 'auto') {
+      activeAutoEngine = chosen
+      autoEngineProbed = true
+    }
+    return { facts, chosen }
+  })()
+  if (!autoEngineProbed) {
+    firstProbe = run
+    const clear = (): void => { if (firstProbe === run) firstProbe = null }
+    void run.then(clear, clear)
+  }
+  return run
 }
 
 // ---- B2 (fase box-motore-auto): il servizio Apple SPENTO si accende da solo ----

@@ -3016,10 +3016,10 @@ export function buildApiMethods(
     /** «Rimuovi» l'immagine del box: il box si FERMA, l'immagine si elimina. */
     'box:image-remove': async () => {
       const { runDockerRaw, boxImage } = await import('../main/sandbox')
-      const { requireBoxEngine } = await import('../main/sandbox/engine')
+      const { resolveBoxEngine } = await import('../main/sandbox/engine')
       const { BOX_CONTAINER } = await import('../main/sandbox/docker-argv')
       const { setBoxRuntime } = await import('../main/sandbox/box-runtime')
-      const engine = requireBoxEngine()
+      const engine = await resolveBoxEngine()
       const stop = await runDockerRaw(engine.argv.stop(BOX_CONTAINER), { timeoutMs: 30_000 }).catch(() => null)
       void stop
       const rm = await runDockerRaw(engine.argv.removeImage(boxImage()), { timeoutMs: 60_000 })
@@ -3032,10 +3032,10 @@ export function buildApiMethods(
     /** «Elimina i file dei bot»: IRREVERSIBILE (la UI chiede la conferma). */
     'box:box-files-remove': async () => {
       const { runDockerRaw } = await import('../main/sandbox')
-      const { requireBoxEngine } = await import('../main/sandbox/engine')
+      const { resolveBoxEngine } = await import('../main/sandbox/engine')
       const { BOX_CONTAINER, BOX_VOLUME } = await import('../main/sandbox/docker-argv')
       const { setBoxRuntime } = await import('../main/sandbox/box-runtime')
-      const engine = requireBoxEngine()
+      const engine = await resolveBoxEngine()
       // il container va via prima: il volume è in suo uso finché esiste
       await runDockerRaw(engine.argv.stop(BOX_CONTAINER), { timeoutMs: 30_000 }).catch(() => null)
       await runDockerRaw(engine.argv.boxRm(BOX_CONTAINER), { timeoutMs: 30_000 }).catch(() => null)
@@ -3065,9 +3065,9 @@ export function buildApiMethods(
      */
     'box:space-prune': async () => {
       const { runDockerRaw } = await import('../main/sandbox')
-      const { requireBoxEngine } = await import('../main/sandbox/engine')
+      const { resolveBoxEngine } = await import('../main/sandbox/engine')
       const { freeDiskBytesOf } = await import('../main/sandbox/disk-space')
-      const engine = requireBoxEngine()
+      const engine = await resolveBoxEngine()
       const before = freeDiskBytesOf(dataDir())
       let argvs = engine.argv.pruneSafe()
       if (engine.id === 'apple-container') {

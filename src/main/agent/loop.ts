@@ -1952,6 +1952,17 @@ export async function runTurn(agentId: string, userText: string, emit: Emitter, 
     // l'esecutore use_tool; l'elenco del turno non cambia durante il turno e
     // ha un ordine stabile (core in ordine di toolDefs, poi find_tools/use_tool,
     // poi browser/computer, poi gli MCP inline: cache del prefisso)
+    // difetto della tappa 1 (fase box-motore-auto): in modalità box il motore
+    // si RISOLVE prima che il turno tocchi il box (server MCP nel box,
+    // browser, schermo, terminale: leggono il motore in modo sincrono). Se
+    // la sonda del boot non ha ancora risposto la si aspetta — prima il
+    // turno cadeva su «nessun motore» anche su un Mac dove Apple è pronto.
+    // Senza motore l'errore resta quello chiaro, LO DICONO gli strumenti
+    const { sandboxMode: sandboxModeOf } = await import('../sandbox')
+    if (sandboxModeOf() === 'box') {
+      const { resolveBoxEngine } = await import('../sandbox/engine')
+      await resolveBoxEngine().catch(() => undefined)
+    }
     const { toolDefs, computerToolDefs } = await import('./tools')
     // fase 11b (punto 2): i tool del browser compaiono SOLO quando il browser
     // è disponibile (docker + rete bridge): in host il modello non li vede.

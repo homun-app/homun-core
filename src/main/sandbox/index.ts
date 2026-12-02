@@ -28,7 +28,7 @@ import { resolveBoxPath } from './box-paths'
 // pulizia della cache dopo, immagine vecchia eliminata dopo l'aggiornamento
 import { enoughDiskSpace, freeDiskBytesOf, BOX_BUILD_ESTIMATED_BYTES } from './disk-space'
 // fase box-container (BX1): il MOTORE del box (docker o apple-container)
-import { activeBoxEngine, requireBoxEngine, ensureAppleServiceRunning } from './engine'
+import { activeBoxEngine, requireBoxEngine, resolveBoxEngine, ensureAppleServiceRunning } from './engine'
 import { boxShellEgress } from './box-egress'
 // CC2 (fase computer-card): lo stato del box in memoria (evento `box` alla UI)
 import { setBoxRuntime, refreshBoxRuntime } from './box-runtime'
@@ -405,11 +405,13 @@ let realDockerAllowed = false
 export function allowRealDockerForTests(): void {
   realDockerAllowed = true
 }
-const dockerRunnerDefault: DockerRunner = (argv, opts, engine) => {
+const dockerRunnerDefault: DockerRunner = async (argv, opts, engine) => {
   if (process.env.VITEST && !realDockerAllowed) {
     throw new Error(`nei test docker va iniettato: setDockerRunnerForTests(…) — o allowRealDockerForTests() se il Docker vero serve davvero (argv: ${argv.join(' ')})`)
   }
-  return runWithEngine(engine ?? requireBoxEngine())(argv, opts)
+  // difetto della tappa 1: senza motore ESPPLICITO l'auto non ancora sondato
+  // aspetta la sonda (resolveBoxEngine), non cade su «nessun motore»
+  return runWithEngine(engine ?? (await resolveBoxEngine()))(argv, opts)
 }
 
 let dockerRunner: DockerRunner = dockerRunnerDefault
@@ -442,7 +444,7 @@ export async function ensureBotHome(agentId: string): Promise<void> {
   // fase 12 (punto 1): la home di un FIGLIO è quella del padre
   const owner = boxOwnerOf(agentId)
   if (ensuredBotHomes.has(owner)) return
-  const r = await dockerRunner(requireBoxEngine().argv.ensureHome(BOX_CONTAINER, owner), { timeoutMs: 30_000 })
+  const r = await dockerRunner((await resolveBoxEngine()).argv.ensureHome(BOX_CONTAINER, owner), { timeoutMs: 30_000 })
   if (r.exitCode !== 0) {
     throw new Error(`creation of home ${boxHomePath(owner)} in the container failed: ${r.stderr || `exit ${r.exitCode}`}`)
   }
@@ -579,7 +581,10 @@ export function ensureBoxImage(
     return boxImageBuild
   }
   {
-    // OBV3: il motore di QUESTA build (esplicito o attivo) — e il log lo dice
+    // OBV3: il motore di QUESTA build (esplicito o attivo) — e il log lo dice.
+    // Il single-flight si fissa in modo SINCRONO (due richieste insieme, una
+    // build sola): per questo qui niente attese — chi chiama senza motore ha
+    // già RISOLTO quello attivo (ensureBoxContainerUnchecked lo passa)
     const e = engine ?? requireBoxEngine()
     boxImageBuildEngine = e.id
     if (onProgress) boxImageBuildListeners.add(onProgress)
@@ -712,19 +717,22 @@ async function ensureBoxContainerUnchecked(): Promise<void> {
   // silenzio e il box girava come sandbot-box)
   if (INVALID_TEST_BOX_PREFIX) throw new Error(invalidTestBoxPrefixError(INVALID_TEST_BOX_PREFIX))
   if (boxNotWritableError) throw new Error(boxNotWritableError)
-  // B2 (fase box-motore-auto): il motore Apple col servizio SPENTO si accende
-  // da solo quando serve il box (ensure, build, exec) — UNA volta ogni 5
-  // minuti; poi lo stato si rilegge e si prosegue, o l'errore è chiaro
+  // difetto della tappa 1 (fase box-motore-auto): il motore si RISOLVE — in
+  // auto, se la sonda del boot non ha ancora risposto, la si aspetta (o la
+  // si lancia) invece di cadere su «nessun motore». Poi B2: il motore Apple
+  // col servizio SPENTO si accende da solo quando serve il box (ensure,
+  // build, exec) — UNA volta ogni 5 minuti; poi lo stato si rilegge e si
+  // prosegue, o l'errore è chiaro
+  const engine = await resolveBoxEngine()
   await ensureAppleServiceRunning()
   // BR1 (fase box-rete): la RETE è quella della modalità corrente, e col
   // motore Apple la modalità none fallisce CHIUSA — mai un box none che
   // gira senza la sua rete isolata e la verifica passata
   const network = sandboxNetwork()
-  const engine = requireBoxEngine()
   const isolated = network === 'none' && engine.isolateBoxNetwork !== undefined
   // punto 1: l'immagine del box esiste (o viene costruita) PRIMA di tutto
   const image = boxImage()
-  const imageOk = await ensureBoxImage()
+  const imageOk = await ensureBoxImage(engine)
   // BAV2 (fase box-apple-cli-vera): l'esistenza la legge il MOTORE — Apple
   // `ls -a --format json` col parse puro, Docker il suo ps --filter di sempre
   // (nomi per riga: i template Go lì sono validi)
@@ -970,7 +978,7 @@ export function validBoxPathOf(agentId: string, path: string): boolean {
 export async function readFileInBox(agentId: string, path: string): Promise<string> {
   const abs = checkedBoxPath(agentId, path)
   if (sandboxMode() === 'box') {
-    const r = await docker(requireBoxEngine().argv.readFile(BOX_CONTAINER, abs), { timeoutMs: 30_000 })
+    const r = await docker((await resolveBoxEngine()).argv.readFile(BOX_CONTAINER, abs), { timeoutMs: 30_000 })
     if (r.exitCode !== 0) throw new Error(r.stderr || `read fallito (${path})`)
     return r.stdout
   }
@@ -982,7 +990,7 @@ export async function writeFileInBox(agentId: string, path: string, content: str
   if (sandboxMode() === 'box') {
     // path come argomento posizionale, contenuto via stdin: byte per byte
     // identico, scritto su temporaneo e rinominato (atomico, come in host)
-    const r = await docker(requireBoxEngine().argv.writeFile(BOX_CONTAINER, abs), { timeoutMs: 30_000, input: content })
+    const r = await docker((await resolveBoxEngine()).argv.writeFile(BOX_CONTAINER, abs), { timeoutMs: 30_000, input: content })
     if (r.exitCode !== 0) throw new Error(r.stderr || `write fallito (${path})`)
     return
   }
@@ -997,7 +1005,7 @@ export async function writeFileInBox(agentId: string, path: string, content: str
 export async function listDirectoryInBox(agentId: string, path: string): Promise<string> {
   const abs = checkedBoxPath(agentId, path)
   if (sandboxMode() === 'box') {
-    const r = await docker(requireBoxEngine().argv.listDir(BOX_CONTAINER, abs), { timeoutMs: 30_000 })
+    const r = await docker((await resolveBoxEngine()).argv.listDir(BOX_CONTAINER, abs), { timeoutMs: 30_000 })
     if (r.exitCode !== 0) throw new Error(r.stderr || `ls fallito (${path})`)
     return r.stdout
   }
@@ -1035,7 +1043,7 @@ export async function copyMacIntoBox(agentId: string, macPath: string, boxAbsPat
       throw new Error(`File too large (${size} bytes, limit ${COPY_INTO_BOX_MAX_BYTES}): not copied into the box.`)
     }
     const bytes = await readFile(macPath) // i byte veri, mai una stringa UTF-8
-    const r = await docker(requireBoxEngine().argv.writeFile(BOX_CONTAINER, boxAbsPath), { timeoutMs: 120_000, input: bytes })
+    const r = await docker((await resolveBoxEngine()).argv.writeFile(BOX_CONTAINER, boxAbsPath), { timeoutMs: 120_000, input: bytes })
     if (r.exitCode !== 0) throw new Error(`write into the box failed: ${r.stderr || `exit ${r.exitCode}`}`)
     return
   }
@@ -1049,7 +1057,7 @@ export async function copyMacIntoBox(agentId: string, macPath: string, boxAbsPat
  */
 export async function copyBoxOntoMac(agentId: string, boxAbsPath: string, macPath: string): Promise<void> {
   if (sandboxMode() === 'box') {
-    const engine = requireBoxEngine()
+    const engine = await resolveBoxEngine()
     const r = await runProcess(engine.command(), engine.argv.cpFromBox(BOX_CONTAINER, boxAbsPath, macPath), { timeoutMs: 120_000, env: engine.childEnv(process.env) })
     if (r.exitCode !== 0) throw new Error(`docker cp fallito: ${r.stderr}`)
     return
@@ -1086,7 +1094,8 @@ export async function migrateLegacyBoxes(
 ): Promise<BoxMigration> {
   const root = boxRoot()
   if (sandboxMode() === 'box') {
-    const engine = requireBoxEngine()
+    // difetto della tappa 1: al boot la migrazione aspetta la sonda dell'auto
+    const engine = await resolveBoxEngine()
     const defaultRun = (argv: string[]): Promise<{ exitCode: number | null; stdout: string }> =>
       runProcess(engine.command(), argv, { timeoutMs: 120_000, env: engine.childEnv(process.env) })
     const run = deps.runDocker ?? defaultRun
