@@ -93,6 +93,94 @@ export class MacSandboxUnavailableError extends Error {
   }
 }
 
+const SANDBOX_EXEC = '/usr/bin/sandbox-exec'
+/** Fuori dagli apici, la shell espandrebbe questi: la riga non si legge come parole fisse e si rifiuta */
+const SHELL_SPECIAL = /[$`|;&<>()*?[\]{}~#!]/
+
+/**
+ * PURA. Le parole di una riga di shell nella forma di shell-quote della
+ * libreria (macos-sandbox-utils.js): parole nude, tra apici singoli (dentro,
+ * un apice è '"'"' ) o tra apici doppi. Null se c'è qualcosa che la shell
+ * espanderebbe ($ ` | ; & < > ( ) * ? [ ] { } ~ # !) o un apice non chiuso.
+ */
+export function shellWords(line: string): string[] | null {
+  const words: string[] = []
+  const n = line.length
+  let i = 0
+  while (i < n) {
+    if (/\s/.test(line[i]!)) { i++; continue }
+    let w = ''
+    let had = false
+    while (i < n && !/\s/.test(line[i]!)) {
+      const c = line[i]!
+      if (c === "'") {
+        const j = line.indexOf("'", i + 1)
+        if (j < 0) return null
+        w += line.slice(i + 1, j)
+        i = j + 1
+      } else if (c === '"') {
+        i++
+        for (;;) {
+          if (i >= n) return null
+          const d = line[i]!
+          if (d === '\\') {
+            if (i + 1 >= n) return null
+            w += line[i + 1]!
+            i += 2
+          } else if (d === '"') {
+            i++
+            break
+          } else {
+            w += d
+            i++
+          }
+        }
+      } else if (c === '\\') {
+        if (i + 1 >= n) return null
+        w += line[i + 1]!
+        i += 2
+      } else if (SHELL_SPECIAL.test(c)) {
+        return null
+      } else {
+        let j = i
+        while (j < n && !/\s/.test(line[j]!) && line[j] !== "'" && line[j] !== '"' && line[j] !== '\\' && !SHELL_SPECIAL.test(line[j]!)) j++
+        w += line.slice(i, j)
+        i = j
+      }
+      had = true
+    }
+    if (!had) return null
+    words.push(w)
+  }
+  return words
+}
+
+/**
+ * PURA. L'argv che la libreria ha avvolto passa da /usr/bin/sandbox-exec?
+ * wrapCommandWithSandboxMacOS restituisce il comando NUDO quando il profilo
+ * non ha restrizioni («No sandboxing needed»: nessun sandbox-exec), e
+ * wrapWithSandboxArgv lo mette così com'è: [shell, -c, <comando>]. Accettate
+ * solo le forme con sandbox-exec e un profilo: in testa
+ * (sandbox-exec -p <profilo> <shell> -c <comando>) o dentro la shell
+ * (env … sandbox-exec -p <profilo> <shell> -c <comando>, l'ultima parola È
+ * il comando). Tutto il resto è «senza sandbox»: il chiamante non lancia.
+ */
+export function argvRunsSandboxExec(argv: readonly string[], command: string): boolean {
+  const last = argv.length - 1
+  const tailOk = argv.length >= 5 && argv[last - 1] === '-c' && argv[last] === command
+  if (argv[0] === SANDBOX_EXEC) return argv[1] === '-p' && (argv[2] ?? '') !== '' && tailOk
+  if (argv.length !== 3 || argv[1] !== '-c') return false
+  const words = shellWords(argv[2] ?? '')
+  // sandbox-exec -p <profilo> <shell> -c <comando>: almeno 6 parole
+  if (!words || words.length < 6 || words[words.length - 1] !== command) return false
+  const head = words.slice(0, -1)
+  if (head[head.length - 1] !== '-c') return false
+  const k = head.indexOf(SANDBOX_EXEC)
+  if (k < 0 || head[k + 1] !== '-p' || head[k + 2] === '') return false
+  // davanti c'è solo env (le variabili del proxy della libreria), o niente
+  return k === 0 || head[0] === 'env'
+}
+
 export interface HostWrapOptions {
   /** l'id UNICO di ogni invocazione (il tool-use id): le violazioni osservate si attribuiscono a lui */
   commandId: string
@@ -107,7 +195,8 @@ export interface HostSandboxEngine {
   /**
    * Avvolge un comando: l'argv e l'ambiente da lanciare (il processo lo avvia
    * il chiamante). Se la sandbox non parte lancia MacSandboxUnavailableError:
-   * il chiamante non lancia niente.
+   * il chiamante non lancia niente. L'argv restituito passa SEMPRE da
+   * /usr/bin/sandbox-exec (la libreria, senza restrizioni, lo dà nudo: rifiutato).
    */
   wrap(command: string, profile: SandboxRuntimeConfig, opts: HostWrapOptions): Promise<{ argv: string[]; env: NodeJS.ProcessEnv }>
   /** Le righe di stderr dove la sandbox ha negato qualcosa, annotate (facoltativo). */
@@ -174,7 +263,14 @@ export function macSandboxEngine(deps: MacSandboxEngineDeps = {}): HostSandboxEn
     wrap: async (command, profile, opts) => {
       try {
         const manager = await ensureReady(profile)
-        return await manager.wrapWithSandboxArgv(command, '/bin/bash', profile, opts.signal, opts.cwd, { commandId: opts.commandId })
+        const wrapped = await manager.wrapWithSandboxArgv(command, '/bin/bash', profile, opts.signal, opts.cwd, { commandId: opts.commandId })
+        // la guardia: la libreria restituisce il comando NUDO quando il profilo
+        // non ha restrizioni (nessun sandbox-exec) — il comando NON gira fuori
+        // dalla sandbox, mai (argvRunsSandboxExec)
+        if (!argvRunsSandboxExec(wrapped.argv, command)) {
+          throw new MacSandboxUnavailableError('sandbox-runtime returned the command without sandbox-exec: the profile has no restrictions')
+        }
+        return wrapped
       } catch (e) {
         if (e instanceof MacSandboxUnavailableError) throw e
         // errore della libreria (profilo rifiutato, proxy non partito, shell mancante): niente gira

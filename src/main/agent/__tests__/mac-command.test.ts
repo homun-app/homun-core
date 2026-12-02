@@ -30,15 +30,19 @@ const ctx = { home: HOME, dataDir: DATA, realpath: (p: string): string => realpa
 const mac = await import('../mac-command')
 const { analyzeCommand } = await import('../shell-ast')
 const { folderToProposeOf } = await import('../folder-ask')
-const { macSandboxEngine, hostSandboxEngine, MacSandboxUnavailableError } = await import('../host-engines')
+const { macSandboxEngine, hostSandboxEngine, MacSandboxUnavailableError, argvRunsSandboxExec } = await import('../host-engines')
 
-/** Il SandboxManager finto: registra initialize e wrapWithSandboxArgv; può rifiutare. */
+/** Come shell-quote della libreria (macos-sandbox-utils.js: quote): la parola tra apici singoli, un apice dentro diventa '"'"' */
+const quoteOne = (s: string): string => `'${s.replace(/'/g, `'"'"'`)}'`
+
+/** Il SandboxManager finto: registra initialize e wrapWithSandboxArgv; può rifiutare. La riga avvolta è quella VERA della libreria: env … /usr/bin/sandbox-exec -p <profilo> <shell> -c <comando> */
 interface FakeManager {
   initialized: unknown[]
   wraps: Array<{ command: string; config: unknown; cwd: string | undefined; commandId: string | undefined }>
   failInitialize?: Error
   failWrap?: Error
   supported?: boolean
+  wrapWithSandboxArgv?: (command: string, shell: unknown, config: unknown, signal: unknown, cwd: string | undefined, options: { commandId?: string } | undefined) => Promise<{ argv: string[]; env: NodeJS.ProcessEnv }>
 }
 const fakeManager = (): FakeManager => {
   const fake = { initialized: [], wraps: [], supported: true } as FakeManager & Record<string, unknown>
@@ -47,7 +51,7 @@ const fakeManager = (): FakeManager => {
   fake.wrapWithSandboxArgv = async (command: string, _shell: unknown, config: unknown, _signal: unknown, cwd: string | undefined, options: { commandId?: string } | undefined) => {
     if (fake.failWrap) throw fake.failWrap
     fake.wraps.push({ command, config, cwd, commandId: options?.commandId })
-    return { argv: ['/bin/bash', '-c', `env /usr/bin/sandbox-exec -p (profilo) /bin/bash -c ${command}`], env: { PATH: '/usr/bin:/bin' } }
+    return { argv: ['/bin/bash', '-c', `env /usr/bin/sandbox-exec -p '(profilo)' /bin/bash -c ${quoteOne(command)}`], env: { PATH: '/usr/bin:/bin' } }
   }
   return fake
 }
@@ -212,6 +216,38 @@ describe('CM6: l’esecuzione — dentro la sandbox, con il profilo del bot', ()
     expect((await mac.runMacCommand('bot-a', { command: 'ls ~' }, { ctx, sandbox: null, spawn: fakeSpawn, tmpBase: SCARTIRAPIDE })).output).toMatch(/not available/)
     expect(SPAWNED).toEqual([])
     expect(readdirSync(SCARTIRAPIDE)).toEqual([]) // nemmeno la temporanea resta
+  })
+
+  it('la libreria restituisce il comando NUDO (profilo senza restrizioni: `return command`): l’argv non passa da sandbox-exec → NESSUNO spawn, l’errore in parole', async () => {
+    const m = fakeManager()
+    m.wrapWithSandboxArgv = async (command: string) => ({ argv: ['/bin/bash', '-c', command], env: { PATH: '/usr/bin:/bin' } }) // nudo, come `return command`
+    const r = await mac.runMacCommand('bot-a', { command: 'ls ~' }, deps(m))
+    expect(SPAWNED).toEqual([])
+    expect(r.ok).toBe(false)
+    expect(r.output).toMatch(/commands on the Mac are not available/)
+    expect(r.output).toMatch(/cerca_file and leggi_file/)
+    expect(r.meta).toMatchObject({ unavailable: true, error: true })
+    expect(readdirSync(SCARTIRAPIDE)).toEqual([]) // nemmeno la temporanea resta
+
+    // PURA: passa da sandbox-exec solo con le forme della libreria
+    const f = argvRunsSandboxExec
+    // [shell, -c, "env … /usr/bin/sandbox-exec -p <profilo> <shell> -c <comando>"], le parole di shell-quote (nude o tra apici)
+    expect(f(['/bin/bash', '-c', "env HTTP_PROXY=http://127.0.0.1:1 /usr/bin/sandbox-exec -p '(version 1) (allow default)' /bin/bash -c 'ls ~'"], 'ls ~')).toBe(true)
+    expect(f(['/bin/bash', '-c', `env -u AWS_SECRET_ACCESS_KEY /usr/bin/sandbox-exec -p '(profilo)' /bin/bash -c 'echo '"'"'ciao'"'"''`], "echo 'ciao'")).toBe(true)
+    expect(f(['/bin/bash', '-c', 'env /usr/bin/sandbox-exec -p \'(profilo)\' /bin/bash -c ls'], 'ls')).toBe(true)
+    // sandbox-exec in testa (profilo non vuoto)
+    expect(f(['/usr/bin/sandbox-exec', '-p', '(profilo)', '/bin/bash', '-c', 'ls'], 'ls')).toBe(true)
+    expect(f(['/usr/bin/sandbox-exec', '-p', '', '/bin/bash', '-c', 'ls'], 'ls')).toBe(false)
+    // il comando NUDO, anche quando nomina sandbox-exec
+    expect(f(['/bin/bash', '-c', 'ls ~'], 'ls ~')).toBe(false)
+    expect(f(['/bin/bash', '-c', 'ls'], 'ls')).toBe(false)
+    expect(f(['/bin/bash', '-c', '/usr/bin/sandbox-exec -p p ls'], '/usr/bin/sandbox-exec -p p ls')).toBe(false)
+    // un’avvolgimento senza sandbox-exec, o con un profilo vuoto, o un’altra forma
+    expect(f(['/bin/bash', '-c', 'env X=1 /bin/bash -c ls'], 'ls')).toBe(false)
+    expect(f(['/bin/bash', '-c', `env /usr/bin/sandbox-exec -p '' /bin/bash -c 'ls'`], 'ls')).toBe(false)
+    expect(f(['/bin/bash', '-c', `env /usr/bin/sandbox-exec -p '(profilo)' /bin/bash -c 'altro'`], 'ls')).toBe(false)
+    expect(f([], 'ls')).toBe(false)
+    expect(f(['/bin/bash', '-c', ''], '')).toBe(false)
   })
 
   it('l’interfaccia per OS: su macOS c’è la sandbox, sugli altri OS no (null); il motore è uno per processo', () => {
