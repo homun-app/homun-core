@@ -396,6 +396,40 @@ export const pulisciCartellaPermesso = (s, ctx) => withDb(s, (db) => {
   db.prepare('DELETE FROM entries WHERE agent_id = ? AND meta LIKE ?').run(ctx.mainBot.id, '%"type":"folder-ask"%')
 })
 
+/**
+ * fase cartelle-mac (CM4): la card di scrivi_file com'è nel database dopo che
+ * il loop l'ha scritta (loop.ts: la chiamata tool-call e poi la entry kind
+ * «approval» in attesa, con il piano in meta.fileWrite). Il caso della
+ * SOSTITUZIONE: percorso, dimensione, prime righe e «sostituisce il file
+ * esistente» (il vecchio va nel Cestino). Il file non esiste: la card non lo
+ * tocca. Il bot è quello principale (ctx.mainBot), l'entry è l'ULTIMA della
+ * chat (un'ora dopo l'istante fermo: si legge in fondo).
+ */
+export const SCRIVI_FILE_GALLERIA = {
+  path: 'Documenti/Fatture/nota.md', size: 21, preview: ['# Titolo', '', 'Prima riga.'], contenuto: '# Titolo\n\nPrima riga.'
+}
+export const seminaScriviFile = (s, ctx) => withDb(s, (db) => {
+  const home = realpathSync.native(s.home)
+  const f = SCRIVI_FILE_GALLERIA
+  const full = join(home, f.path)
+  const input = { percorso: `~/${f.path}`, contenuto: f.contenuto }
+  const ui = { id: 'card.fileWrite', values: { path: `~/${f.path}`, size: f.size, esito: 'replace' } }
+  const insert = db.prepare('INSERT INTO entries (agent_id, kind, role, content, meta, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+  insert.run(ctx.mainBot.id, 'tool-call', 'assistant', 'scrivi_file',
+    JSON.stringify({ id: 'gall-scrivi-call', name: 'scrivi_file', arguments: JSON.stringify(input) }), ISTANTE_FERMO + 3_600_000 - 60_000)
+  const e = insert.run(ctx.mainBot.id, 'approval', 'system', `scrivi_file: ~/${f.path} (${f.size} byte) — sostituisce il file esistente, che va nel Cestino`,
+    JSON.stringify({
+      approvalId: 'gall-scrivi-file', tool: 'scrivi_file', input, status: 'pending', ui, keys: [`~/${f.path}`],
+      fileWrite: { path: full, shortPath: `~/${f.path}`, folder: join(home, 'Documenti/Fatture'), folderShort: '~/Documenti/Fatture', ext: '.md', size: f.size, preview: f.preview, replacing: true }
+    }), ISTANTE_FERMO + 3_600_000)
+  db.prepare('INSERT OR REPLACE INTO approvals(id, agent_id, tool, input, status, created_at, entry_id) VALUES(?,?,?,?,?,?,?)')
+    .run('gall-scrivi-file', ctx.mainBot.id, 'scrivi_file', JSON.stringify(input), 'pending', ISTANTE_FERMO + 3_600_000, Number(e.lastInsertRowid))
+})
+export const pulisciScriviFile = (s, ctx) => withDb(s, (db) => {
+  db.prepare("DELETE FROM approvals WHERE id = 'gall-scrivi-file'").run()
+  db.prepare('DELETE FROM entries WHERE agent_id = ? AND (meta LIKE ? OR meta LIKE ?)').run(ctx.mainBot.id, '%"approvalId":"gall-scrivi-file"%', '%"id":"gall-scrivi-call"%')
+})
+
 export const GALLERIA_PAGES = [
   {
     id: 'chat-squadra-coda', label: 'Chat di una squadra · la coda «Da approvare»', group: 'Chat',
@@ -423,6 +457,14 @@ export const GALLERIA_PAGES = [
     id: 'card-cartella-permesso', label: 'Chat › la card di permesso «Posso cercare in Documenti?»', group: 'Chat',
     root: CHAT, sizes: 'all', withSidebar: true, scroll: 'reading', prepare: 'chat-fondo',
     seed: seminaCartellaPermesso, unseed: pulisciCartellaPermesso, focus: `document.querySelector('[data-testid="folder-ask-once"]')`
+  },
+  // fase cartelle-mac (CM4): la card di scrivi_file in fondo alla chat del bot
+  // principale (seminta nel DB: la sostituzione di un file esistente, in
+  // attesa, con Consenti e Rifiuta), in chiaro e in scuro
+  {
+    id: 'card-scrivi-file', label: 'Chat › la card di scrivi_file (sostituisce un file esistente)', group: 'Chat',
+    root: CHAT, sizes: 'all', withSidebar: true, scroll: 'reading', prepare: 'chat-fondo',
+    seed: seminaScriviFile, unseed: pulisciScriviFile, focus: `document.querySelector('[data-testid="file-write-path"]')`
   }
 ]
 
