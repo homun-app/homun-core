@@ -31,6 +31,22 @@ export interface AgentAvatar {
   color: BotColor
 }
 
+/** fase cartelle-mac (CM1): il permesso del bot su una cartella del Mac collegata */
+export type AgentFolderMode = 'read' | 'write'
+
+/**
+ * fase cartelle-mac (CM1): una cartella del Mac collegata al bot. `path` è il
+ * percorso REALE e canonico (symlink risolti); `name` e `shortPath` (con ~ per
+ * la casa) sono per l'interfaccia.
+ */
+export interface AgentFolderInfo {
+  path: string
+  name: string
+  shortPath: string
+  mode: AgentFolderMode
+  addedAt: number
+}
+
 export interface Agent {
   id: string
   name: string
@@ -1149,6 +1165,11 @@ export interface SandbotApi {
   quickAsk(agentId: string, question: string): Promise<string>
   // allegati
   pickImage(): Promise<string | null>
+  // fase cartelle-mac (CM1): le cartelle del Mac collegate al bot (il percorso lo sceglie l'utente: pickFolder o il trascinamento)
+  listAgentFolders(agentId: string): Promise<AgentFolderInfo[]>
+  addAgentFolder(agentId: string, path: string): Promise<AgentFolderInfo>
+  removeAgentFolder(agentId: string, path: string): Promise<{ ok: true }>
+  setAgentFolderMode(agentId: string, path: string, mode: AgentFolderMode): Promise<AgentFolderInfo>
   // routine
   listRoutines(agentId?: string): Promise<RoutineInfo[]>
   createRoutine(agentId: string, title: string, prompt: string, schedule: string, model?: RoutineModelPatch): Promise<RoutineInfo>

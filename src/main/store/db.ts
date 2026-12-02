@@ -23,6 +23,7 @@ import { COMPUTER_ACTIONS_DDL } from './computer-actions'
 // PL3 (fase plugin): l'indice dell'uso degli strumenti (tabella «Collegati»)
 import { TOOL_USE_DDL, recordToolUse, backfillToolUse } from './tool-use'
 import { SUBAGENTS_DDL } from './subagents'
+import { AGENT_FOLDERS_DDL, clearAgentFolders } from './agent-folders'
 import { LIBRARY_DDL } from './library'
 import type { Agent, AgentAvatar, TranscriptEntry, PermissionsConfig, RoutineTrigger, ModelUsageRow } from '../../shared/types'
 // fase 17c (C3): l'UiText del rifiuto per la UI (foglie shared, nessun ciclo)
@@ -151,6 +152,7 @@ function open(): DatabaseSync {
     ${LIBRARY_DDL}
     ${COMPUTER_ACTIONS_DDL}
     ${TOOL_USE_DDL}
+    ${AGENT_FOLDERS_DDL}
   `)
   // fase 4: colonne nuove delle routine per i DB esistenti (CREATE TABLE IF
   // NOT EXISTS non le aggiunge); provenance distingue le routine dell'utente
@@ -550,6 +552,8 @@ export function deleteAgent(id: string): Array<{ groupId: number; coordinatorId:
   // sopravvive a questo DELETE
   db().prepare('DELETE FROM jobs WHERE agent_id = ?').run(id)
   db().prepare('DELETE FROM routines WHERE agent_id = ?').run(id)
+  // fase cartelle-mac (CM1): le cartelle del Mac collegate al bot vanno via con lui
+  clearAgentFolders(id)
   db().prepare('DELETE FROM outbox WHERE agent_id = ?').run(id)
   // fase 10: l'agente esce dai gruppi (i gruppi restano, senza di lui).
   // fase 16b (S1.1): chi perde il coordinatore ne elegge un altro (primo

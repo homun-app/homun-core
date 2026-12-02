@@ -520,6 +520,19 @@ export const UI = {
   rpcGroupNotMember: msg({ id: 'rpc.groupNotMember', message: 'Il bot non è un membro del team.' }),
   /** K2 (fase team-bot): il principale non si archivia né si elimina */
   rpcAgentIsMain: msg({ id: 'rpc.agentIsMain', message: 'Il bot principale non si archivia né si elimina.' }),
+  // ---- fase cartelle-mac (CM1): le cartelle del Mac collegate al bot ----
+  // I rifiuti del confine (agent/folder-boundary.ts) IN PAROLE: {path} è il
+  // percorso abbreviato con ~ (shortenHomePath)
+  foldersPathMissing: msg({ id: 'folders.pathMissing', message: 'Manca il percorso della cartella.' }),
+  foldersAgentMissing: msg({ id: 'folders.agentMissing', message: 'Questo bot non esiste più.' }),
+  foldersNotDir: msg({ id: 'folders.notDir', message: '«{path}» non è una cartella.' }),
+  foldersIsHome: msg({ id: 'folders.isHome', message: 'La casa intera non si collega: scegli una cartella, per esempio Documenti o Progetti.' }),
+  foldersIsProtectedRoot: msg({ id: 'folders.isProtectedRoot', message: '«{path}» è una cartella di sistema: non si collega. Scegli una cartella tua.' }),
+  foldersIsSensitive: msg({ id: 'folders.isSensitive', message: '«{path}» è una zona privata (chiavi, password, profili del browser, posta): resta chiusa anche dentro una cartella collegata.' }),
+  foldersIsSecretFile: msg({ id: 'folders.isSecretFile', message: 'I file .env contengono segreti e non si collegano.' }),
+  foldersHasDotDot: msg({ id: 'folders.hasDotDot', message: 'Il percorso contiene «..»: scrivilo dalla cartella in poi.' }),
+  foldersNotLinked: msg({ id: 'folders.notLinked', message: '«{path}» non è collegata a questo bot.' }),
+  foldersModeInvalid: msg({ id: 'folders.modeInvalid', message: 'Il permesso di una cartella è «read» (sola lettura) oppure «write» (lettura e scrittura).' }),
   rpcTextMissing: msg({ id: 'rpc.textMissing', message: 'Testo mancante' }),
   rpcSecretSaveFailed: msg({
     id: 'rpc.secretSaveFailed',

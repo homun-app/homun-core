@@ -55,6 +55,26 @@ msgstr "…grafico…"
 
 #. js-lingui-explicit-id
 #: src/shared/ui-messages.ts
+msgid "folders.isProtectedRoot"
+msgstr "«{path}» è una cartella di sistema: non si collega. Scegli una cartella tua."
+
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
+msgid "folders.isSensitive"
+msgstr "«{path}» è una zona privata (chiavi, password, profili del browser, posta): resta chiusa anche dentro una cartella collegata."
+
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
+msgid "folders.notLinked"
+msgstr "«{path}» non è collegata a questo bot."
+
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
+msgid "folders.notDir"
+msgstr "«{path}» non è una cartella."
+
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
 msgid "approval.fixedSet"
 msgstr "«{tool}» è un invio o un pagamento verso fuori: chiede sempre la tua approvazione."
 
@@ -3795,6 +3815,11 @@ msgstr "i dati vanno a {host}"
 msgid "i dati vanno solo a {host}"
 msgstr "i dati vanno solo a {host}"
 
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
+msgid "folders.isSecretFile"
+msgstr "I file .env contengono segreti e non si collegano."
+
 #: src/renderer/src/components/PluginCard.tsx
 msgid "i login e le azioni passano dai server di Composio"
 msgstr "i login e le azioni passano dai server di Composio"
@@ -4161,6 +4186,16 @@ msgstr "il PDF lo genera la finestra di Homun: aprila e riprova, oppure esporta 
 #: src/shared/ui-messages.ts
 msgid "skill.escapingPath"
 msgstr "Il percorso «{file}» esce dalla cartella della skill."
+
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
+msgid "folders.hasDotDot"
+msgstr "Il percorso contiene «..»: scrivilo dalla cartella in poi."
+
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
+msgid "folders.modeInvalid"
+msgstr "Il permesso di una cartella è «read» (sola lettura) oppure «write» (lettura e scrittura)."
 
 #. js-lingui-explicit-id
 #: src/shared/ui-messages.ts
@@ -4744,6 +4779,11 @@ msgstr "La cartella della skill contiene un link simbolico: «{file}»."
 msgid "skill.libraryTooLarge"
 msgstr "La cartella della skill è troppo grande: {n} KB (massimo 2 MB in tutto)."
 
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
+msgid "folders.isHome"
+msgstr "La casa intera non si collega: scegli una cartella, per esempio Documenti o Progetti."
+
 #: src/renderer/src/components/GuideModelStep.tsx
 msgid "La chiave (facoltativa)"
 msgstr "La chiave (facoltativa)"
@@ -5137,6 +5177,11 @@ msgstr "Manca il kernel di Linux"
 #: src/shared/ui-messages.ts
 msgid "memory.error.modelMissing"
 msgstr "Manca il modello della ricerca: scaricalo dal pulsante della sezione Memoria."
+
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
+msgid "folders.pathMissing"
+msgstr "Manca il percorso della cartella."
 
 #. placeholder {0}: agent.name
 #: src/renderer/src/components/Chat.tsx
@@ -6917,6 +6962,11 @@ msgstr "Questa voce non è più nel catalogo."
 #: src/shared/ui-messages.ts
 msgid "rpc.groupMemberUnknown"
 msgstr "Questi id non sono bot: {ids}."
+
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
+msgid "folders.agentMissing"
+msgstr "Questo bot non esiste più."
 
 #: src/renderer/src/components/Settings.tsx
 msgid "Questo mese"

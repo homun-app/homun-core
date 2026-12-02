@@ -122,6 +122,11 @@ const api: SandbotApi = {
   settingsSet: (key, value) => ipcRenderer.invoke('settings:set', key, value),
   quickAsk: (agentId, question) => ipcRenderer.invoke('quickask', agentId, question),
   pickImage: () => ipcRenderer.invoke('dialog:pick-image'),
+  // fase cartelle-mac (CM1): le cartelle del Mac collegate al bot
+  listAgentFolders: (agentId) => ipcRenderer.invoke('agent-folders:list', agentId),
+  addAgentFolder: (agentId, path) => ipcRenderer.invoke('agent-folders:add', agentId, path),
+  removeAgentFolder: (agentId, path) => ipcRenderer.invoke('agent-folders:remove', agentId, path),
+  setAgentFolderMode: (agentId, path, mode) => ipcRenderer.invoke('agent-folders:set-mode', agentId, path, mode),
   listRoutines: (agentId) => ipcRenderer.invoke('routines:list', agentId),
   createRoutine: (agentId, title, prompt, schedule, model) => ipcRenderer.invoke('routines:create', agentId, title, prompt, schedule, model),
   // fase 6: routine con trigger esteso (schedule every, email, calendar_event, webhook, poll)

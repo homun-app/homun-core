@@ -50,6 +50,8 @@ export const DAEMON_RPC_CHANNELS = [
   'widget:respond', 'draft:send', 'draft:discard', 'draft:update',
   'quickask',
   'routines:list', 'routines:create', 'routines:update', 'routines:delete', 'routines:suggest',
+  // fase cartelle-mac (CM1): le cartelle del Mac collegate al bot
+  'agent-folders:list', 'agent-folders:add', 'agent-folders:remove', 'agent-folders:set-mode',
   'routines:create-trigger', 'routines:update-trigger',
   'presence:signal', 'presence:viewing', 'presence:window-focus', 'outbox:opened',
   // fase 8 (§3bis L7): task thread

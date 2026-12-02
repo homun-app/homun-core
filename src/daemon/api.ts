@@ -88,6 +88,8 @@ import { uiLanguage, uiText, formatUi, ui, uiError } from '../main/ui-language'
 // PP2 (fase plugin-pulita): la scrittura del segreto di un server — la funzione PURA condivisa da mcp:save e mcp:replace-secret
 import { planServerSecret, applyServerSecretPlan, needsAuthAfterSecret, type ServerSecretOld } from './server-secret'
 import { UI } from '../shared/ui-messages'
+// fase cartelle-mac (CM1): le cartelle del Mac collegate al bot
+import { linkedFolders, linkFolder, unlinkFolder, setLinkedFolderMode } from '../main/agent/linked-folders'
 // A4 (fase approvazioni-chiare): l'insieme fisso (invii, pagamenti) — puro condiviso
 import { fixedAskOf } from '../shared/tool-classify'
 import { UiError } from '../shared/ui-text'
@@ -688,6 +690,14 @@ export function buildApiMethods(
 
     // ---- transcript ----
     'agents:entries': ([agentId, afterId]) => store.getEntries(agentId as string, (afterId as number) ?? 0),
+    // ---- fase cartelle-mac (CM1): le cartelle del Mac collegate al bot ----
+    // elenco, aggiungi (il confine rifiuta la casa intera, la radice e le zone
+    // segrete, in parole), togli, cambia il permesso. Il percorso lo sceglie
+    // l'utente nella finestra di sistema (dialog:pick-folder del main)
+    'agent-folders:list': ([agentId]) => linkedFolders(String(agentId)),
+    'agent-folders:add': ([agentId, path]) => linkFolder(String(agentId), path),
+    'agent-folders:remove': ([agentId, path]) => { unlinkFolder(String(agentId), path); return { ok: true as const } },
+    'agent-folders:set-mode': ([agentId, path, mode]) => setLinkedFolderMode(String(agentId), path, mode),
     // OA1 (fase onboarding-a): lo stato del primo avvio — la finestra resta in
     // caricamento finché il daemon non risponde (niente chat vuota, niente
     // «Bot» che compare da sola prima del tempo).
