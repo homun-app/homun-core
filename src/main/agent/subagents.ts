@@ -136,8 +136,8 @@ const SUBAGENT_DENY_REASONS: ReadonlyArray<{ test: (tool: string) => boolean; re
     reason: 'the profile belongs to the parent and stays as it is: deliver with wake_parent'
   },
   {
-    test: (t) => ['copy_to_box', 'copy_from_box'].includes(t),
-    reason: 'file exchange with the Mac is handled by the parent'
+    test: (t) => ['copy_to_box', 'copy_from_box', 'scrivi_file'].includes(t),
+    reason: 'writing on the user Mac is handled by the parent'
   },
   {
     test: (t) => t === 'use-app',

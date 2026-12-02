@@ -4886,6 +4886,7 @@ describe('fase 11 (punto 3): run-command background nel loop', () => {
 // ---- fase 11 (punto 4): lo scambio di file Mac <-> box chiede SEMPRE ----
 
 const { setFileExchangeForTests } = await import('../file-exchange')
+const { setFileWriteForTests } = await import('../file-write')
 
 describe('fase 11 (punto 4): copy_to_box / copy_from_box nel loop', () => {
   const runs: unknown[] = []
@@ -4964,6 +4965,66 @@ describe('fase 11 (punto 4): copy_to_box / copy_from_box nel loop', () => {
   })
 })
 
+
+describe('fase cartelle-mac (CM4): scrivi_file nel loop — la card SEMPRE, come copy_to_box', () => {
+  const runs: unknown[] = []
+  const plan = { path: '/Users/test/Fatture/nota.md', shortPath: '~/Fatture/nota.md', folder: '/Users/test/Fatture', folderShort: '~/Fatture', ext: '.md', size: 21, preview: ['# Titolo', '', 'Prima riga.'], replacing: false }
+  const callW = (id: string, input: Record<string, unknown>) => ({ toolCalls: [{ id, name: 'scrivi_file', arguments: JSON.stringify(input) }] })
+  /** scrivi_file sta nel gruppo «mac» (find_tools): la prima chiamata per nome ATTIVA il gruppo, la seconda passa dal loop */
+  const queue = (input: Record<string, unknown>) => [callW('w0', input), callW('w1', input), { text: '.' }]
+  const toolResults = (): string[] => h.llm.calls.flat().filter((m) => m?.role === 'tool').map((m) => String(m?.content))
+  beforeEach(() => {
+    runs.length = 0
+    setFileWriteForTests({
+      prepare: async () => ({ ok: true, plan }),
+      run: async (_a, p, input) => { runs.push({ p, input }); return { output: 'Written ~/Fatture/nota.md (21 bytes, new file).', written: true } }
+    })
+  })
+  afterEach(() => setFileWriteForTests(null))
+
+  it('card SEMPRE col percorso, la dimensione, le prime righe e «file nuovo»; allow esegue la scrittura (col ricontrollo dentro run)', async () => {
+    const input = { percorso: '~/Fatture/nota.md', contenuto: '# Titolo\n\nPrima riga.' }
+    h.llm.queue = queue(input)
+    const turn = runTurn(AGENT, 'scrivi la nota', emit)
+    await vi.waitFor(() => {
+      expect(h.db.entries.find((e) => e.kind === 'approval' && e.meta?.status === 'pending' && e.meta?.tool === 'scrivi_file')).toBeTruthy()
+    })
+    const card = h.db.entries.find((e) => e.kind === 'approval' && e.meta?.tool === 'scrivi_file')!
+    expect(card.meta?.fileWrite).toMatchObject({ path: plan.path, size: 21, replacing: false, preview: plan.preview })
+    expect(String(card.content)).toContain('~/Fatture/nota.md')
+    resolveApproval(AGENT, String(card.meta?.approvalId), 'allow', 'once')
+    await turn
+    expect(runs).toHaveLength(1)
+    expect((runs[0] as { input: unknown }).input).toEqual(input)
+    expect(toolResults().some((c) => c.includes('Written ~/Fatture/nota.md'))).toBe(true)
+  })
+
+  it('deny: niente scritto, e lo si dice al modello in parole', async () => {
+    h.llm.queue = queue({ percorso: '~/Fatture/nota.md', contenuto: 'x' })
+    const turn = runTurn(AGENT, 'scrivi la nota', emit)
+    await vi.waitFor(() => expect(h.db.entries.find((e) => e.kind === 'approval' && e.meta?.status === 'pending')).toBeTruthy())
+    resolveApproval(AGENT, String(h.db.entries.find((e) => e.kind === 'approval')!.meta?.approvalId), 'deny', 'once')
+    await turn
+    expect(runs).toHaveLength(0)
+    expect(toolResults().some((c) => c.includes('Write denied by the user'))).toBe(true)
+  })
+
+  it('rifiuto FISSO (cartella in sola lettura) → result di errore in parole, NESSUNA card', async () => {
+    setFileWriteForTests({ prepare: async () => ({ ok: false, error: '"~/Documenti/nota.txt" is inside a folder linked as read-only: change it to «Lettura e scrittura» in the bot settings › Cartelle.' }) })
+    h.llm.queue = queue({ percorso: '~/Documenti/nota.txt', contenuto: 'x' })
+    await runTurn(AGENT, 'scrivi la nota', emit)
+    expect(h.db.entries.filter((e) => e.kind === 'approval')).toHaveLength(0)
+    expect(toolResults().some((c) => c.includes('read-only'))).toBe(true)
+  })
+
+  it('l\x27auto-review PURA non approva MAI scrivi_file (nemmeno col revisore favorevole o con una regola)', async () => {
+    const { autoReviewDecision, neverAskDecision } = await import('../auto-review')
+    const cfg = { enabled: true, allowRules: ['tutto'], blockRules: [], providerId: 'prov', model: 'm1' }
+    const reviewer = { ok: true as const, decision: 'allow' as const, basis: 'rule' as const, ruleMatched: 'tutto' }
+    expect(autoReviewDecision(cfg, { tool: 'scrivi_file', neverAuto: false, untrustedTurn: false }, reviewer, 0).autoAllow).toBe(false)
+    expect(neverAskDecision({ tool: 'scrivi_file', args: {}, neverAuto: false, untrustedTurn: false }).allow).toBe(false)
+  })
+})
 
 // ---- fase 11b (punto 2): il browser nel loop ----
 

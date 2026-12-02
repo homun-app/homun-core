@@ -188,6 +188,13 @@ export const UI = {
     id: 'card.fileExchange',
     message: '{tool}: {direction, select, toBox {Mac {macPath} → box {boxPath}} fromBox {box {boxPath} → Mac {macPath}} other {}} ({size} byte)'
   }),
+  // fase cartelle-mac (CM4): la card di scrivi_file — il corpo (percorso,
+  // dimensione, prime righe, nuovo o sostituisce) lo compone la card dal
+  // meta.fileWrite col catalogo del renderer; questo è il testo dell'entry
+  cardFileWrite: msg({
+    id: 'card.fileWrite',
+    message: 'scrivi_file: {path} ({size} byte) — {esito, select, nuovo {file nuovo} sostituisce {sostituisce il file esistente, che va nel Cestino} other {}}'
+  }),
 
   // ---- motivi delle card di approvazione (ui accanto a reason, C2) ----
   approvalToolRequires: msg({ id: 'approval.toolRequires', message: '{tool} richiede approvazione' }),

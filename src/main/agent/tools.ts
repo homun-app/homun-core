@@ -272,6 +272,18 @@ export const toolDefs: ToolDef[] = [
     }
   },
   {
+    name: 'scrivi_file',
+    description: "Writes a text file (txt, md, csv, json, code) inside a folder the user linked with write access; Office formats are not written (use .md or .csv). Always asks the user with a card.",
+    parameters: {
+      type: 'object',
+      properties: {
+        percorso: { type: 'string', description: 'File path (~ ok), inside a folder linked with write access' },
+        contenuto: { type: 'string', description: 'The full text content of the file' }
+      },
+      required: ['percorso', 'contenuto']
+    }
+  },
+  {
     name: 'use-app',
     description: 'Controls the user own Mac: screenshot, open_url {url} (instead of typing an address), open_app, type, key, click {x,y}. type/key/click REQUIRES `app`: it comes to the front.',
     parameters: {
@@ -1279,6 +1291,11 @@ export async function executeTool(
       const { readMacFile } = await import('./file-read')
       const r = await readMacFile(agentId, input)
       return { output: r.output, meta: r.meta }
+    }
+    case 'scrivi_file': {
+      // fase cartelle-mac (CM4): la scrittura passa SOLO dalla card del loop
+      // (prepare → card → ricontrollo → Cestino → scrivi); da qui mai
+      return { output: 'scrivi_file: the write goes through the approval card (the loop): it cannot run from here.', meta: {} }
     }
     case 'use-app': {
       const { executeUseApp } = await import('../computeruse')

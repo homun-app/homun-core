@@ -48,6 +48,11 @@ export function linkedFolders(agentId: string): AgentFolderInfo[] {
   return listAgentFolders(agentId).map((r) => infoOf(r, home))
 }
 
+/** Le cartelle del bot col PERMESSO (le legge scrivi_file, CM4: si scrive solo in quelle in write). */
+export function linkedFolderModes(agentId: string): Array<{ path: string; mode: AgentFolderMode }> {
+  return listAgentFolders(agentId).map((r) => ({ path: r.path, mode: r.mode }))
+}
+
 /** I percorsi REALI delle cartelle del bot (li leggono gli strumenti: CM2–CM6). */
 export function linkedFolderPaths(agentId: string): string[] {
   return listAgentFolders(agentId).map((r) => r.path)

@@ -3346,6 +3346,10 @@ msgstr "Changed files: {0}"
 msgid "File che entrano"
 msgstr "Files to be added"
 
+#: src/renderer/src/components/ApprovalCard.tsx
+msgid "File nuovo"
+msgstr "New file"
+
 #. js-lingui-explicit-id
 #: src/shared/ui-messages.ts
 msgid "rpc.filesNotFound"
@@ -4053,6 +4057,10 @@ msgstr "The file \"{file}\" is too large: {n} KB (max 256 KB)."
 #: src/shared/ui-messages.ts
 msgid "skill.notText"
 msgstr "The file \"{file}\" is not a valid UTF-8 text file."
+
+#: src/renderer/src/components/ApprovalCard.tsx
+msgid "Il file precedente va nel Cestino: si può ripristinare."
+msgstr "The previous file goes to the Trash: it can be restored."
 
 #. js-lingui-explicit-id
 #: src/shared/ui-messages.ts
@@ -7743,6 +7751,11 @@ msgstr "Write to the team (@ for a bot)"
 msgid "Scrivi tu…"
 msgstr "Write your own…"
 
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
+msgid "card.fileWrite"
+msgstr "scrivi_file: {path} ({size} bytes) — {esito, select, nuovo {new file} sostituisce {replaces the existing file, which goes to the Trash} other {}}"
+
 #: src/renderer/src/components/Settings.tsx
 #: src/renderer/src/components/Sidebar.tsx
 msgid "Scuro"
@@ -8139,6 +8152,10 @@ msgstr "invalid source: use a GitHub owner/repo or an https git URL"
 #: src/renderer/src/components/ComputerFiles.tsx
 msgid "Sostituire «{name}»?"
 msgstr "Replace \"{name}\"?"
+
+#: src/renderer/src/components/ApprovalCard.tsx
+msgid "Sostituisce il file esistente"
+msgstr "Replaces the existing file"
 
 #: src/renderer/src/components/VaultSettings.tsx
 msgid "sostituisci"

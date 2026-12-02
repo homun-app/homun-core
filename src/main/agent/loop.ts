@@ -4133,6 +4133,78 @@ export async function runTurn(agentId: string, userText: string, emit: Emitter, 
           continue
         }
 
+        // fase cartelle-mac (CM4): scrivi_file chiede SEMPRE all'utente — la
+        // card col percorso, la dimensione, le prime righe e «file nuovo» o
+        // «sostituisce»; mai approvabile dall'auto-review, nemmeno con una
+        // regola (come copy_to_box). I rifiuti FISSI (cartella in sola
+        // lettura, fuori dalle cartelle, formato non di testo) scattano PRIMA
+        // della card; il confine si ricontrolla DOPO il clic, subito prima di
+        // scrivere (file-write.ts)
+        if (call.name === 'scrivi_file') {
+          const writeEntry = add({
+            agentId, kind: 'tool-call', role: 'assistant', content: call.name,
+            meta: { id: call.id, name: call.name, arguments: call.arguments, ...(facadeOf ? { facade: facadeOf } : {}) }
+          })
+          emit({ type: 'entries', agentId, entries: [writeEntry] })
+          const { getPrepareFileWrite, getRunFileWrite } = await import('./file-write')
+          const pre = await getPrepareFileWrite()(agentId, input)
+          if (!pre.ok) {
+            const r = add({ agentId, kind: 'tool-result', role: 'system', content: pre.error, meta: { callId: call.id, error: true } })
+            emit({ type: 'entries', agentId, entries: [r] })
+            messages.push({ role: 'tool', toolCallId: call.id, content: pre.error })
+            continue
+          }
+          const writeUi = ui(UI.cardFileWrite, { path: pre.plan.shortPath, size: pre.plan.size, esito: pre.plan.replacing ? 'sostituisce' : 'nuovo' })
+          const approval: Approval = {
+            id: randomUUID(), agentId, tool: call.name, input, status: 'pending', createdAt: Date.now()
+          }
+          run.approvals.set(approval.id, () => undefined)
+          const approvalEntry = add({
+            agentId, kind: 'approval', role: 'system',
+            content: formatUi(writeUi, loopUiLanguage()),
+            meta: {
+              approvalId: approval.id, tool: call.name, input, status: 'pending', ui: writeUi,
+              fileWrite: { ...pre.plan },
+              keys: [pre.plan.shortPath],
+              ...(squad ? { squadId: squad.id, squadAlwaysAsk: true } : {})
+            }
+          })
+          setStatus(agentId, 'paused-for-approval', emit)
+          emit({ type: 'entries', agentId, entries: [approvalEntry] })
+          emit({ type: 'approval', agentId, approval })
+          emitNeedsInput(agentId, approvalEntry, formatUi(writeUi, loopUiLanguage()).slice(0, 80), emit)
+          taskNeedsInput()
+          const decision = await new Promise<'allow' | 'deny' | 'timeout' | 'superseded' | 'cancelled'>((resolve) => {
+            run.approvals.set(approval.id, (d) => resolve(d))
+            setTimeout(() => resolve('timeout'), getSetting<number>('permissions.timeoutMs', 5 * 60_000))
+          })
+          run.approvals.delete(approval.id)
+          setApprovalStatus(agentId, approvalEntry.id, approvalStatusOfDecision(decision), emit)
+          taskWorking()
+          if (decision !== 'allow') {
+            const msg = decision === 'deny' ? 'Write denied by the user: nothing was written. Do not write it again in this turn unless the user asks.' : 'Approval expired or interrupted: nothing was written.'
+            messages.push({ role: 'tool', toolCallId: call.id, content: msg })
+            const r = add({ agentId, kind: 'tool-result', role: 'system', content: msg, meta: { callId: call.id } })
+            emit({ type: 'entries', agentId, entries: [r] })
+            setStatus(agentId, 'thinking', emit)
+            continue
+          }
+          setStatus(agentId, 'thinking', emit)
+          let out: string
+          let written = false
+          try {
+            const res = await getRunFileWrite()(agentId, pre.plan, input)
+            out = res.output
+            written = res.written
+          } catch (e) {
+            out = `scrivi_file: the file could not be written (${e instanceof Error ? e.message : String(e)}).`
+          }
+          const r = add({ agentId, kind: 'tool-result', role: 'system', content: out, meta: { callId: call.id, ...(!written ? { error: true } : {}) } })
+          emit({ type: 'entries', agentId, entries: [r] })
+          messages.push({ role: 'tool', toolCallId: call.id, content: out })
+          continue
+        }
+
         // fase skill (S3.2, decisione 3): il tool skill — le istruzioni di una
         // skill IMPORTATA (GitHub o plugin) sono testo di TERZI: blocco dati
         // esterni e CONTAMINAZIONE del turno, come dopo una lettura web. Le

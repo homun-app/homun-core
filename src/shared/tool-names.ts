@@ -28,6 +28,7 @@ const NAMES: Record<string, ToolNameEntry> = {
   'read-file': { it: 'Lettura di file', en: 'Read files', action: { it: 'leggere un file', en: 'read a file' } },
   'list-directory': { it: 'Elenco delle cartelle', en: 'List folders', action: { it: 'elencare una cartella', en: 'list a folder' } },
   cerca_file: { it: 'Ricerca nei file del Mac', en: 'Search files on the Mac', action: { it: 'cercare nei file del Mac collegati', en: 'search the linked folders on the Mac' } },
+  scrivi_file: { it: 'Scrittura di file sul Mac', en: 'Write files on the Mac', action: { it: 'scrivere un file sul Mac collegato', en: 'write a file in a linked folder on the Mac' } },
   leggi_file: { it: 'Lettura dei file del Mac', en: 'Read files on the Mac', action: { it: 'leggere i file del Mac collegati', en: 'read the linked folders on the Mac' } },
   'write-file': { it: 'Scrittura di file', en: 'Write files', action: { it: 'scrivere un file', en: 'write a file' } },
   'run-command': { it: 'Comandi', en: 'Commands', action: { it: 'eseguire un comando', en: 'run a command' } },

@@ -307,6 +307,9 @@ export function approvalChoicesOf(
   const m = (meta ?? {}) as Record<string, unknown>
   // l'insieme fisso: il marcatore che il loop scrive nelle card nate dall'insieme
   if (m.squadAlwaysAsk === true) return []
+  // fase cartelle-mac (CM4): la card di scrivi_file — solo Consenti e Rifiuta,
+  // niente «per questo turno», «sempre» né regola (come l'insieme fisso)
+  if (m.fileWrite !== undefined) return []
   // le bozze: Invia/Modifica/Rifiuta, niente menu
   if (ctx.isDraft === true || (m.message as { type?: string } | undefined)?.type === 'draft') return []
   const { noAlways, noTurn } = approvalOptionFlags(tool, m)

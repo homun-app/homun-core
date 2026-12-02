@@ -52,6 +52,7 @@ import { Button, buttonVariants } from './ui/button'
 // K3 (fase conversione-chat): la card è LOGICA sopra il guscio (ChatCard) e i pezzi del catalogo
 import { ChatCard, CardBlock } from './ui/chat-card'
 import { Code } from './ui/code'
+import { Tag } from './ui/tag'
 import { Disclosure } from './ui/disclosure'
 import { TechDetails } from './ui/tech-details'
 import { Text } from './ui/text'
@@ -251,6 +252,9 @@ export function ApprovalRequestContent({
   // R1: le BOZZE si decidono col campo della bozza (come il centro): qui il
   // rinvio, mai Consenti/Rifiuta che non saprebbero cosa fare
   const isDraft = ((entry.meta?.message as { type?: string } | null)?.type) === 'draft'
+  // fase cartelle-mac (CM4): la card di scrivi_file — percorso, dimensione,
+  // prime righe e «file nuovo»/«sostituisce» dal meta; solo Consenti e Rifiuta
+  const fileWrite = entry.meta?.fileWrite as { shortPath?: string; size?: number; preview?: string[]; replacing?: boolean } | undefined
 
   return (
     <ChatCard
@@ -286,6 +290,8 @@ export function ApprovalRequestContent({
                   >
                     <Trans>Rifiuta</Trans>
                   </Button>
+                  {/* fase cartelle-mac (CM4): scrivi_file non offre «Altre scelte» (niente turno, sempre né regola) */}
+                  {!fileWrite && (
                   <DropdownMenu>
                     <DropdownMenuTrigger data-testid="approval-altre-scelte" className={buttonVariants({ variant: 'ghost' })}>
                       <Trans>Altre scelte ▾</Trans>
@@ -312,10 +318,25 @@ export function ApprovalRequestContent({
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
+                  )}
                 </>
               ))
         : undefined}
     >
+      {fileWrite && (
+        // fase cartelle-mac (CM4): il corpo della card di scrivi_file — pezzi del catalogo soli
+        <CardBlock testId="file-write" className="flex flex-col gap-2">
+          <Tag tone={fileWrite.replacing ? 'waiting' : 'ok'}>{fileWrite.replacing ? <Trans>Sostituisce il file esistente</Trans> : <Trans>File nuovo</Trans>}</Tag>
+          <Code testId="file-write-path">{fileWrite.shortPath ?? ''}</Code>
+          <Text size="small" tone="muted">{fileWrite.size ?? 0} byte</Text>
+          {Array.isArray(fileWrite.preview) && fileWrite.preview.length > 0 && (
+            <Code aCapo tone="card" testId="file-write-preview" className="max-h-40">{fileWrite.preview.join('\n')}</Code>
+          )}
+          {fileWrite.replacing && (
+            <Text size="small" tone="muted"><Trans>Il file precedente va nel Cestino: si può ripristinare.</Trans></Text>
+          )}
+        </CardBlock>
+      )}
       {(fromSubagent || composioAction || composioBatch) && (
         <div className="flex flex-col gap-1">
           {fromSubagent && <Text size="small" tone="muted"><Trans>tramite un sottoagente</Trans></Text>}

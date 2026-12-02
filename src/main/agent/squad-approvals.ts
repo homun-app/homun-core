@@ -34,7 +34,7 @@ export function squadApprovalCategory(entry: {
   }
   if (tool === 'draft_external' || tool.startsWith('mcp__') || tool.startsWith('composio__')) return 'invio'
   if (tool.startsWith('browser_')) return 'sito-interattivo'
-  if (tool === 'use-app' || tool === 'copy_to_box' || tool === 'copy_from_box' || tool === 'export_from_library') return 'mac'
+  if (tool === 'use-app' || tool === 'copy_to_box' || tool === 'copy_from_box' || tool === 'scrivi_file' || tool === 'export_from_library') return 'mac'
   if (tool === 'run-command' || tool === 'write-file') {
     // dentro il computer non chiede (autonomia): se chiede, è sul Mac o con la rete
     return 'mac'
