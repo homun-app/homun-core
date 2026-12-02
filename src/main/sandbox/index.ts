@@ -28,7 +28,7 @@ import { resolveBoxPath } from './box-paths'
 // pulizia della cache dopo, immagine vecchia eliminata dopo l'aggiornamento
 import { enoughDiskSpace, freeDiskBytesOf, BOX_BUILD_ESTIMATED_BYTES } from './disk-space'
 // fase box-container (BX1): il MOTORE del box (docker o apple-container)
-import { activeBoxEngine, requireBoxEngine } from './engine'
+import { activeBoxEngine, requireBoxEngine, ensureAppleServiceRunning } from './engine'
 import { boxShellEgress } from './box-egress'
 // CC2 (fase computer-card): lo stato del box in memoria (evento `box` alla UI)
 import { setBoxRuntime, refreshBoxRuntime } from './box-runtime'
@@ -712,6 +712,10 @@ async function ensureBoxContainerUnchecked(): Promise<void> {
   // silenzio e il box girava come sandbot-box)
   if (INVALID_TEST_BOX_PREFIX) throw new Error(invalidTestBoxPrefixError(INVALID_TEST_BOX_PREFIX))
   if (boxNotWritableError) throw new Error(boxNotWritableError)
+  // B2 (fase box-motore-auto): il motore Apple col servizio SPENTO si accende
+  // da solo quando serve il box (ensure, build, exec) — UNA volta ogni 5
+  // minuti; poi lo stato si rilegge e si prosegue, o l'errore è chiaro
+  await ensureAppleServiceRunning()
   // BR1 (fase box-rete): la RETE è quella della modalità corrente, e col
   // motore Apple la modalità none fallisce CHIUSA — mai un box none che
   // gira senza la sua rete isolata e la verifica passata

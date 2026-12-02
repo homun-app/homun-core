@@ -371,7 +371,7 @@ import { join } from 'node:path'
 import { release } from 'node:os'
 import { dockerEngine as dockerEngineImpl, dockerToolStatusInfo } from './docker-engine'
 import { appleContainerEngine as appleContainerEngineImpl } from './apple-container-engine'
-import { parseSystemStatusJson, parseSystemStatusTable, appleSystemStatusJsonArgv, appleSystemStatusArgv } from './apple-container-argv'
+import { appleSystemStartArgv, parseSystemStatusJson, parseSystemStatusTable, appleSystemStatusJsonArgv, appleSystemStatusArgv } from './apple-container-argv'
 // OB6: l'override dei fatti macchina vale solo non impacchettata
 import { isPackagedRuntime } from '../../shared/packaged'
 
@@ -481,7 +481,9 @@ export const engineProbeDeps: {
   runCli: typeof defaultCliRunner
   /** OBV1: la lettura del file del kernel (il FOLLOW del symlink sta qui) */
   statFile: (path: string) => KernelFileStat | null
-} = { runCli: defaultCliRunner, statFile: defaultStatFile }
+  /** B2 (fase box-motore-auto): l'orologio della finestra fra due avvii del servizio Apple */
+  now: () => number
+} = { runCli: defaultCliRunner, statFile: defaultStatFile, now: () => Date.now() }
 
 /**
  * OBV1 (fase onboarding-b-dal-vivo): il kernel si rileva dal FILE, non dal
@@ -602,4 +604,93 @@ export async function refreshAutoEngine(): Promise<{ facts: BoxEngineFacts; chos
   const chosen = selectBoxEngine(sandboxEngineSetting(), facts)
   if (sandboxEngineSetting() === 'auto') setCachedAutoEngine(chosen)
   return { facts, chosen }
+}
+
+// ---- B2 (fase box-motore-auto): il servizio Apple SPENTO si accende da solo ----
+
+/** Il minimo che passa fra due tentativi di accendere il servizio (nessun ciclo). */
+export const APPLE_SERVICE_START_MIN_INTERVAL_MS = 5 * 60_000
+
+/**
+ * B2: il servizio del motore Apple non parte. Come `NoBoxEngineError`: il
+ * CODICE è fisso (B3 lo traduce: «Il computer dei bot non parte: apri
+ * Impostazioni → Computer dei bot»), il testo per il modello è breve, in
+ * inglese, senza Docker né riavvii; il motivo tecnico sta in `reason`.
+ */
+export class AppleServiceStartError extends Error {
+  readonly code = 'BOX_SERVICE_START_FAILED'
+  readonly reason: string
+  constructor(reason: string) {
+    super("the bots' computer is not starting: tell the user to open Settings → Bots' computer")
+    this.name = 'AppleServiceStartError'
+    this.reason = reason
+  }
+}
+
+/**
+ * B2: IL comando che accende il servizio — `container system start
+ * --disable-kernel-install`, 120 s — UNA definizione sola per la
+ * preparazione (box-setup.ts `startService`), l'RPC «Accendi» e l'avvio da
+ * solo di qui. Il kernel NON si scarica mai da questo comando. null = la CLI
+ * non ha risposto.
+ */
+export async function startAppleService(
+  runCli: typeof defaultCliRunner = engineProbeDeps.runCli,
+  cli: string = appleContainerEngineImpl.command()
+): Promise<CliRunResult | null> {
+  return runCli(cli, appleSystemStartArgv(), 120_000).catch(() => null)
+}
+
+/** L'istante (engineProbeDeps.now) dell'ULTIMO tentativo di avvio; null = mai. */
+let lastAppleServiceStartAt: number | null = null
+/** L'avvio in corso: chi arriva mentre gira aspetta LO STESSO esito (mai due start insieme). */
+let appleServiceStartInFlight: Promise<void> | null = null
+
+/** Solo per i test: azzera la memoria degli avvii (finestra e corsa in corso). */
+export function resetAppleServiceStartForTests(): void {
+  lastAppleServiceStartAt = null
+  appleServiceStartInFlight = null
+}
+
+const firstLine = (s: string): string => s.split('\n').find((l) => l.trim())?.trim() ?? ''
+
+/**
+ * B2: quando serve il box e il motore è Apple col servizio SPENTO (lo dice
+ * l'ultima sonda), Homun lancia UNA volta `system start`, poi RILEGGE lo
+ * stato (anche la memoria dell'auto) e chi chiama prosegue. Se l'avvio non
+ * riesce — o il servizio non risulta acceso — l'errore è chiaro, e per 5
+ * minuti non si riprova. Con Docker, col servizio acceso o senza fatti non
+ * fa niente. Il kernel mancante NON si installa da qui: lo fa la
+ * preparazione.
+ */
+export async function ensureAppleServiceRunning(): Promise<void> {
+  if (activeBoxEngine()?.id !== 'apple-container') return
+  const facts = lastBoxEngineFacts()
+  if (!facts || facts.containerServiceRunning) return
+  if (appleServiceStartInFlight) return appleServiceStartInFlight
+  const now = engineProbeDeps.now()
+  if (lastAppleServiceStartAt !== null && now - lastAppleServiceStartAt < APPLE_SERVICE_START_MIN_INTERVAL_MS) {
+    throw new AppleServiceStartError(
+      `system start already attempted ${Math.max(0, Math.round((now - lastAppleServiceStartAt) / 1_000))}s ago: ` +
+        `no new attempt for ${Math.round(APPLE_SERVICE_START_MIN_INTERVAL_MS / 1_000)}s`
+    )
+  }
+  lastAppleServiceStartAt = now
+  appleServiceStartInFlight = (async () => {
+    const r = await startAppleService()
+    await refreshAutoEngine().catch(() => undefined)
+    const reason = !r
+      ? 'system start: the CLI did not answer'
+      : r.exitCode !== 0
+        ? `system start exit ${r.exitCode}${r.stderr ? `: ${firstLine(r.stderr)}` : ''}`
+        : lastBoxEngineFacts()?.containerServiceRunning
+          ? ''
+          : 'system start exited 0 but the service is still not running'
+    if (reason) throw new AppleServiceStartError(reason)
+  })()
+  try {
+    await appleServiceStartInFlight
+  } finally {
+    appleServiceStartInFlight = null
+  }
 }

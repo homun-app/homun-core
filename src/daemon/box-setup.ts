@@ -19,12 +19,12 @@ import { createReadStream, existsSync, statSync, unlinkSync, renameSync, mkdirSy
 import { open as openFile } from 'node:fs/promises'
 import { Readable } from 'node:stream'
 import { basename, dirname, join } from 'node:path'
-import type { AppleEngineState, BoxEngineId, CliRunResult } from '../main/sandbox/engine'
+import { startAppleService, type AppleEngineState, type BoxEngineId, type CliRunResult } from '../main/sandbox/engine'
 import {
   APPLE_CONTAINER_PKG_URL, APPLE_CONTAINER_PKG_BYTES, APPLE_CONTAINER_PKG_SHA256, APPLE_CONTAINER_LEAF_CERT
 } from '../main/sandbox/apple-container-release'
 import { DISK_MARGIN_BYTES, enoughDiskSpace } from '../main/sandbox/disk-space'
-import { appleSystemStartArgv, appleKernelSetRecommendedArgv } from '../main/sandbox/apple-container-argv'
+import { appleKernelSetRecommendedArgv } from '../main/sandbox/apple-container-argv'
 // OBR1: gli strumenti di sistema si chiamano col PERCORSO ASSOLUTO
 import { SYSTEM_PKGUTIL, SYSTEM_SPCTL, SYSTEM_OPEN } from '../main/sandbox/system-tools'
 import { isPackagedRuntime } from '../shared/packaged'
@@ -640,7 +640,9 @@ export function createBoxSetup(deps: BoxSetupDeps): BoxSetupController {
   }
 
   async function startService(): Promise<void> {
-    const r = await deps.runCli(deps.containerCli(), appleSystemStartArgv(), 120_000).catch(() => null)
+    // B2 (fase box-motore-auto): il comando è UNO solo — lo stesso che accende
+    // il servizio da solo quando serve il box (engine.ts startAppleService)
+    const r = await startAppleService(deps.runCli, deps.containerCli())
     if (!r || r.exitCode !== 0) {
       if (r?.stderr) deps.log(`[box-setup] system start stderr: ${firstLine(r.stderr)}`)
       apply({ type: 'service-fail', message: uiText(UI.boxSetupServiceFailed) })
