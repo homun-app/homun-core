@@ -5,6 +5,30 @@ pubblicata finisce nel corpo della GitHub Release (da cui l'app mostra il
 «cosa cambia» quando propone un aggiornamento). Formato: `## [x.y.z] — data`,
 sezioni H2 e un punto per riga.
 
+## [0.3.1001-beta.24] — 2026-12-02
+
+Homun ha un aspetto nuovo, più pulito e uguale in tutte le schermate.
+
+### Novità
+
+- **Un aspetto nuovo.** In chiaro il fondo è bianco, in scuro è un
+  grafite neutro, e la barra laterale si distingue dal resto. I
+  bottoni principali sono verdi e segnano l'azione che conta.
+- **Le scelte si riconoscono dalle azioni.** Nei selettori (per esempio
+  Sistema · Chiaro · Scuro) e nei filtri aperti la voce scelta è neutra,
+  non colorata: il verde resta solo ai bottoni che fanno qualcosa.
+- **Gli stessi controlli ovunque.** Chat, barra laterale, impostazioni,
+  plugin, libreria, attività, pannello destro, squadra e guida iniziale
+  usano gli stessi bottoni, interruttori e selettori.
+
+### Correzioni
+
+- **Un bottone disattivato sembra spento**: è grigio, non più un colore
+  sbiadito che si confondeva con uno attivo. Un bottone in attesa resta
+  del suo colore, con la rotellina.
+- **I bottoni tondi con la sola icona** hanno sempre un nome letto dai
+  lettori di schermo, e non contengono più testo o contatori.
+
 ## [0.3.1001-beta.23] — 2026-11-28
 
 La memoria passa al motore nuovo di Engramma, con una copia di sicurezza
