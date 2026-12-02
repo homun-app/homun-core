@@ -20,9 +20,13 @@ git push origin v0.3.1001-beta.1
   e VERIFICA che la release risulti `isDraft=false` e `isPrerelease=true`
   (altrimenti la CI è rossa). Così una prova non verificata non sta mai nel
   feed, e non c'è mai una finestra con il file canale caricato ma lo zip no.
-- Con `0.3.1001-beta.N` electron-builder pubblica il file canale
-  `beta-mac.yml`: è quello che legge chi ha `allowPrerelease` acceso
-  (l'interruttore «Ricevi le versioni di prova»).
+- Con `0.3.1001-beta.N` electron-builder NON pubblica `beta-mac.yml`: la CI
+  pubblica con `EP_DRAFT` (bozza, prerelease solo all'ultimo step), così
+  resta sul canale `latest` e nella release c'è solo `latest-mac.yml`.
+  Chi ha `allowPrerelease` acceso (l'interruttore «Ricevi le versioni di
+  prova») la legge lo stesso: il `GitHubProvider` di electron-updater chiede
+  prima `beta-mac.yml` e, se non la trova (404), ripiega su `latest-mac.yml`
+  della stessa release.
 - Chi ha il canale stabile — e Homun 2, che non imposta `allowPrerelease` —
   non la vede proprio: le prerelease restano fuori da `releases/latest`.
 - Serve una sezione `## [0.3.1001-beta.N] — data` nel CHANGELOG: senza, la CI
@@ -82,8 +86,9 @@ versione decisa.
   con `arch: arm64`, il Team ID dell'app e `runtime: true`; `notarized: true`.
 - Lo step *Notarize and staple DMG* ha notarizzato e graffato il dmg e
   ricaricato quello buono sulla release (`--clobber`).
-- Nella release ci sono: il dmg, lo zip, `SHA256SUMS-mac.txt` e il file canale
-  giusto — `beta-mac.yml` per le prove, `latest-mac.yml` per le stabili.
+- Nella release ci sono: il dmg, lo zip, `SHA256SUMS-mac.txt` e `latest-mac.yml`
+  — anche nelle prove, dove `beta-mac.yml` non c'è (vedi sopra: `EP_DRAFT`
+  tiene electron-builder sul canale `latest`).
 - La release: **prerelease pubblica** per i `v*-beta.*` (la pubblica l'ultimo
   step *Publish prerelease*, col suo controllo `isDraft`/`isPrerelease`
   verde), **bozza** per le stabili; le note vengono dal CHANGELOG.
