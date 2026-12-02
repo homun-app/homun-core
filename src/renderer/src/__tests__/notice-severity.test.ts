@@ -157,6 +157,7 @@ describe('R1 — noticeSeverity: la tabella copre tutti gli id usati come notice
       'notice.agentBusyQueued',
       'notice.approvalExpired',
       'notice.awayLine',
+      'notice.boxEngineStarting',
       'notice.boxMigrated',
       'notice.boxMigratedFailed',
       'notice.boxPreparing',

@@ -379,6 +379,8 @@ import { appleContainerEngine as appleContainerEngineImpl } from './apple-contai
 import { appleSystemStartArgv, parseSystemStatusJson, parseSystemStatusTable, appleSystemStatusJsonArgv, appleSystemStatusArgv } from './apple-container-argv'
 // OB6: l'override dei fatti macchina vale solo non impacchettata
 import { isPackagedRuntime } from '../../shared/packaged'
+// B3: gli id delle frasi del catalogo per gli errori del motore
+import { UI } from '../../shared/ui-messages'
 
 /** I due motori (ri-esportati: i punti d'uso li prendono da qui). */
 export const dockerEngine = dockerEngineImpl
@@ -711,6 +713,66 @@ export async function refreshAutoEngine(): Promise<{ facts: BoxEngineFacts; chos
   return run
 }
 
+// ---- B3 (fase box-motore-auto): gli errori del MOTORE in parole ----
+
+/**
+ * B3: un'operazione del box caduta PER IL MOTORE (la build dell'immagine,
+ * l'avvio o la creazione del box, la sua rete) — non per il comando
+ * dell'utente. Come gli altri errori del motore: CODICE fisso, testo breve
+ * per il modello (inglese, senza Docker né riavvii), motivo tecnico in
+ * `reason` (log e «Dettagli tecnici»). Col motore Apple il motivo non porta
+ * MAI la parola «docker» né il percorso del Dockerfile.
+ */
+export class BoxEngineError extends Error {
+  readonly code = 'BOX_ENGINE_FAILED'
+  readonly reason: string
+  constructor(reason: string) {
+    super("the bots' computer is not starting: tell the user to open Settings → Bots' computer")
+    this.name = 'BoxEngineError'
+    this.reason = reason
+  }
+}
+
+/** I codici degli errori del motore del box (chi li riceve li traduce col catalogo UI). */
+export type BoxEngineErrorCode = 'BOX_ENGINE_STARTING' | 'BOX_SERVICE_START_FAILED' | 'BOX_ENGINE_FAILED' | 'BOX_NO_ENGINE'
+
+/** Il codice dell'errore del motore, o null se l'errore non è del motore. */
+export function boxEngineErrorCodeOf(e: unknown): BoxEngineErrorCode | null {
+  const code = (e as { code?: unknown } | null)?.code
+  return code === 'BOX_ENGINE_STARTING' || code === 'BOX_SERVICE_START_FAILED' || code === 'BOX_ENGINE_FAILED' || code === 'BOX_NO_ENGINE'
+    ? code
+    : null
+}
+
+/**
+ * La FRASE del catalogo UI (id di ui-messages) per ogni codice del motore:
+ * spento → lo sto riaccendendo; non parte → apri Impostazioni; su questo
+ * Mac non è disponibile. La stessa tabella vale per la notice di B2.
+ */
+export const BOX_ENGINE_ERROR_UI_ID: Record<BoxEngineErrorCode, string> = {
+  BOX_ENGINE_STARTING: UI.boxEngineStarting.id,
+  BOX_SERVICE_START_FAILED: UI.boxEngineNotStarting.id,
+  BOX_ENGINE_FAILED: UI.boxEngineNotStarting.id,
+  BOX_NO_ENGINE: UI.boxEngineUnavailable.id
+}
+
+/**
+ * Un errore del motore, descritto per chi lo riceve: il testo breve per il
+ * MODELLO (il result dello strumento), il motivo tecnico (Dettagli tecnici,
+ * log) e l'id della frase del catalogo. null se l'errore non è del motore.
+ */
+export function describeBoxEngineError(e: unknown): { code: BoxEngineErrorCode; text: string; reason: string; uiId: string } | null {
+  const code = boxEngineErrorCodeOf(e)
+  if (!code) return null
+  const err = e as Error & { reason?: string }
+  return {
+    code,
+    text: err.message,
+    reason: typeof err.reason === 'string' ? err.reason : err.message,
+    uiId: BOX_ENGINE_ERROR_UI_ID[code]
+  }
+}
+
 // ---- B2 (fase box-motore-auto): il servizio Apple SPENTO si accende da solo ----
 
 /** Il minimo che passa fra due tentativi di accendere il servizio (nessun ciclo). */
@@ -767,8 +829,11 @@ const firstLine = (s: string): string => s.split('\n').find((l) => l.trim())?.tr
  * minuti non si riprova. Con Docker, col servizio acceso o senza fatti non
  * fa niente. Il kernel mancante NON si installa da qui: lo fa la
  * preparazione.
+ * B3: `onStarting` viene chiamato UNA volta per tentativo, appena prima di
+ * accendere (la notice all'utente: «Il computer dei bot è spento: lo sto
+ * riaccendendo»); chi arriva mentre l'avvio gira aspetta lo stesso esito.
  */
-export async function ensureAppleServiceRunning(): Promise<void> {
+export async function ensureAppleServiceRunning(onStarting?: () => void): Promise<void> {
   if (activeBoxEngine()?.id !== 'apple-container') return
   const facts = lastBoxEngineFacts()
   if (!facts || facts.containerServiceRunning) return
@@ -782,6 +847,11 @@ export async function ensureAppleServiceRunning(): Promise<void> {
   }
   lastAppleServiceStartAt = now
   appleServiceStartInFlight = (async () => {
+    try {
+      onStarting?.()
+    } catch {
+      // la notice è best-effort: l'avvio parte comunque
+    }
     const r = await startAppleService()
     await refreshAutoEngine().catch(() => undefined)
     const reason = !r

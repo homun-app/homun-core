@@ -3108,9 +3108,9 @@ msgstr "Era già acceso"
 msgid "Era già presente"
 msgstr "Era già presente"
 
-#: src/renderer/src/components/Chat.tsx
 #: src/renderer/src/components/ConnectorCards13.tsx
 #: src/renderer/src/components/DraftCard.tsx
+#: src/renderer/src/components/ToolResultRow.tsx
 msgid "errore"
 msgstr "errore"
 
@@ -3950,6 +3950,16 @@ msgstr "Il collegamento di {name} non è riuscito."
 #: src/shared/ui-messages.ts
 msgid "open.shellDoneLine"
 msgstr "Il comando in background è finito: decidi se proseguire il lavoro, avvisare l’utente con send_to_user o restare in silenzio."
+
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
+msgid "notice.boxEngineStarting"
+msgstr "Il computer dei bot è spento: lo sto riaccendendo"
+
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
+msgid "notice.boxEngineNotStarting"
+msgstr "Il computer dei bot non parte: apri Impostazioni → Computer dei bot"
 
 #. js-lingui-explicit-id
 #: src/shared/ui-messages.ts
@@ -7272,7 +7282,7 @@ msgstr "risposta di ripiego"
 msgid "notice.modelEmpty"
 msgstr "Risposta vuota{why, select, reasoning {: il modello ha restituito solo ragionamento} noOutput {: 0 token in uscita} other {}}"
 
-#: src/renderer/src/components/Chat.tsx
+#: src/renderer/src/components/ToolResultRow.tsx
 msgid "risultato"
 msgstr "risultato"
 
@@ -8199,6 +8209,11 @@ msgstr "Strada"
 #: src/shared/ui-messages.ts
 msgid "onboarding.focusPrompt"
 msgstr "Su cosa vuoi che ti aiuti per primo?"
+
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
+msgid "notice.boxEngineUnavailable"
+msgstr "Su questo Mac il computer dei bot non è disponibile"
 
 #: src/renderer/src/components/Settings.tsx
 msgid "suggerimento routine"

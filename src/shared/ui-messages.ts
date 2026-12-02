@@ -127,6 +127,26 @@ export const UI = {
     id: 'notice.boxMigratedFailed',
     message: 'Non copiato (riproverò al prossimo avvio): {list}.'
   }),
+  // B3 (fase box-motore-auto): gli errori del MOTORE del box in parole, con
+  // l'azione. Il codice lo assegna il daemon dove l'errore nasce
+  // (BOX_ENGINE_STARTING, BOX_SERVICE_START_FAILED, BOX_ENGINE_FAILED,
+  // BOX_NO_ENGINE: engine.ts BOX_ENGINE_ERROR_UI_ID); il motivo tecnico va
+  // solo nei «Dettagli tecnici». Mai la parola Docker né i riavvii
+  /** il servizio Apple era spento: Homun lo sta accendendo (notice) o la sonda non ha ancora risposto */
+  boxEngineStarting: msg({
+    id: 'notice.boxEngineStarting',
+    message: 'Il computer dei bot è spento: lo sto riaccendendo.'
+  }),
+  /** l'avvio del servizio o la build/creazione del box non riescono */
+  boxEngineNotStarting: msg({
+    id: 'notice.boxEngineNotStarting',
+    message: 'Il computer dei bot non parte: apri Impostazioni → Computer dei bot'
+  }),
+  /** auto sondato e nessun motore (Apple non supportato o non installato, Docker non risponde) */
+  boxEngineUnavailable: msg({
+    id: 'notice.boxEngineUnavailable',
+    message: 'Su questo Mac il computer dei bot non è disponibile'
+  }),
 
   // ---- titoli fissi delle card in chat (appendSend, C2) ----
   cardMcpServer: msg({ id: 'card.mcpServer', message: 'Aggiungi server MCP: {name}' }),

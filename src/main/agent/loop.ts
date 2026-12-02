@@ -159,6 +159,8 @@ import { missionGrantTarget, missionGrantKey } from './squad-approvals'
 import { SITE_GRANT_TOOL, siteGrantKey, siteGrantDomainOfUrl, siteGrantCoversAsk, siteGrantOfferable } from './site-grants'
 // RW (fase revisore sulla richiesta): il nome che non esiste, con i vicini
 import { unknownToolMessage, offeredToolNames } from '../mcp/unknown-tool'
+// B3 (fase box-motore-auto): l'errore del MOTORE del box in parole (codice, testo per il modello, frase del catalogo)
+import { boxEngineErrorCodeOf, describeBoxEngineError } from '../sandbox/engine'
 import { useToolDef } from './core-tools'
 import { expandFacadeCall, FACADE_ACTIONS } from './facades'
 // fase locale (L1): il recupero delle chiamate scritte come TESTO grezzo (i
@@ -5894,10 +5896,26 @@ export async function runTurn(agentId: string, userText: string, emit: Emitter, 
             })
           }
         } catch (e) {
-          const msg = e instanceof Error ? e.message : String(e)
-          const res = add({ agentId, kind: 'tool-result', role: 'system', content: `Error: ${msg}`, meta: { callId: call.id, error: true } })
-          emit({ type: 'entries', agentId, entries: [res] })
-          messages.push({ role: 'tool', toolCallId: call.id, content: `Error: ${msg}` })
+          // B3 (fase box-motore-auto): l'errore del MOTORE del box arriva in
+          // PAROLE — al modello il testo breve (che non nomina Docker né i
+          // riavvii), all'utente la frase del catalogo (meta.ui) col motivo
+          // tecnico chiuso nei «Dettagli tecnici» (meta.tech); il codice
+          // resta accanto (meta.errorCode). Il resto com'era
+          const boxErr = boxEngineErrorCodeOf(e) ? describeBoxEngineError(e) : null
+          if (boxErr) {
+            console.error(`[sandbox] ${boxErr.code}: ${boxErr.reason}`)
+            const res = add({
+              agentId, kind: 'tool-result', role: 'system', content: boxErr.text,
+              meta: { callId: call.id, error: true, ui: { id: boxErr.uiId }, tech: boxErr.reason, errorCode: boxErr.code }
+            })
+            emit({ type: 'entries', agentId, entries: [res] })
+            messages.push({ role: 'tool', toolCallId: call.id, content: boxErr.text })
+          } else {
+            const msg = e instanceof Error ? e.message : String(e)
+            const res = add({ agentId, kind: 'tool-result', role: 'system', content: `Error: ${msg}`, meta: { callId: call.id, error: true } })
+            emit({ type: 'entries', agentId, entries: [res] })
+            messages.push({ role: 'tool', toolCallId: call.id, content: `Error: ${msg}` })
+          }
         }
       }
       if (paused && messages[messages.length - 1]?.role === 'tool') {

@@ -77,6 +77,27 @@ export function erroreDiPropostaMeta(meta: Record<string, unknown> | null | unde
   return errorePropostaDi(erroreOfMeta(meta), typeof meta?.errorCode === 'string' ? meta.errorCode : null)
 }
 
+/** B3: i codici con cui il daemon marca l'errore del MOTORE del box (engine.ts, dove l'errore nasce). */
+const BOX_ENGINE_ERROR_CODES = new Set(['BOX_ENGINE_STARTING', 'BOX_SERVICE_START_FAILED', 'BOX_ENGINE_FAILED', 'BOX_NO_ENGINE'])
+
+/**
+ * B3 (fase box-motore-auto): l'errore del MOTORE del box in una riga di
+ * risultato, DIVISO IN DUE. Il daemon scrive il codice (meta.errorCode,
+ * BOX_*), la frase del catalogo (meta.ui) e il motivo tecnico (meta.tech):
+ * all'utente la FRASE nella lingua attiva — con l'azione: lo sto
+ * riaccendendo / apri Impostazioni / non è disponibile — e l'inglese del
+ * motivo solo nei «Dettagli tecnici» chiusi. Null se il risultato non è un
+ * errore del motore (le righe di sempre non cambiano).
+ */
+export function erroreMotoreBoxDi(meta: Record<string, unknown> | null | undefined): { frase: string; tecnico: string | null } | null {
+  const code = typeof meta?.errorCode === 'string' ? meta.errorCode : ''
+  if (!BOX_ENGINE_ERROR_CODES.has(code)) return null
+  const frase = uiTextOfMeta(meta)
+  if (!frase) return null
+  const tech = typeof meta?.tech === 'string' ? meta.tech.trim() : ''
+  return { frase, tecnico: tech && tech !== frase ? tech : null }
+}
+
 /** Il testo da mostrare dell'entry: meta.ui se c'è (nella lingua attiva), altrimenti il content. */
 export function uiTextOf(entry: Pick<TranscriptEntry, 'content' | 'meta'>): string {
   return uiTextOfMeta(entry.meta) ?? entry.content

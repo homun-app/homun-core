@@ -32,7 +32,8 @@ const {
 const { setDiskSpaceProbeForTests } = await import('../disk-space')
 const { ensureBoxContainer, setDockerRunnerForTests } = await import('../index')
 // B1 (fase box-motore-auto): l'auto non ha più un motore di default — questi test assumono Docker
-;(await import('../engine')).setActiveEngineForTests('docker')
+const { setActiveEngineForTests, BoxEngineError } = await import('../engine')
+setActiveEngineForTests('docker')
 
 // fase design (verifica della suite): il probe dello spazio disco, come fa
 // disk-space.test.ts — qui fingiamo TUTTO (la CLI del box, il runner) e il
@@ -232,7 +233,11 @@ describe('CCK4 (fase computer-card-correzioni): ensure FALLITO → si LEGGE, non
     })
     let err: unknown = null
     try { await ensureBoxContainer() } catch (e) { err = e }
-    expect(String(err)).toContain('box image build') // l'errore ORIGINALE, com'è
+    // B3 (fase box-motore-auto): l'errore è del MOTORE — la classe col codice, e il
+    // motivo tecnico com'era (il testo per il modello sta nella classe)
+    expect(err).toBeInstanceOf(BoxEngineError)
+    expect((err as { code: string; reason: string }).code).toBe('BOX_ENGINE_FAILED')
+    expect((err as { reason: string }).reason).toContain('box image build')
     expect(boxRuntime()).toEqual({ state: 'missing', since: 7_000 })
     const boxes = events.filter((e) => e.type === 'box')
     expect(boxes.some((b) => b.runtime.state === 'missing')).toBe(true)

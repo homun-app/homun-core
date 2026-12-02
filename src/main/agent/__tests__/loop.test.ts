@@ -63,6 +63,8 @@ const h = vi.hoisted(() => {
   const sandboxMock = {
     exec: { command: '', env: {} as Record<string, string>, calls: 0 },
     result: { stdout: '', stderr: '', exitCode: 0, signal: null as string | null, trimmed: false },
+    // B3 (fase box-motore-auto): quando c'è, execCommand LO lancia (l'errore del motore del box)
+    execError: null as Error | null,
     // AH5/AH6 (fase aiutanti): modalità sandbox e uscita di rete dei comandi,
     // commutabili dai test (default: host, come prima)
     mode: 'host' as 'host' | 'box',
@@ -583,6 +585,7 @@ vi.mock('../../sandbox', () => ({
     h.sandboxMock.exec.command = command
     h.sandboxMock.exec.env = opts.env ?? {}
     h.sandboxMock.exec.calls++
+    if (h.sandboxMock.execError) throw h.sandboxMock.execError
     return { ...h.sandboxMock.result }
   }
 }))
@@ -9403,6 +9406,36 @@ describe('RW3 — il nome che non esiste: errore subito, senza card né grant', 
     await runTurn(AGENT, 'vai', emit)
     const res = h.db.entries.find((e) => e.kind === 'tool-result' && e.meta?.callId === 'x2')!
     expect(res.content).toContain('mcp__gmail__send_message')
+  })
+})
+
+// ---- B3 (fase box-motore-auto): l'errore del MOTORE del box arriva in parole ----
+describe('B3 — l\'errore del motore del box: al modello il testo breve, all\'utente la frase del catalogo', () => {
+  it('run-command senza motore (BOX_NO_ENGINE) → il result per il modello è breve e non nomina Docker né riavvii; l\'entry porta la frase del catalogo e il motivo tecnico a parte', async () => {
+    const { NoBoxEngineError } = await import('../../sandbox/engine')
+    h.db.settings.set('permissions', { default: 'needs_approval', rules: [{ tool: 'run-command', pattern: 'ls', mode: 'always_allow' }] })
+    h.sandboxMock.execError = new NoBoxEngineError('sandbox.engine=auto: Apple container not installed; Docker not installed')
+    h.llm.queue = [
+      { toolCalls: [{ id: 'be1', name: 'run-command', arguments: JSON.stringify({ command: 'ls -la' }) }] },
+      { text: '.' }
+    ]
+    try {
+      await runTurn(AGENT, 'elenca', emit)
+    } finally {
+      h.sandboxMock.execError = null
+    }
+    const res = h.db.entries.find((e) => e.kind === 'tool-result' && e.meta?.callId === 'be1')!
+    expect(res.content).toBe("the bots' computer is unavailable: tell the user to open Settings → Bots' computer")
+    expect(res.content).not.toMatch(/docker|riavvia|restart/i)
+    expect(res.meta?.error).toBe(true)
+    expect(res.meta?.errorCode).toBe('BOX_NO_ENGINE')
+    expect(res.meta?.ui).toEqual({ id: 'notice.boxEngineUnavailable' })
+    expect(res.meta?.tech).toBe('sandbox.engine=auto: Apple container not installed; Docker not installed')
+    // il MODELLO ha visto il testo breve, non il motivo tecnico
+    const toolMsg = h.llm.calls[1]!.find((m) => m.role === 'tool')!
+    expect(toolMsg.content).toBe(res.content)
+    expect(String(toolMsg.content)).not.toContain('not installed')
+    expect(h.db.entries.find((e) => e.kind === 'approval')).toBeUndefined()
   })
 })
 

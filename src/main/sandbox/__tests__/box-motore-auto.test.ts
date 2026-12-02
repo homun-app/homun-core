@@ -17,19 +17,23 @@ const FAKE = join(ROOT, 'scripts', 'fake-container.mjs')
 const TMP = mkdtempSync(join(TEST_TMP_BASE, 'sandbot-box-motore-auto-test-'))
 
 const settings = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
+/** le notice scritte dal modulo (B3: «Il computer dei bot è spento: lo sto riaccendendo»). */
+const notices = vi.hoisted(() => ({ list: [] as Array<{ agentId: string; kind: string; content: string; meta: Record<string, unknown> }> }))
 vi.mock('../../store/db', () => ({
   getSetting: (key: string, fallback: unknown) => (key in settings.value ? settings.value[key] : fallback),
   dataDir: () => TMP,
-  getAgent: () => null
+  getAgent: () => null,
+  listAgents: () => [{ id: 'main_x', name: 'Principale' }],
+  appendEntry: (e: { agentId: string; kind: string; content: string; meta: Record<string, unknown> }) => { notices.list.push(e) }
 }))
 
 const { setDiskSpaceProbeForTests } = await import('../disk-space')
-const { execCommand, setDockerRunnerForTests } = await import('../index')
+const { execCommand, setDockerRunnerForTests, boxDockerfilePath } = await import('../index')
 const {
   engineProbeDeps, refreshAutoEngine, lastBoxEngineFacts, ensureAppleServiceRunning,
   APPLE_SERVICE_START_MIN_INTERVAL_MS, AppleServiceStartError,
   activeBoxEngine, setActiveEngineForTests, resetAutoEngineForTests, NoBoxEngineError,
-  AUTO_ENGINE_PROBE_MAX_WAIT_MS, BoxEngineStartingError
+  AUTO_ENGINE_PROBE_MAX_WAIT_MS, BoxEngineStartingError, BoxEngineError, describeBoxEngineError
 } = await import('../engine')
 const { appleSystemStartArgv } = await import('../apple-container-argv')
 
@@ -85,6 +89,34 @@ const fakeBoxRunner = async (argv: string[]): Promise<{ stdout: string; stderr: 
   })
   return { stdout: r.stdout ?? '', stderr: r.stderr ?? '', exitCode: r.status, signal: null }
 }
+/**
+ * B3: il box «caduto per il motore» — con il servizio SPENTO (realistico: senza
+ * servizio il box non risponde) o finché `boxDown` vale, OGNI argv del box
+ * fallisce (exit 1), come quando il servizio si spegne fra due comandi; poi
+ * risponde la CLI finta.
+ */
+let boxDown = false
+/** gli argv passati al runner del box (B3: conta i tentativi). */
+const boxCalls: string[][] = []
+const flakyBoxRunner = async (argv: string[]): Promise<{ stdout: string; stderr: string; exitCode: number | null; signal: null }> => {
+  boxCalls.push(argv)
+  if (boxDown || !serviceRunning) return { stdout: '', stderr: 'service down (fake)', exitCode: 1, signal: null }
+  // il COMANDO dell'utente che deve fallire (B3: il suo exit non è il motore)
+  const fail = failingCommand
+  if (fail && argv.some((a) => a.includes(fail))) return { stdout: '', stderr: 'exit 3 (fake)', exitCode: 3, signal: null }
+  // B3: il motore RISPONDE ma la build cade (box assente, immagine che non c'è)
+  if (buildBroken) {
+    // l'elenco del motore risponde (box assente): Apple `ls`, Docker `ps`
+    if (argv[0] === 'ls' || argv[0] === 'ps') return { stdout: '[]', stderr: '', exitCode: 0, signal: null }
+    if (argv[0] === 'image' && argv[1] === 'inspect') return { stdout: '', stderr: 'no such image (fake)', exitCode: 1, signal: null }
+    if (argv[0] === 'build') return { stdout: '', stderr: 'build failed (fake)', exitCode: 1, signal: null }
+  }
+  return fakeBoxRunner(argv)
+}
+/** quando c'è, l'exec che porta questo testo esce con 3 (il comando dell'utente fallisce). */
+let failingCommand: string | null = null
+/** B3: il motore risponde, ma immagine e build cadono. */
+let buildBroken = false
 
 beforeAll(() => {
   settings.value = { 'sandbox.mode': 'box', 'sandbox.engine': 'auto', 'sandbox.network': 'bridge' }
@@ -96,10 +128,10 @@ beforeAll(() => {
     })
   }
   stubAppleCli()
-  setDockerRunnerForTests(fakeBoxRunner)
+  setDockerRunnerForTests(flakyBoxRunner)
 })
 
-beforeEach(() => {
+beforeEach(async () => {
   // la macchina descritta è FISSA (darwin, arm64, macOS 26): mai quella che gira i test (la CI è macOS 15)
   vi.stubEnv('SANDBOT_TEST_FAKE_PLATFORM', 'darwin')
   vi.stubEnv('SANDBOT_TEST_FAKE_ARCH', 'arm64')
@@ -110,6 +142,14 @@ beforeEach(() => {
   startAnswer = { exitCode: 0, stderr: '' }
   cliCalls.length = 0
   statusGate = null
+  boxDown = false
+  buildBroken = false
+  boxCalls.length = 0
+  failingCommand = null
+  // le notice del modulo sono best-effort e ASINCRONE (import a parte): quelle
+  // del test precedente arrivano qui — si aspetta un attimo e si riparte vuoti
+  await new Promise((r) => setTimeout(r, 40))
+  notices.list.length = 0
 })
 
 afterEach(() => {
@@ -307,5 +347,159 @@ describe('difetto della tappa 1: chi serve il box aspetta la sonda dell\'auto', 
     await expect(execCommand('agent_x', 'echo')).rejects.toThrow(NoBoxEngineError)
     expect(cliCalls).toHaveLength(0)
     setActiveEngineForTests('apple-container')
+  }, 20_000)
+})
+
+// ---- B3: il fallimento che dipende dal motore rifà la scelta e riprova UNA volta; errori in parole ----
+// Il caso 2 della beta.23: la scelta dell'auto si rifaceva solo all'avvio del
+// daemon. Qui il servizio si spegne DOPO la sonda (i fatti ricordati dicono
+// «acceso»): il primo tentativo cade per il motore, la scelta si rifà (i fatti
+// nuovi dicono «spento») e il secondo accende il servizio (B2) e riesce.
+describe('B3: il fallimento che dipende dal motore rifà la scelta e riprova UNA volta', () => {
+  const probes = (): number => cliCalls.filter((a) => a[0] === '--version').length
+  const starts = (): number => cliCalls.filter(isStart).length
+  const psCalls = (): number => boxCalls.filter((a) => a[0] === 'ls').length
+  const catchOf = async (p: Promise<unknown>): Promise<{ code: string; message: string; reason: string; name: string }> => {
+    try {
+      await p
+    } catch (e) {
+      return e as never
+    }
+    throw new Error('atteso un errore')
+  }
+
+  it('servizio spento DOPO la sonda → cade per il motore, rifà la scelta, riprova: UN avvio (B2) e il comando riesce', async () => {
+    serviceRunning = true
+    await refreshAutoEngine()
+    expect(activeBoxEngine()?.id).toBe('apple-container')
+    cliCalls.length = 0
+    boxCalls.length = 0
+    // il servizio si spegne: i fatti ricordati dicono ancora «acceso», il box non risponde
+    serviceRunning = false
+
+    const r = await execCommand('agent_x', 'echo riprova')
+    expect(r.exitCode).toBe(0)
+    // UNA scelta rifatta (la sonda del ripiego), poi B2 rilegge lo stato dopo l'avvio: due sonde, UN avvio
+    expect(probes()).toBe(2)
+    expect(starts()).toBe(1)
+    expect(serviceRunning).toBe(true)
+    expect(lastBoxEngineFacts()?.containerServiceRunning).toBe(true)
+    // due tentativi del box: il primo caduto, il secondo riuscito
+    expect(psCalls()).toBe(2)
+  }, 20_000)
+
+  it('il fallimento RESTA (il box non risponde) → UNA ripetizione sola (due sonde in tutto, due tentativi), poi l\'errore chiaro col codice', async () => {
+    serviceRunning = true
+    await refreshAutoEngine()
+    cliCalls.length = 0
+    boxCalls.length = 0
+    boxDown = true
+
+    const err = await catchOf(execCommand('agent_x', 'echo'))
+    expect(err.name).toBe('BoxEngineError')
+    expect(err.code).toBe('BOX_ENGINE_FAILED')
+    expect(probes(), 'una scelta rifatta sola').toBe(1)
+    expect(psCalls(), 'due tentativi del box: il primo e la ripetizione').toBe(2)
+    // il servizio era acceso: nessun avvio
+    expect(starts()).toBe(0)
+  }, 20_000)
+
+  it('il fallimento RESTA e il servizio è spento → la ripetizione accende il servizio (B2); se non parte, l\'errore è quello di B2', async () => {
+    serviceRunning = true
+    await refreshAutoEngine()
+    cliCalls.length = 0
+    startAnswer = { exitCode: 1, stderr: 'Error: apiserver failed to start (fake)' }
+    serviceRunning = false
+
+    const err = await catchOf(execCommand('agent_x', 'echo'))
+    expect(err.name).toBe('AppleServiceStartError')
+    expect(err.code).toBe('BOX_SERVICE_START_FAILED')
+    // la sonda del ripiego e la riletta di B2 dopo l'avvio caduto: due, non di più
+    expect(probes()).toBe(2)
+    expect(starts()).toBe(1)
+  }, 20_000)
+
+  it('il fallimento del COMANDO dell\'utente non rifà la scelta: nessuna sonda, l\'uscita è la sua', async () => {
+    serviceRunning = true
+    await refreshAutoEngine()
+    cliCalls.length = 0
+    failingCommand = 'exit 3'
+    const r = await execCommand('agent_x', 'exit 3')
+    expect(r.exitCode).toBe(3)
+    expect(probes()).toBe(0)
+    expect(boxCalls.filter((a) => a.some((x) => x.includes('exit 3')))).toHaveLength(1)
+  }, 20_000)
+
+  it('il motore non risponde nemmeno all\'elenco (servizio spento) → errore del motore SUBITO, senza build né notice «Preparo il computer dei bot»', async () => {
+    serviceRunning = true
+    await refreshAutoEngine()
+    cliCalls.length = 0
+    boxCalls.length = 0
+    // il box non risponde MAI (nemmeno dopo il ripiego) e il servizio, per i fatti, resta acceso
+    boxDown = true
+    notices.list.length = 0
+    const err = await catchOf(execCommand('agent_x', 'echo'))
+    expect(err.code).toBe('BOX_ENGINE_FAILED')
+    expect(err.reason).toBe('the box engine does not answer (apple-container): service down (fake)')
+    expect(err.reason).not.toMatch(/docker/i)
+    expect(boxCalls.filter((a) => a[0] === 'build'), 'nessuna build senza motore').toHaveLength(0)
+  }, 20_000)
+
+  it('il messaggio della build (sandbox/index.ts) col motore Apple: codice, testo breve, e mai «docker» né il Dockerfile', async () => {
+    serviceRunning = true
+    await refreshAutoEngine()
+    buildBroken = true
+
+    const err = await catchOf(execCommand('agent_x', 'echo'))
+    expect(err.code).toBe('BOX_ENGINE_FAILED')
+    // al modello: breve, inglese, l'azione; niente Docker né riavvii
+    expect(err.message).toBe("the bots' computer is not starting: tell the user to open Settings → Bots' computer")
+    expect(err.message).not.toMatch(/docker|riavvia|restart/i)
+    // il motivo tecnico (Dettagli tecnici): la build caduta, col log del MOTORE Apple
+    expect(err.reason).toMatch(/^box image build \(sandbot-box:[^)]+\) failed: check the daemon logs \(container build\)$/)
+    expect(err.reason).not.toMatch(/docker/i)
+    expect(err.reason).not.toContain(boxDockerfilePath())
+    // e la frase del catalogo è quella dell'azione
+    expect(describeBoxEngineError(err)?.uiId).toBe('notice.boxEngineNotStarting')
+  }, 20_000)
+
+  it('col motore Docker ESPPLICITO il testo di oggi resta (docker build, il Dockerfile) e la scelta non si rifà', async () => {
+    settings.value['sandbox.engine'] = 'docker'
+    serviceRunning = true // il runner del box risponde solo a servizio acceso: qui il motore è Docker, il servizio Apple non conta
+    buildBroken = true
+    try {
+      cliCalls.length = 0
+      boxCalls.length = 0
+      const err = await catchOf(execCommand('agent_x', 'echo'))
+      expect(err.code).toBe('BOX_ENGINE_FAILED')
+      expect(err.reason).toContain('check the daemon logs (docker build)')
+      expect(err.reason).toContain(`the Dockerfile is ${boxDockerfilePath()}`)
+      expect(cliCalls.filter((a) => a[0] === '--version'), 'setting esplicito: nessuna scelta da rifare').toHaveLength(0)
+      expect(boxCalls.filter((a) => a[0] === 'build'), 'una build sola: senza ripiego').toHaveLength(1)
+      expect(starts()).toBe(0)
+    } finally {
+      settings.value['sandbox.engine'] = 'auto'
+    }
+  }, 20_000)
+
+  it('mentre B2 accende il servizio, l\'utente vede «Il computer dei bot è spento: lo sto riaccendendo» (una notice al bot principale, una volta per avvio)', async () => {
+    settings.value['ui.activeLanguage'] = 'it'
+    try {
+      await refreshAutoEngine()
+      expect(lastBoxEngineFacts()?.containerServiceRunning).toBe(false)
+      expect((await execCommand('agent_x', 'echo acceso')).exitCode).toBe(0)
+      // la notice è best-effort e asincrona (import a parte): arriva subito dopo
+      const starting = (): Array<{ agentId: string; content: string }> => notices.list.filter((n) => (n.meta.ui as { id?: string } | undefined)?.id === 'notice.boxEngineStarting')
+      await vi.waitFor(() => expect(starting()).toHaveLength(1))
+      expect(starting()[0]!.agentId).toBe('main_x')
+      expect(notices.list.find((n) => (n.meta.ui as { id?: string }).id === 'notice.boxEngineStarting')!.kind).toBe('notice')
+      expect(starting()[0]!.content).toBe('Il computer dei bot è spento: lo sto riaccendendo')
+      // il comando dopo, col servizio acceso, non lo ripete
+      await execCommand('agent_x', 'echo ancora')
+      await new Promise((r) => setTimeout(r, 100))
+      expect(starting()).toHaveLength(1)
+    } finally {
+      delete settings.value['ui.activeLanguage']
+    }
   }, 20_000)
 })

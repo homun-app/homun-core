@@ -24,7 +24,7 @@ import { msg } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import {
   Paperclip, PanelRight, ArrowUp, Square, Copy, Check, Brain, ScrollText,
-  X, Circle, CircleAlert, TriangleAlert, Info, Wrench, History, Cpu, LayoutTemplate, FileText, SquareTerminal, ChevronRight,
+  X, Circle, CircleAlert, TriangleAlert, Info, Wrench, History, Cpu, LayoutTemplate, FileText, ChevronRight,
   type LucideIcon
 } from 'lucide-react'
 import { api, useStore, useResolvedModel } from '../store'
@@ -47,6 +47,8 @@ import { GROUP_CHAIN_CLOSED_TEXT, GROUP_RATE_LIMIT_TEXT, GROUP_HOURLY_CAP_TEXT, 
 import { agentMessageDisplay, modelEnvelopeDisplay, modelEnvelopes } from '../../../shared/agent-message'
 import type { TranscriptEntry, SendMessageMeta, SendMessagePayload, ThinkingSetting } from '../../../shared/types'
 import { ApprovalCard } from './ApprovalCard'
+// B3 (fase box-motore-auto): la riga di un risultato di strumento (l'errore del motore del box in parole)
+import { ToolResultRow } from './ToolResultRow'
 // A3 (fase centro-autorizzazioni): il riquadro delle richieste in cima alla chat
 // A3 (fase approvazioni-chiare): il riquadro in cima resta SOLO per le
 // richieste di ALTRI bot o squadre; la richiesta di QUESTO bot sta sopra il
@@ -1155,20 +1157,9 @@ function EntryRow({ entry, repeat = 1, showReasoning, debugSteps, modelOpenings 
       )
     }
     case 'tool-result':
-      return (
-        <details>
-          <SystemRow icon={SquareTerminal} tone={entry.meta?.error ? 'destructive' : 'neutral'}>
-            {t`risultato`}
-            {/* l'errore lo dice l'icona lucide (DS4: prima il glifo ⚠), nello stesso tono rosso della riga */}
-            {entry.meta?.error ? (
-              <>
-                {' '}<TriangleAlert className="inline-block size-4 align-text-bottom" aria-hidden="true" />{' '}{t`errore`}
-              </>
-            ) : null}
-          </SystemRow>
-          <SystemText text={entry.content} className="max-h-64" />
-        </details>
-      )
+      // B3 (fase box-motore-auto): la riga vive in ToolResultRow — l'errore del
+      // motore del box parla in parole, col motivo nei «Dettagli tecnici»
+      return <ToolResultRow entry={entry} />
     case 'approval':
       return <ApprovalCard entry={entry} />
     case 'notice':

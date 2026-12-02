@@ -3108,9 +3108,9 @@ msgstr "Already running"
 msgid "Era già presente"
 msgstr "Already present"
 
-#: src/renderer/src/components/Chat.tsx
 #: src/renderer/src/components/ConnectorCards13.tsx
 #: src/renderer/src/components/DraftCard.tsx
+#: src/renderer/src/components/ToolResultRow.tsx
 msgid "errore"
 msgstr "error"
 
@@ -3950,6 +3950,16 @@ msgstr "Connecting {name} failed."
 #: src/shared/ui-messages.ts
 msgid "open.shellDoneLine"
 msgstr "The background command has finished: decide whether to continue the work, notify the user with send_to_user, or stay silent."
+
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
+msgid "notice.boxEngineStarting"
+msgstr "The bots’ computer is off: turning it back on"
+
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
+msgid "notice.boxEngineNotStarting"
+msgstr "The bots’ computer won’t start: open Settings → Bots’ computer"
 
 #. js-lingui-explicit-id
 #: src/shared/ui-messages.ts
@@ -7272,7 +7282,7 @@ msgstr "fallback answer"
 msgid "notice.modelEmpty"
 msgstr "Empty answer{why, select, reasoning {: the model returned reasoning only} noOutput {: 0 output tokens} other {}}"
 
-#: src/renderer/src/components/Chat.tsx
+#: src/renderer/src/components/ToolResultRow.tsx
 msgid "risultato"
 msgstr "result"
 
@@ -8199,6 +8209,11 @@ msgstr "Route"
 #: src/shared/ui-messages.ts
 msgid "onboarding.focusPrompt"
 msgstr "What do you want me to help you with first?"
+
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
+msgid "notice.boxEngineUnavailable"
+msgstr "The bots’ computer is not available on this Mac"
 
 #: src/renderer/src/components/Settings.tsx
 msgid "suggerimento routine"

@@ -19,6 +19,8 @@ export const NOTICE_SEVERITY: Readonly<Record<string, NoticeSeverity>> = {
   'notice.routinesResumed': 'info',
   'notice.noRoutinesToResume': 'info',
   'notice.boxPreparing': 'info',
+  // B3 (fase box-motore-auto): Homun sta riaccendendo il servizio del computer dei bot
+  'notice.boxEngineStarting': 'info',
   'notice.boxMigrated': 'info',
   'notice.boxMigratedFailed': 'info',
   'notice.awayLine': 'info',

@@ -28,7 +28,7 @@ import { resolveBoxPath } from './box-paths'
 // pulizia della cache dopo, immagine vecchia eliminata dopo l'aggiornamento
 import { enoughDiskSpace, freeDiskBytesOf, BOX_BUILD_ESTIMATED_BYTES } from './disk-space'
 // fase box-container (BX1): il MOTORE del box (docker o apple-container)
-import { activeBoxEngine, requireBoxEngine, resolveBoxEngine, ensureAppleServiceRunning } from './engine'
+import { activeBoxEngine, requireBoxEngine, resolveBoxEngine, ensureAppleServiceRunning, refreshAutoEngine, sandboxEngineSetting, BoxEngineError } from './engine'
 import { boxShellEgress } from './box-egress'
 // CC2 (fase computer-card): lo stato del box in memoria (evento `box` alla UI)
 import { setBoxRuntime, refreshBoxRuntime } from './box-runtime'
@@ -451,8 +451,26 @@ export async function ensureBotHome(agentId: string): Promise<void> {
   ensuredBotHomes.add(owner)
 }
 
+/** Il risultato di un exec per il chiamante: uscite capate, `trimmed` per l'anteprima. */
+const execResultOf = (r: SpawnResult): ExecResult => {
+  const o = capOutput(r.stdout)
+  const e = capOutput(r.stderr)
+  return { stdout: o.text, stderr: e.text, exitCode: r.exitCode, signal: r.signal, trimmed: o.trimmed || e.trimmed }
+}
+
 /** Esecuzione nel container condiviso: argv, senza shell dell'host; ogni exec gira nella home del bot con la sua HOME. */
 async function execDocker(agentId: string, command: string, opts: ExecOptions): Promise<ExecResult> {
+  const first = await execDockerOnce(agentId, command, opts)
+  // B3 (fase box-motore-auto): il processo del MOTORE non è nemmeno partito
+  // (spawn caduto: né codice né segnale) — non è il comando dell'utente.
+  // In auto si rifà la scelta e si riprova UNA volta; il resto esce com'è
+  if (first.exitCode !== null || first.signal !== null || sandboxEngineSetting() !== 'auto') return execResultOf(first)
+  console.warn(`[sandbox] il motore non ha avviato il comando (${first.stderr.slice(0, 200)}): rifaccio la scelta del motore e riprovo una volta`)
+  await refreshAutoEngine().catch(() => undefined)
+  return execResultOf(await execDockerOnce(agentId, command, opts))
+}
+
+async function execDockerOnce(agentId: string, command: string, opts: ExecOptions): Promise<SpawnResult> {
   // H2: -w punta alla home del bot — la home esiste PRIMA dell'exec (un'unica
   // catena ensure: container, poi home, poi il comando).
   // Fase 12 (punto 1): la home è quella del PROPRIETARIO (il padre di un figlio)
@@ -460,7 +478,7 @@ async function execDocker(agentId: string, command: string, opts: ExecOptions): 
   await ensureBotHome(agentId)
   const home = boxHomePath(boxOwnerOf(agentId))
   const env = { HOME: home, ...(opts.env ?? {}) }
-  const r = await dockerRunner(requireBoxEngine().argv.exec(BOX_CONTAINER, command, { workdir: home, env }), {
+  return dockerRunner(requireBoxEngine().argv.exec(BOX_CONTAINER, command, { workdir: home, env }), {
     ...opts,
     // F2: nell'env del processo docker sull'HOST restano il daemon + i SOLI
     // segreti: il client docker usa HOME sua per trovare ~/.docker (contesti,
@@ -468,9 +486,6 @@ async function execDocker(agentId: string, command: string, opts: ExecOptions): 
     // segrete viaggiano col VALORE nell'argv (-e KEY=VALORE)
     env: dockerClientEnv(env)
   })
-  const o = capOutput(r.stdout)
-  const e = capOutput(r.stderr)
-  return { stdout: o.text, stderr: e.text, exitCode: r.exitCode, signal: r.signal, trimmed: o.trimmed || e.trimmed }
 }
 
 /**
@@ -719,31 +734,94 @@ async function ensureBoxContainerUnchecked(): Promise<void> {
   if (boxNotWritableError) throw new Error(boxNotWritableError)
   // difetto della tappa 1 (fase box-motore-auto): il motore si RISOLVE — in
   // auto, se la sonda del boot non ha ancora risposto, la si aspetta (o la
-  // si lancia) invece di cadere su «nessun motore». Poi B2: il motore Apple
-  // col servizio SPENTO si accende da solo quando serve il box (ensure,
-  // build, exec) — UNA volta ogni 5 minuti; poi lo stato si rilegge e si
-  // prosegue, o l'errore è chiaro
+  // si lancia) invece di cadere su «nessun motore»
   const engine = await resolveBoxEngine()
-  await ensureAppleServiceRunning()
+  await ensureBoxContainerWithEngineRetry(engine)
+}
+
+/**
+ * B3 (fase box-motore-auto): un'operazione del box caduta PER IL MOTORE
+ * (build dell'immagine, avvio, creazione, rete: `BoxEngineError`) rifà la
+ * scelta dell'auto (`refreshAutoEngine`) e riprova UNA volta. È il caso 2
+ * della beta.23: la scelta si rifaceva solo all'avvio del daemon. Non si
+ * riprova per gli errori che il motore non centrano (preparazione in corso,
+ * prefisso di prova, box non scrivibile, isolamento fallito CHIUSO) né per
+ * gli errori GIÀ chiari del motore (nessun motore, servizio che non parte:
+ * la sonda li ha appena guardati). Col setting ESPPLICITO non c'è una
+ * scelta da rifare.
+ */
+async function ensureBoxContainerWithEngineRetry(engine: import('./engine').BoxEngine): Promise<void> {
+  try {
+    await ensureBoxContainerEngine(engine)
+  } catch (e) {
+    if (sandboxEngineSetting() !== 'auto' || !(e instanceof BoxEngineError)) throw e
+    console.warn(`[sandbox] ${e.code}: ${e.reason} — rifaccio la scelta del motore e riprovo una volta`)
+    await refreshAutoEngine().catch(() => undefined)
+    await ensureBoxContainerEngine(engine)
+  }
+}
+
+/**
+ * B3: la notice all'utente mentre B2 accende il servizio («Il computer dei
+ * bot è spento: lo sto riaccendendo»), al bot principale — come quella della
+ * build. Best-effort: l'avvio parte comunque.
+ */
+function notifyAppleServiceStarting(): void {
+  void (async () => {
+    try {
+      const { listAgents, getSetting, appendEntry } = await import('../store/db')
+      const { mainAgentOf } = await import('../../daemon/presence')
+      const main = mainAgentOf(listAgents(), getSetting<string | null>('mainAgentId', null))
+      if (!main) return
+      const { uiLanguage, formatUi, ui } = await import('../ui-language')
+      const { UI } = await import('../../shared/ui-messages')
+      const starting = ui(UI.boxEngineStarting)
+      appendEntry({
+        agentId: main.id, kind: 'notice', role: 'system',
+        content: formatUi(starting, uiLanguage()),
+        meta: { ui: starting }
+      })
+    } catch {
+      // notice best-effort: l'avvio parte comunque
+    }
+  })()
+}
+
+/** Il corpo dell'ensure con il motore GIÀ risolto: tutto quello che il motore fa al box. */
+async function ensureBoxContainerEngine(engine: import('./engine').BoxEngine): Promise<void> {
+  // B2 (fase box-motore-auto): il motore Apple col servizio SPENTO si accende
+  // da solo quando serve il box (ensure, build, exec) — UNA volta ogni 5
+  // minuti; poi lo stato si rilegge e si prosegue, o l'errore è chiaro
+  await ensureAppleServiceRunning(notifyAppleServiceStarting)
   // BR1 (fase box-rete): la RETE è quella della modalità corrente, e col
   // motore Apple la modalità none fallisce CHIUSA — mai un box none che
   // gira senza la sua rete isolata e la verifica passata
   const network = sandboxNetwork()
   const isolated = network === 'none' && engine.isolateBoxNetwork !== undefined
-  // punto 1: l'immagine del box esiste (o viene costruita) PRIMA di tutto
-  const image = boxImage()
-  const imageOk = await ensureBoxImage(engine)
   // BAV2 (fase box-apple-cli-vera): l'esistenza la legge il MOTORE — Apple
   // `ls -a --format json` col parse puro, Docker il suo ps --filter di sempre
   // (nomi per riga: i template Go lì sono validi)
   const ps = await dockerRunner(engine.argv.ps(BOX_CONTAINER), { timeoutMs: 15_000 })
-  const exists = ps.exitCode === 0 &&
-    (engine.reads ? engine.reads.psExists(ps.stdout, BOX_CONTAINER) : ps.stdout.trim().split('\n').includes(BOX_CONTAINER))
+  // B3 (fase box-motore-auto): il motore non risponde nemmeno all'elenco →
+  // è CADUTO per il motore: la build sarebbe inutile (e la notice «Preparo
+  // il computer dei bot» una falsa notizia). Errore del motore SUBITO, che
+  // rifà la scelta e riprova una volta
+  if (ps.exitCode !== 0) {
+    throw new BoxEngineError(`the box engine does not answer (${engine.id}): ${ps.stderr.split('\n').find((l) => l.trim())?.trim() || `exit ${ps.exitCode}`}`)
+  }
+  const exists = engine.reads ? engine.reads.psExists(ps.stdout, BOX_CONTAINER) : ps.stdout.trim().split('\n').includes(BOX_CONTAINER)
+  // punto 1: l'immagine del box esiste (o viene costruita) PRIMA di tutto
+  const image = boxImage()
+  const imageOk = await ensureBoxImage(engine)
   if (!imageOk && !exists) {
-    throw new Error(
-      lastBoxImageBuildError ??
-        `box image build (${image}) failed: check the daemon logs (docker build); the Dockerfile is ${boxDockerfilePath()}`
-    )
+    // BX3: lo spazio mancante ha il SUO errore chiaro (non è il motore: non si riprova)
+    if (lastBoxImageBuildError) throw new Error(lastBoxImageBuildError)
+    // B3 (fase box-motore-auto): l'errore della build dipende dal MOTORE —
+    // col motore Apple mai la parola «docker» né il percorso del Dockerfile;
+    // il testo per il modello sta nella classe, qui il motivo tecnico
+    const buildLog = engine.id === 'apple-container' ? 'container build' : 'docker build'
+    const dockerfileNote = engine.id === 'apple-container' ? '' : `; the Dockerfile is ${boxDockerfilePath()}`
+    throw new BoxEngineError(`box image build (${image}) failed: check the daemon logs (${buildLog})${dockerfileNote}`)
   }
   const facts: BoxEnsureFacts = { exists, initOk: true }
   // BX3: l'immagine VECCHIA del container (Dockerfile cambiato) si toglie
@@ -807,7 +885,7 @@ async function ensureBoxContainerUnchecked(): Promise<void> {
     }
     if (facts.initOk) {
       const start = await dockerRunner(engine.argv.start(BOX_CONTAINER), { timeoutMs: 30_000 })
-      if (start.exitCode !== 0) throw new Error(`docker start fallito: ${start.stderr}`)
+      if (start.exitCode !== 0) throw new BoxEngineError(`box start (${BOX_CONTAINER}) failed: ${start.stderr}`)
       const w = await dockerRunner(engine.argv.boxWritable(BOX_CONTAINER), { timeoutMs: 15_000 })
       facts.writable = w.exitCode === 0
     }
@@ -870,7 +948,7 @@ async function ensureBoxContainerUnchecked(): Promise<void> {
   ensuredBotHomes.clear()
   if (plan.kind === 'recreate') {
     const rm = await dockerRunner(requireBoxEngine().argv.boxRm(BOX_CONTAINER), { timeoutMs: 30_000 })
-    if (rm.exitCode !== 0) throw new Error(`container removal (${plan.reason}) failed: ${rm.stderr}`)
+    if (rm.exitCode !== 0) throw new BoxEngineError(`box removal (${plan.reason}) failed: ${rm.stderr}`)
   }
   // M4 + P2 + BAV3 (fase box-apple-cli-vera): i volumi DEDICATI esistono
   // PRIMA del create che li monta. Con Apple la `volume create` NON è
@@ -883,22 +961,22 @@ async function ensureBoxContainerUnchecked(): Promise<void> {
     await engine.ensureVolume(dockerRunner, BROWSER_VOLUME)
   } else {
     const pvc = await dockerRunner(engine.argv.pluginsVolumeCreate(), { timeoutMs: 15_000 })
-    if (pvc.exitCode !== 0) throw new Error(`creation of volume ${PLUGINS_VOLUME} failed: ${pvc.stderr}`)
+    if (pvc.exitCode !== 0) throw new BoxEngineError(`creation of volume ${PLUGINS_VOLUME} failed: ${pvc.stderr}`)
     const bvc = await dockerRunner(engine.argv.browserVolumeCreate(), { timeoutMs: 15_000 })
-    if (bvc.exitCode !== 0) throw new Error(`creation of volume ${BROWSER_VOLUME} failed: ${bvc.stderr}`)
+    if (bvc.exitCode !== 0) throw new BoxEngineError(`creation of volume ${BROWSER_VOLUME} failed: ${bvc.stderr}`)
   }
   const browserRoot = await dockerRunner(requireBoxEngine().argv.browserRoot(image), { timeoutMs: 60_000 })
-  if (browserRoot.exitCode !== 0) throw new Error(`init of volume ${BROWSER_VOLUME} failed: ${browserRoot.stderr}`)
+  if (browserRoot.exitCode !== 0) throw new BoxEngineError(`init of volume ${BROWSER_VOLUME} failed: ${browserRoot.stderr}`)
   // creazione (prima volta o ricreazione G2/H1): il one-shot rende il volume
   // NON vuoto (workspace e home) e lo consegna all'utente del container; il
   // mount :nocopy del create non dipende dal copy-up di docker
   // 0c: creazione e one-shot con l'immagine NOSTRA del box (tag dal Dockerfile)
   const chown = await dockerRunner(requireBoxEngine().argv.boxChown(BOX_VOLUME, image), { timeoutMs: 60_000 })
-  if (chown.exitCode !== 0) throw new Error(`init volume fallito: ${chown.stderr}`)
+  if (chown.exitCode !== 0) throw new BoxEngineError(`init of volume ${BOX_VOLUME} failed: ${chown.stderr}`)
   const create = await dockerRunner(engine.argv.boxCreate(BOX_CONTAINER, BOX_VOLUME, network, boxLimits(), image), { timeoutMs: 60_000 })
-  if (create.exitCode !== 0) throw new Error(`docker create fallito: ${create.stderr}`)
+  if (create.exitCode !== 0) throw new BoxEngineError(`box create (${BOX_CONTAINER}) failed: ${create.stderr}`)
   const start = await dockerRunner(engine.argv.start(BOX_CONTAINER), { timeoutMs: 30_000 })
-  if (start.exitCode !== 0) throw new Error(`docker start fallito: ${start.stderr}`)
+  if (start.exitCode !== 0) throw new BoxEngineError(`box start (${BOX_CONTAINER}) failed: ${start.stderr}`)
   // D7 (fase deleghe): il collegamento /workspace → /box/workspace, come
   // root, nello stesso punto dell'avvio del box (idempotente: il box riusato
   // lo ricontrolla nel percorso use qui sopra)
