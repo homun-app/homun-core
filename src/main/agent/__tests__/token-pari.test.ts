@@ -56,7 +56,8 @@ describe('fase token · pari (R9.2, casi 10/11): le guide dei gruppi arrivano co
     const r = assemble({ browserAvailable: true, browserDefs: allBrowser() })
     const guides = groupGuides({ takeover: true })
     const withGuide = r.deferredIndex.filter((g) => (guides[g.id] ?? '').trim())
-    expect(withGuide.map((g) => g.id).sort()).toEqual(['apps', 'bots', 'connectors', 'credentials', 'documents', 'subagents'])
+    // fase cartelle-mac (CM7): anche mac ha la sua guida (le regole dei file del Mac)
+    expect(withGuide.map((g) => g.id).sort()).toEqual(['apps', 'bots', 'connectors', 'credentials', 'documents', 'mac', 'subagents'])
     for (const g of withGuide) {
       expect(activateGroupsResult(r.deferredIndex, [], { group: g.id }).text, g.id).toContain(guides[g.id]!.trim())
     }
