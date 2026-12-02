@@ -1972,8 +1972,15 @@ export async function runTurn(agentId: string, userText: string, emit: Emitter, 
     // computer_observe, computer_act) esistono solo dove esiste il browser
     let browserDefs: import('./llm').ToolDef[] = []
     let browserOn = false
+    // B4 (fase box-motore-auto): i NOMI di TUTTI gli strumenti del BOT, anche
+    // quelli che QUESTO turno non offre (differiti, esclusi dalla whitelist
+    // del figlio, riservati ai turni dell'utente): per loro i rifiuti
+    // dedicati restano dove sono — il controllo «nome che non esiste» (B4,
+    // più giù) vale per i nomi che non sono strumenti del bot né MCP noti
+    const botToolNames = new Set<string>([...toolDefs, ...computerToolDefs].map((t) => t.name))
     try {
       const { browserToolDefs, browserAvailable } = await import('./browser')
+      for (const t of browserToolDefs) botToolNames.add(t.name)
       if (browserAvailable()) {
         browserDefs = [...browserToolDefs, ...computerToolDefs]
         browserOn = true
@@ -3147,16 +3154,19 @@ export async function runTurn(agentId: string, userText: string, emit: Emitter, 
           }
         }
 
-        // RW (fase revisore sulla richiesta, punto 3): un nome MCP/Composio
-        // che NON è tra gli strumenti offerti né in catalogo → errore SUBITO,
-        // prima del gate dei permessi: niente card, niente entry approval,
-        // niente grant (il caso vero: «COMPROSIO_PROXY_EXECUTE» su un server
-        // sbagliato era diventato un consenso per uno strumento mai esistito).
-        // I tool DEL BOT differiti o esclusi dalla whitelist hanno i loro
+        // RW (fase revisore sulla richiesta, punto 3) + B4 (fase
+        // box-motore-auto): un nome che NON è tra gli strumenti offerti al
+        // turno né nel catalogo → errore SUBITO, prima del gate dei
+        // permessi: niente card, niente entry approval, niente grant. Era
+        // solo per mcp__/composio__ (il caso vero: «COMPROSIO_PROXY_EXECUTE»
+        // su un server sbagliato era diventato un consenso per uno strumento
+        // mai esistito); dalla beta.23 vale per OGNI nome — `find_idra`
+        // senza prefisso faceva nascere la card, l'utente approvava, poi
+        // «Unknown tool». I tool DEL BOT che questo turno non offre
+        // (differiti, esclusi dalla whitelist, delle proposte) hanno i loro
         // rifiuti dedicati: restano dove sono
         if (
-          (call.name.startsWith('mcp__') || call.name.startsWith('composio__')) &&
-          !turnTools.some((t) => t.name === call.name) && !knownCatalogNames.has(call.name)
+          !turnTools.some((t) => t.name === call.name) && !knownCatalogNames.has(call.name) && !botToolNames.has(call.name)
         ) {
           const refused = unknownToolMessage(call.name, offeredToolNames(turnTools, catalogDefs))
           messages.push({ role: 'tool', toolCallId: call.id, content: refused })

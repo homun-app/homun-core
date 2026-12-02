@@ -9439,6 +9439,64 @@ describe('B3 — l\'errore del motore del box: al modello il testo breve, all\'u
   })
 })
 
+// ---- B4 (fase box-motore-auto): lo strumento si controlla PRIMA dell'approvazione ----
+// Il caso vero della beta.23: il modello ha chiamato `find_idra` (senza
+// prefisso), è uscita la card di approvazione, l'utente ha approvato, poi
+// «Unknown tool: find_idra». Il controllo vale per OGNI nome che non è tra
+// gli strumenti offerti né nel catalogo, non solo per mcp__ e composio__.
+describe('B4 — il nome senza prefisso: errore subito, senza card né grant, col nome giusto', () => {
+  const offerIdra = (): void => {
+    ;(mcpMock as { activeTools: () => Promise<unknown[]> }).activeTools = async () => [
+      { name: 'mcp__orion-moon__find_idra', description: 'trova l’idra', parameters: { type: 'object', properties: {} } }
+    ]
+  }
+  beforeEach(offerIdra)
+
+  it('find_idra con mcp__orion-moon__find_idra offerto → NESSUNA entry approval, nessun grant, il messaggio col nome giusto', async () => {
+    h.llm.queue = [
+      { toolCalls: [{ id: 'x3', name: 'find_idra', arguments: '{}' }] },
+      { text: 'ok' }
+    ]
+    const turn = runTurn(AGENT, 'trova l’idra', emit)
+    // se (oggi) nasce la card, la si nega per chiudere il turno: il test lo dice sotto
+    await Promise.race([turn, new Promise((r) => setTimeout(r, 1_500))])
+    const appr = h.db.entries.find((e) => e.kind === 'approval' && e.meta?.status === 'pending')
+    if (appr) resolveApproval(AGENT, String(appr.meta?.approvalId), 'deny', 'once')
+    await turn
+    // niente approval, niente grant
+    expect(h.db.entries.some((e) => e.kind === 'approval')).toBe(false)
+    expect(h.db.grants).toEqual([])
+    const res = h.db.entries.find((e) => e.kind === 'tool-result' && e.meta?.callId === 'x3')!
+    expect(res.meta?.error).toBe(true)
+    expect(res.meta?.unknownTool).toBe(true)
+    expect(res.content).toContain('Unknown tool "find_idra"')
+    expect(res.content).toContain('mcp__orion-moon__find_idra')
+    // il tool non è mai partito
+    expect(h.mcp.calls).toBe(0)
+  })
+
+  it('i tool del BOT esclusi dalla whitelist del figlio restano col loro rifiuto («not available to subagents»), non «Unknown tool»', async () => {
+    h.db.agents.set('sub_b4', {
+      id: 'sub_b4', name: 'TestBot · Figlio B4', description: '', providerId: 'prov', model: 'm1',
+      status: 'idle', unread: 0, createdAt: 1, createdBy: null, section: '', parentId: AGENT
+    })
+    subagentsState.rows.push({
+      id: 'sub_b4', parent_id: AGENT, parent_task_id: null, batch_id: 'b-b4', title: 'Figlio B4', brief: 'b',
+      status: 'running', summary: null, report_path: null,
+      contaminated: 0, untrusted: 0, automatic: 0, woken: 0, sealed: 0,
+      created_at: 1, started_at: 1, finished_at: null, deadline_at: 9e15
+    })
+    h.llm.queue = [
+      { toolCalls: [{ id: 'b4s', name: 'create_agent', arguments: JSON.stringify({ name: 'Nipote', brief: 'x' }) }] },
+      { text: 'ok' }
+    ]
+    await runTurn('sub_b4', 'brief', emit, undefined, { source: 'user', subagent: { id: 'sub_b4', parentId: AGENT } })
+    const res = h.llm.calls[1]!.find((m) => m.role === 'tool')!
+    expect(String(res.content)).toContain('not available to subagents')
+    expect(String(res.content)).not.toContain('Unknown tool')
+  })
+})
+
 // ---- B2 (fase beta.4): il turno di presentazione ----
 
 describe('B2 (fase beta.4): presentazione del bot nuovo', () => {

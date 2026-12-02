@@ -28,17 +28,30 @@ const closeThreshold = (name: string): number => Math.max(3, Math.floor(name.len
  * Fino a 3 nomi validi vicini al nome chiamato, per distanza di edit
  * (pareggio in ordine alfabetico: deterministico). Solo i VICINI: un nome
  * lontano non propone niente — meglio nessun suggerimento che uno a caso.
+ * B4 (fase box-motore-auto): il caso vero della beta.23 — `find_idra` senza
+ * prefisso, mentre lo strumento offerto era mcp__orion-moon__find_idra. La
+ * distanza di edit non lo trova (19 lettere contro una soglia di 3): il
+ * vicino si cerca anche per SUFFISSO — il nome chiamato è il SEGMENTO intero
+ * dopo l'ultimo `__` del nome offerto — e i vicini per suffisso stanno
+ * PRIMA di quelli per distanza.
  */
 export function closestToolNames(called: string, offered: readonly string[], limit = 3): string[] {
   const threshold = closeThreshold(called)
   return offered
     .filter((name) => name !== called)
-    .map((name) => ({ name, distance: editDistance(called, name) }))
-    .filter((c) => c.distance <= threshold)
-    .sort((a, b) => a.distance - b.distance || (a.name < b.name ? -1 : 1))
+    .map((name) => ({ name, suffix: isSegmentSuffix(called, name), distance: editDistance(called, name) }))
+    .filter((c) => c.suffix || c.distance <= threshold)
+    .sort((a, b) => Number(b.suffix) - Number(a.suffix) || a.distance - b.distance || (a.name < b.name ? -1 : 1))
     .slice(0, limit)
     .map((c) => c.name)
 }
+
+/** B4: sotto questa lunghezza un nome NON conta come suffisso (troppi strumenti finiscono così: `run`, `get`). */
+export const SUFFIX_MIN_LENGTH = 4
+
+/** B4: il nome chiamato è il segmento dopo l'ultimo `__` del nome offerto? (find_idra ← mcp__orion-moon__find_idra) */
+export const isSegmentSuffix = (called: string, name: string): boolean =>
+  called.length >= SUFFIX_MIN_LENGTH && name.endsWith(`__${called}`)
 
 /**
  * Il testo dell'errore per il modello (inglese, è un result): dice che lo
