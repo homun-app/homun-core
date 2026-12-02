@@ -252,6 +252,16 @@ export async function check(
     return { kind: 'allow', via: 'rule' }
   }
 
+  // fase cartelle-mac (CM2, CM3): cerca_file e leggi_file LEGGONO, e solo
+  // nelle cartelle collegate al bot (CM1): il consenso è il collegamento,
+  // il confine lo regge folderBoundary (symlink, zone segrete, .env) dentro
+  // gli strumenti. Sempre consentite, anche con una configurazione
+  // personalizzata: senza cartelle non c'è una card generica ma quella di
+  // permesso di CM5 (la apre il loop). scrivi_file non sta qui: chiede SEMPRE.
+  if (tool === 'cerca_file' || tool === 'leggi_file') {
+    return { kind: 'allow', via: 'rule' }
+  }
+
   // fase 5: il funnel dei connettori — search_connectors è una lettura del
   // catalogo, offer_connector crea solo una entry nel transcript (la
   // connessione vera parte dal click dell'utente). Fase 13 (punti 2 e 4):

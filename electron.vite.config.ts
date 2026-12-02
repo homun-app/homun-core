@@ -29,14 +29,27 @@ export default defineConfig({
     // L'entry daemon.js resta per i probe storici in ELECTRON_RUN_AS_NODE.
     define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
     plugins: [
-      externalizeDepsPlugin(),
+      // fase cartelle-mac (CM3): fflate resta ESTERNO come le altre
+      // dipendenze. È una dipendenza transitoria di read-excel-file (non sta
+      // in package.json) e il bundler la impacchetterebbe dentro il worker; il
+      // suo build ESM dichiara `require` (createRequire) e va in conflitto con
+      // il shim di rolldown: il worker costruito non partiva. A runtime lo
+      // trova in node_modules, come unpdf e mammoth.
+      externalizeDepsPlugin({ include: ['fflate'] }),
       babel({ plugins: ['@lingui/babel-plugin-lingui-macro'], include: ['src/shared/**/*.ts', 'src/main/**/*.ts', 'src/daemon/**/*.ts'] })
     ],
     build: {
       rollupOptions: {
         // due entry: index = main Electron (UI + modalità daemon), daemon =
-        // runtime Node puro d'epoca (probe e sviluppo legacy)
-        input: { index: resolve(here, 'src/main/index.ts'), daemon: resolve(here, 'src/daemon/index.ts') }
+        // runtime Node puro d'epoca (probe e sviluppo legacy). La terza è il
+        // WORKER dell'estrazione dei file (fase cartelle-mac CM3): uno script a
+        // sé, accanto a index.js, che il daemon avvia con worker_threads
+        // (worker-runner.ts lo trova lì); porta con sé le librerie dei formati
+        input: {
+          index: resolve(here, 'src/main/index.ts'),
+          daemon: resolve(here, 'src/daemon/index.ts'),
+          'file-read-worker': resolve(here, 'src/main/agent/file-read-worker.ts')
+        }
       }
     }
   },

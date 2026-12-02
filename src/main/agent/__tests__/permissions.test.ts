@@ -467,3 +467,16 @@ describe('K2 (correzioni): il cancello Composio del blocco rispetta il bot', () 
     expect((await check(BATCH, batchArgs, 'sub-1', {})).kind).toBe('allow')
   })
 })
+
+describe('fase cartelle-mac (CM3, CM4): il gate dei file del Mac', () => {
+  it('cerca_file e leggi_file sono LETTURE nelle cartelle collegate: sempre consentite, niente card generica (il consenso è il collegamento, il confine lo regge folderBoundary)', async () => {
+    for (const tool of ['cerca_file', 'leggi_file']) {
+      const v = await check(tool, tool === 'cerca_file' ? { query: 'x' } : { percorso: '~/Documenti/x.pdf' }, 'bot', {})
+      expect(v.kind, tool).toBe('allow')
+    }
+  })
+
+  it('scrivi_file NON è una lettura: al gate chiede (la sua card, sempre, sta nel loop come copy_to_box)', async () => {
+    expect((await check('scrivi_file', { percorso: '~/Documenti/x.txt', contenuto: 'x' }, 'bot', {})).kind).toBe('ask')
+  })
+})
