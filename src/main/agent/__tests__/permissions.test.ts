@@ -480,3 +480,63 @@ describe('fase cartelle-mac (CM3, CM4): il gate dei file del Mac', () => {
     expect((await check('scrivi_file', { percorso: '~/Documenti/x.txt', contenuto: 'x' }, 'bot', {})).kind).toBe('ask')
   })
 })
+
+describe('fase cartelle-mac (CM6): il gate di comando_mac — due livelli di approvazione', () => {
+  const BOT = 'bot-mac'
+  const line = { command: 'ls -la ~/Projects | grep -i idra' }
+
+  it('comando_mac NON è una lettura: una riga di sola lettura chiede la PRIMA volta, con le chiavi dei comandi', async () => {
+    const v = await check('comando_mac', line, BOT, {})
+    expect(v).toMatchObject({ kind: 'ask', keys: ['ls', 'grep'] })
+    expect(v).not.toMatchObject({ macAlwaysAsk: true })
+  })
+
+  it('dopo la concessione (tabella grants, come oggi) la pipeline di sola lettura passa senza approvazione; la concessione è del bot', async () => {
+    state.grants = [{ tool: 'comando_mac', target: 'ls', agentId: BOT }, { tool: 'comando_mac', target: 'grep', agentId: BOT }]
+    expect(await check('comando_mac', line, BOT, {})).toMatchObject({ kind: 'allow', via: 'grant' })
+    // di un altro bot non vale
+    expect((await check('comando_mac', line, 'bot-altro', {})).kind).toBe('ask')
+    // manca una chiave: chiede
+    state.grants = [{ tool: 'comando_mac', target: 'ls', agentId: BOT }]
+    expect(await check('comando_mac', line, BOT, {})).toMatchObject({ kind: 'ask', keys: ['ls', 'grep'] })
+  })
+
+  it('le concessioni di run-command (il box) NON valgono sul Mac, e una regola always_allow di run-command nemmeno', async () => {
+    state.grants = [{ tool: 'run-command', target: 'ls' }, { tool: 'run-command', target: 'grep' }]
+    state.rules = [...state.rules, { tool: 'run-command', pattern: 'ls', mode: 'always_allow' }]
+    expect((await check('comando_mac', line, BOT, {})).kind).toBe('ask')
+  })
+
+  it('una regola blocked di run-command nega anche sul Mac', async () => {
+    state.rules = [...state.rules, { tool: 'run-command', pattern: 'grep *', mode: 'blocked' }]
+    expect((await check('comando_mac', { command: 'grep -r segreto ~/Projects' }, BOT, {})).kind).toBe('deny')
+  })
+
+  it('`echo x > file` chiede SEMPRE: niente chiavi (nessun «Consenti sempre»), macAlwaysAsk; grantStanding non salva niente', async () => {
+    const v = await check('comando_mac', { command: 'echo x > file' }, BOT, {})
+    expect(v).toMatchObject({ kind: 'ask', keys: [], macAlwaysAsk: true })
+    expect(v.kind === 'ask' && v.uis?.map((u) => u.id)).toContain('approval.rcRedirect')
+    await grantStanding('comando_mac', { command: 'echo x > file' }, { agentId: BOT })
+    expect(state.grants).toEqual([])
+    // nemmeno una concessione «echo» scritta a mano lo fa passare
+    state.grants = [{ tool: 'comando_mac', target: 'echo', agentId: BOT }]
+    expect(await check('comando_mac', { command: 'echo x > file' }, BOT, {})).toMatchObject({ kind: 'ask', macAlwaysAsk: true })
+  })
+
+  it('mdfind chiede (non è nell’elenco): la card lo dice', async () => {
+    const v = await check('comando_mac', { command: 'mdfind -onlyin ~/Projects idra' }, BOT, {})
+    expect(v).toMatchObject({ kind: 'ask', keys: [], macAlwaysAsk: true })
+    expect(v.kind === 'ask' && v.uis?.[0]).toMatchObject({ id: 'approval.macNotReadOnly', values: { key: 'mdfind' } })
+  })
+
+  it('«Consenti sempre» su una lettura salva UNA concessione per chiave, per il bot del turno', async () => {
+    await grantStanding('comando_mac', line, { agentId: BOT })
+    expect(state.grants.map((g) => [g.tool, g.target, g.agentId])).toEqual([['comando_mac', 'ls', BOT], ['comando_mac', 'grep', BOT]])
+  })
+
+  it('in un turno di squadra chiede sempre (l’insieme fisso): le concessioni non valgono', async () => {
+    state.grants = [{ tool: 'comando_mac', target: 'ls', agentId: BOT }]
+    const v = await check('comando_mac', { command: 'ls ~/Projects' }, BOT, { squad: { id: 1, autonomy: 'box' } as never })
+    expect(v).toMatchObject({ kind: 'ask' })
+  })
+})

@@ -7,7 +7,7 @@ import { getPermissions, listGrants, addGrant, getRoutine, getSetting, getAgent 
 import { sandboxMode, boxRoot, boxDir, boxShellEgressOf } from '../sandbox'
 import { resolveBoxPath } from '../sandbox/box-paths'
 import type { PermissionMode } from '../../shared/types'
-import { targetKey, runCommandVerdict, commandKey, isNeverAuto, ruleToolMatches, mcpAnnotationMode, serverReadGrantCovers, grantActive, useAppAlwaysAsk, useAppTargetsMatch, type McpAnnotationsLike } from './permission-rules'
+import { targetKey, runCommandVerdict, commandKey, commandRuleMatches, isNeverAuto, ruleToolMatches, mcpAnnotationMode, serverReadGrantCovers, grantActive, useAppAlwaysAsk, useAppTargetsMatch, type McpAnnotationsLike } from './permission-rules'
 import { approvalsMode } from './auto-review'
 // fase app (A6): la classificazione delle azioni di Composio (pura)
 // A4 (fase approvazioni-chiare): l'insieme fisso dei PLUGIN (invii, pagamenti)
@@ -22,6 +22,8 @@ import {
 } from '../connectors/tool-batch'
 import { connectorReadRequiresApproval, composioTrustKeyOfToolName } from './composio-trust'
 import { analyzeCommand } from './shell-ast'
+// fase cartelle-mac (CM6): la decisione PURA del gate di comando_mac (due livelli)
+import { macCommandClass, macCommandVerdict } from './mac-command'
 import { updateStateVerdict, memoryScopeVerdict, type UpdateStateArgs } from './update-state'
 // fase 17c (C2): l'UiText accanto a reason — la card mostra la lingua dell'utente
 import { ui } from '../ui-language'
@@ -97,6 +99,12 @@ export type Verdict =
       secretRefs?: string[]
       ui?: UiText
       uis?: UiText[]
+      /**
+       * fase cartelle-mac (CM6): la card di comando_mac offre solo «Consenti
+       * una volta» (livello 2: tutto ciò che non è sola lettura chiede per
+       * comando, ogni volta; niente concessioni, niente turno, niente auto-review)
+       */
+      macAlwaysAsk?: boolean
   /**
    * M4 (fase 0.3.1001): la card di un tool MCP con readOnlyHint true (e
    * non destructive) di un server MANUALE può offrire «Consenti sempre le
@@ -260,6 +268,40 @@ export async function check(
   // permesso di CM5 (la apre il loop). scrivi_file non sta qui: chiede SEMPRE.
   if (tool === 'cerca_file' || tool === 'leggi_file') {
     return { kind: 'allow', via: 'rule' }
+  }
+
+  // fase cartelle-mac (CM6): comando_mac — i comandi veri sul Mac DENTRO la
+  // sandbox (il profilo in mac-command.ts: le zone segrete di CM1, le
+  // cartelle in write del bot, rete nessuna). Due livelli: una riga di SOLA
+  // LETTURA (elenco chiuso) passa con le concessioni della tabella grants
+  // (come run-command: chiavi «name»); tutto il resto chiede per comando,
+  // OGNI VOLTA (macAlwaysAsk: la card offre solo «Consenti una volta»). Le
+  // concessioni e le regole always_allow di run-command (il box) NON valgono
+  // qui; una regola blocked di run-command nega anche sul Mac. Mai un
+  // ripiego senza sandbox: lo strumento rifiuta, non gira altro.
+  if (tool === 'comando_mac') {
+    const analysis = await analyzeCommand(String(input.command ?? ''))
+    const keys = [...new Set(analysis.commands.map(commandKey))]
+    if (keys.some((k) => cfg.rules.some((r) => r.tool === 'run-command' && commandRuleMatches(r.pattern, k) && r.mode === 'blocked'))) {
+      return { kind: 'deny', reason: 'Command blocked by permissions configuration' }
+    }
+    // Q1 (fase squadra): l'insieme FISSO chiede SEMPRE, PRIMA delle concessioni
+    if (turn.squad && squadAlwaysAsks(tool, input)) {
+      return { kind: 'ask', reason: `${tool}: in a team this action always needs the user's approval`, ui: ui(UI.approvalSquadFixed, { tool }), keys: [tool] }
+    }
+    const cmdGrants = listGrants().filter((g) => g.tool === tool && grantForAgent(g, owner))
+    const d = macCommandVerdict(analysis, cmdGrants.map((g) => g.target))
+    if (d.kind === 'allow') {
+      const grantId = cmdGrants.find((g) => d.keys.includes(g.target))?.id
+      return { kind: 'allow', via: 'grant', ...(grantId !== undefined ? { grantId } : {}) }
+    }
+    return {
+      kind: 'ask',
+      reason: d.reasons.join('; '),
+      ...(d.uis.length ? { uis: d.uis } : {}),
+      keys: d.keys,
+      ...(!d.readOnly ? { macAlwaysAsk: true } : {})
+    }
   }
 
   // fase 5: il funnel dei connettori — search_connectors è una lettura del
@@ -713,6 +755,16 @@ export async function grantStanding(tool: string, input: Record<string, unknown>
     const analysis = await analyzeCommand(String(input.command ?? ''))
     if (analysis.secretRefs.length) return
     for (const key of new Set(analysis.commands.filter((c) => !isNeverAuto(c)).map(commandKey))) addGrant(tool, key, undefined, undefined, owner)
+    return
+  }
+  // fase cartelle-mac (CM6): comando_mac salva una concessione PER CHIAVE solo
+  // per una riga di SOLA LETTURA (elenco chiuso); tutto il resto chiede ogni
+  // volta e non lascia niente nel DB
+  if (tool === 'comando_mac') {
+    const analysis = await analyzeCommand(String(input.command ?? ''))
+    const cls = macCommandClass(analysis)
+    if (!cls.readOnly) return
+    for (const key of new Set(cls.keys)) addGrant(tool, key, undefined, undefined, owner)
     return
   }
   // fase Composio OAuth (C7 punto 2): «Consenti sempre» su un blocco salva un

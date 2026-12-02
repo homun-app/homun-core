@@ -10155,3 +10155,97 @@ describe('B2: la risposta vuota — un tentativo in più, un avviso col motivo, 
     expect(lastTurnEnd()).toMatchObject({ turnEnd: 'FINISHED' })
   })
 })
+
+describe('fase cartelle-mac (CM6): comando_mac nel loop — due livelli di approvazione, e la card per la cartella trovata (caso eBay)', () => {
+  // una casa FINTA con la cartella del caso eBay: la proposta passa dal confine vero, senza toccare la casa dell'utente
+  const TMP = mkdtempSync(join(TEST_TMP_BASE, 'sandbot-loop-mac-'))
+  const HOME = join(realpathSync(TMP), 'macHome')
+  const IDRA = join(HOME, 'Projects', 'competitoor', 'idra')
+  let setFolderBoundaryContextForTests: typeof import('../linked-folders').setFolderBoundaryContextForTests
+  const runMacCommand = vi.fn()
+  const callM = (id: string, input: Record<string, unknown>) => ({ toolCalls: [{ id, name: 'comando_mac', arguments: JSON.stringify(input) }] })
+  /** comando_mac sta nel gruppo «mac» (find_tools): la prima chiamata per nome ATTIVA il gruppo, le successive passano dal loop */
+  const queue = (input: Record<string, unknown>, n: number) => [...Array.from({ length: n }, (_, i) => callM(`m${i}`, input)), { text: '.' }]
+  const cards = (): Array<TranscriptEntry & { id: number }> => h.db.entries.filter((e) => e.kind === 'approval' && e.meta?.tool === 'comando_mac')
+  const toolResults = (): string[] => (h.llm.calls.at(-1) ?? []).filter((m) => m?.role === 'tool').map((m) => String(m?.content))
+  const okRun = (extra: Record<string, unknown> = {}) => ({ ok: true, output: '<dato_esterno origine="comando" comando="ls">alpha\n</dato_esterno>\nExit code: 0.', meta: { macCommand: true, readOnly: true, exitCode: 0, ...extra } })
+  beforeAll(async () => {
+    for (const d of [IDRA, join(HOME, 'data')]) mkdirSync(d, { recursive: true })
+    ;({ setFolderBoundaryContextForTests } = await import('../linked-folders'))
+    setFolderBoundaryContextForTests!({ home: HOME, dataDir: join(HOME, 'data'), realpath: (p: string): string => realpathSync(p) })
+  })
+  afterAll(() => {
+    setFolderBoundaryContextForTests?.(null)
+    rmSync(TMP, { recursive: true, force: true })
+  })
+  beforeEach(async () => {
+    h.db.grants.length = 0
+    runMacCommand.mockReset().mockImplementation(async () => okRun())
+    const real = await import('../mac-command')
+    vi.doMock('../mac-command', () => ({ runMacCommand, macCommandClass: real.macCommandClass, macCommandVerdict: real.macCommandVerdict }))
+  })
+  afterEach(() => vi.doUnmock('../mac-command'))
+
+  it('sola lettura: la PRIMA volta la card con la chiave del comando; «Consenti sempre» salva la concessione e la volta dopo nessuna card', async () => {
+    h.llm.queue = queue({ command: 'ls ~/Projects' }, 3)
+    const turn = runTurn(AGENT, 'elenca i progetti', emit)
+    await vi.waitFor(() => expect(cards().find((e) => e.meta?.status === 'pending')).toBeTruthy(), { timeout: 5000 })
+    const card = cards().find((e) => e.meta?.status === 'pending')!
+    expect(card.meta?.keys).toEqual(['ls'])
+    expect(card.meta).not.toMatchObject({ macCommandAlwaysAsk: true })
+    expect(card.meta?.input).toEqual({ command: 'ls ~/Projects' })
+    resolveApproval(AGENT, String(card.meta?.approvalId), 'allow', 'always')
+    await turn
+    expect(h.db.grants).toContainEqual({ tool: 'comando_mac', target: 'ls' })
+    expect(runMacCommand).toHaveBeenCalledTimes(2)
+    expect(cards()).toHaveLength(1) // la terza chiamata è passata senza card
+  })
+
+  it('`echo x > file` (livello 2): la card senza «Altre scelte» (macCommandAlwaysAsk), nessuna concessione, e chiede di nuovo', async () => {
+    h.llm.queue = queue({ command: 'echo x > file' }, 3)
+    const turn = runTurn(AGENT, 'scrivi', emit)
+    await vi.waitFor(() => expect(cards().filter((e) => e.meta?.status === 'pending')).toHaveLength(1), { timeout: 5000 })
+    const card = cards().find((e) => e.meta?.status === 'pending')!
+    expect(card.meta).toMatchObject({ macCommandAlwaysAsk: true, keys: [] })
+    expect(card.meta).not.toMatchObject({ neverAuto: false })
+    resolveApproval(AGENT, String(card.meta?.approvalId), 'allow', 'always') // anche se il renderer lo offrisse: niente resta
+    await vi.waitFor(() => expect(cards()[0]!.meta?.status).toBe('allowed'), { timeout: 5000 })
+    await vi.waitFor(() => expect(cards().filter((e) => e.meta?.status === 'pending')).toHaveLength(1), { timeout: 5000 })
+    const second = cards().find((e) => e.meta?.status === 'pending')!
+    expect(second.meta?.approvalId).not.toBe(card.meta?.approvalId)
+    expect(second.meta).toMatchObject({ macCommandAlwaysAsk: true })
+    resolveApproval(AGENT, String(second.meta?.approvalId), 'deny', 'once')
+    await turn
+    expect(h.db.grants).toEqual([])
+    expect(runMacCommand).toHaveBeenCalledTimes(1)
+    expect(toolResults().some((c) => c.includes('Denied by user'))).toBe(true)
+  })
+
+  it('il caso eBay: l’uscita contiene UNA cartella fuori da quelle collegate → la card di permesso di CM5 (askFolderAccess) la propone; «Solo questa volta» e il modello lo sa', async () => {
+    runMacCommand.mockImplementation(async () => okRun({ foldersOutside: [{ path: IDRA, shortPath: '~/Projects/competitoor/idra' }] }))
+    h.db.grants.push({ tool: 'comando_mac', target: 'find' }) // find è di sola lettura: con la concessione il comando non chiede
+    h.llm.queue = queue({ command: 'find ~/Projects -type d -name idra' }, 2)
+    const turn = runTurn(AGENT, 'trova idra', emit)
+    const ask = () => h.db.entries.find((e) => (e.meta?.message as { type?: string } | undefined)?.type === 'folder-ask' && e.meta?.status === 'pending')
+    await vi.waitFor(() => expect(ask()).toBeTruthy(), { timeout: 5000 })
+    expect(ask()!.meta).toMatchObject({ message: { type: 'folder-ask', purpose: 'cerca', path: IDRA, tool: 'comando_mac' } })
+    resolveApproval(AGENT, String(ask()!.meta?.approvalId), 'allow', 'turn')
+    await turn
+    expect(toolResults().some((c) => c.includes('allowed') && c.includes('~/Projects/competitoor/idra'))).toBe(true)
+    expect(runMacCommand.mock.calls.at(-1)?.[2]).toMatchObject({ turnFolders: [] }) // il comando non si rilancia: la cartella vale per cerca_file
+  })
+
+  it('il caso eBay, «No»: il modello riceve il rifiuto in parole accanto all’uscita, e nello stesso turno niente seconda card', async () => {
+    runMacCommand.mockImplementation(async () => okRun({ foldersOutside: [{ path: IDRA, shortPath: '~/Projects/competitoor/idra' }] }))
+    h.db.grants.push({ tool: 'comando_mac', target: 'find' })
+    h.llm.queue = queue({ command: 'find ~/Projects -type d -name idra' }, 3)
+    const turn = runTurn(AGENT, 'trova idra', emit)
+    const asks = () => h.db.entries.filter((e) => (e.meta?.message as { type?: string } | undefined)?.type === 'folder-ask')
+    await vi.waitFor(() => expect(asks().find((e) => e.meta?.status === 'pending')).toBeTruthy(), { timeout: 5000 })
+    resolveApproval(AGENT, String(asks().find((e) => e.meta?.status === 'pending')!.meta?.approvalId), 'deny', 'once')
+    await turn
+    expect(asks()).toHaveLength(1)
+    const msgs = toolResults()
+    expect(msgs.filter((c) => c.includes('did not allow') && c.includes('Exit code: 0.'))).toHaveLength(2)
+  })
+})

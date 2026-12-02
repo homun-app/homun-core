@@ -33,7 +33,7 @@ describe('toolDisplayName — strumenti del bot: etichetta del catalogo', () => 
       'update_state', 'update_memory', 'create_agent', 'update_agent', 'delete_agent',
       'create_group', 'update_group', 'send_to_agent', 'run-command', 'write-file',
       'read-file', 'use-app', 'update_skill', 'propose_rule_change', 'export_from_library',
-      'fill_credential', 'save_contact', 'request_secure_input', 'copy_to_box', 'copy_from_box', 'scrivi_file'
+      'fill_credential', 'save_contact', 'request_secure_input', 'copy_to_box', 'copy_from_box', 'scrivi_file', 'comando_mac'
     ]
     for (const tool of askers) {
       const name = toolDisplayName(tool, { lang: 'it' })
@@ -158,7 +158,7 @@ describe('U1 — toolActionPhrase: la frase verbale per «{name} vuole {azione}�
       'update_state', 'update_memory', 'create_agent', 'update_agent', 'delete_agent',
       'create_group', 'update_group', 'send_to_agent', 'run-command', 'write-file',
       'read-file', 'use-app', 'update_skill', 'propose_rule_change', 'export_from_library',
-      'fill_credential', 'save_contact', 'request_secure_input', 'copy_to_box', 'copy_from_box', 'scrivi_file'
+      'fill_credential', 'save_contact', 'request_secure_input', 'copy_to_box', 'copy_from_box', 'scrivi_file', 'comando_mac'
     ]
     for (const tool of askers) {
       expect(toolActionPhrase(tool, 'it') === null ? `senza frase verbale: ${tool}` : '').toBe('')

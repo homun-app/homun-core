@@ -129,7 +129,7 @@ describe('P2: nel box il write-file dentro la radice passa per OGNI bot e sottoa
   })
 
   it('copy_to_box / copy_from_box restano nell\'insieme fisso: chiedono sempre', async () => {
-    for (const tool of ['copy_to_box', 'copy_from_box', 'scrivi_file']) {
+    for (const tool of ['copy_to_box', 'copy_from_box', 'scrivi_file', 'comando_mac']) {
       const v = await check(tool, { path: '/workspace/x.md' }, 'agent_x')
       expect(v.kind, tool).toBe('ask')
     }

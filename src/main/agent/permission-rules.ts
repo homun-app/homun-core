@@ -224,7 +224,7 @@ export function isNeverAuto(c: Pick<ShellCommand, 'name' | 'argv'>): boolean {
 }
 
 /** Redirect verso queste destinazioni è innocuo (discard o fd standard). */
-const HARMLESS_REDIRECT_TARGETS = new Set(['/dev/null', '/dev/stdout', '/dev/stderr'])
+export const HARMLESS_REDIRECT_TARGETS = new Set(['/dev/null', '/dev/stdout', '/dev/stderr'])
 
 // ---- fase 5: annotazioni MCP → permessi ----
 

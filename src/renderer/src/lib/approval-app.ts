@@ -253,6 +253,8 @@ export function approvalOptionFlags(
     tool === 'update_state' ||
     meta?.composioDestructive === true ||
     meta?.composioNoAlways === true ||
+    // fase cartelle-mac (CM6): comando_mac di livello 2 chiede ogni volta
+    meta?.macCommandAlwaysAsk === true ||
     (meta?.ui as { id?: string } | undefined)?.id === 'approval.useAppSend'
   const noTurn = meta?.composioProxyRead === true
     ? false
@@ -310,6 +312,9 @@ export function approvalChoicesOf(
   // fase cartelle-mac (CM4): la card di scrivi_file — solo Consenti e Rifiuta,
   // niente «per questo turno», «sempre» né regola (come l'insieme fisso)
   if (m.fileWrite !== undefined) return []
+  // fase cartelle-mac (CM6): la card di comando_mac di livello 2 (ciò che non
+  // è sola lettura: scrive, mdfind, …) — solo Consenti e Rifiuta, ogni volta
+  if (m.macCommandAlwaysAsk === true) return []
   // le bozze: Invia/Modifica/Rifiuta, niente menu
   if (ctx.isDraft === true || (m.message as { type?: string } | undefined)?.type === 'draft') return []
   const { noAlways, noTurn } = approvalOptionFlags(tool, m)
@@ -464,7 +469,7 @@ export function groupGrantsByBot(grants: GrantLike[]): Array<{ agentId: string |
 
 /** U7: il tipo in chiaro del consenso («comando», «app», «strumento»). PURA. */
 export function grantKindOf(tool: string): 'comando' | 'app' | 'sito' | 'strumento' {
-  if (tool === 'run-command') return 'comando'
+  if (tool === 'run-command' || tool === 'comando_mac') return 'comando'
   if (tool === 'use-app') return 'app'
   // P3 (fase uso-permessi): il grant di sito «Consenti sempre su <dominio>»
   if (tool === 'browser-site') return 'sito'

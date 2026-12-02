@@ -253,6 +253,8 @@ export const UI = {
   approvalRcEnv: msg({ id: 'approval.rcEnv', message: '{key} modifica l’ambiente del comando' }),
   approvalRcRequires: msg({ id: 'approval.rcRequires', message: '{key} richiede approvazione' }),
   approvalRcRedirect: msg({ id: 'approval.rcRedirect', message: 'scrive su un file' }),
+  // fase cartelle-mac (CM6): la card di comando_mac per ciò che NON è una lettura
+  approvalMacNotReadOnly: msg({ id: 'approval.macNotReadOnly', message: '{key} non è nell’elenco dei comandi di sola lettura sul Mac' }),
   approvalUsResume: msg({ id: 'approval.usResume', message: 'attivare la routine "{title}" — prompt: {preview}' }),
   // M3 (fase 0.3.1001): la routine chiesta dall'utente nasce con UN solo
   // consenso informato — la card dice che partirà da sola

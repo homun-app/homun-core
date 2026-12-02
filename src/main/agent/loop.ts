@@ -920,6 +920,14 @@ async function turnGrantKey(tool: string, input: Record<string, unknown>): Promi
     if (!analysis.commands.length || analysis.commands.some((c) => isNeverAuto(c))) return null
     return [...new Set(analysis.commands.map(commandKey))].sort().join(';')
   }
+  // fase cartelle-mac (CM6): comando_mac — la chiave di turno vale solo per
+  // una riga di SOLA LETTURA (le sue chiavi, con il suo spazio: una concessione
+  // di turno di run-command non copre il Mac); il resto chiede ogni volta
+  if (tool === 'comando_mac') {
+    const { macCommandClass } = await import('./mac-command')
+    const cls = macCommandClass(await analyzeCommand(String(input.command ?? '')))
+    return cls.readOnly ? `mac:${[...new Set(cls.keys)].sort().join(';')}` : null
+  }
   // fase Composio OAuth (C7): il grant di turno di un blocco vale per le SUE
   // azioni (chiavi composio-action:…), come «Consenti sempre»; un blocco
   // incompleto non è turn-grantabile (non si vede cosa concederebbe)
@@ -1641,7 +1649,7 @@ export async function runTurn(agentId: string, userText: string, emit: Emitter, 
     purpose: 'cerca' | 'leggi',
     call: { id: string; name: string; arguments: string },
     input: Record<string, unknown>
-  ): Promise<{ kind: 'result'; output: string; meta: Record<string, unknown> } | { kind: 'rerun'; proposal: import('./folder-ask').FolderProposal }> => {
+  ): Promise<{ kind: 'result'; output: string; meta: Record<string, unknown> } | { kind: 'rerun'; proposal: import('./folder-ask').FolderProposal; linked: boolean }> => {
     const { proposeFolder, NO_FOLDER_PROPOSAL_OUTPUT, folderRefusedOutput } = await import('./folder-ask')
     const linked = await import('./linked-folders')
     const proposal = proposeFolder(raw, purpose, linked.boundaryContext())
@@ -1663,8 +1671,10 @@ export async function runTurn(agentId: string, userText: string, emit: Emitter, 
     // card) e resolveApproval lo lascia anche al turno: la card di permesso lo
     // legge qui, appena il loop si riapre
     const entry = getEntries(agentId).find((e) => e.meta?.approvalId === approval.id)
-    if ((run.approvalModes.get(approval.id) ?? entry?.meta?.resolutionMode) !== 'link') run.turnFolders.add(proposal.path)
-    return { kind: 'rerun', proposal }
+    const linkedNow = (run.approvalModes.get(approval.id) ?? entry?.meta?.resolutionMode) === 'link'
+    if (!linkedNow) run.turnFolders.add(proposal.path)
+    // CM6: `linked` dice al chiamante se la cartella ora è del bot («Collega») o solo di questo turno
+    return { kind: 'rerun', proposal, linked: linkedNow }
   }
 
   /**
@@ -5493,7 +5503,8 @@ export async function runTurn(agentId: string, userText: string, emit: Emitter, 
           // per la UI: i comandi never-auto non offrono "per questo turno"
           const neverAutoCmd = call.name === 'run-command'
             ? (await analyzeCommand(String(input.command ?? ''))).commands.some((c) => isNeverAuto(c))
-            : false
+            // fase cartelle-mac (CM6): ciò che NON è sola lettura sul Mac non si concede né si fa approvare dal revisore (chiede ogni volta)
+            : verdict.macAlwaysAsk === true
           // Q1 (fase squadra): l'insieme FISSO chiede SEMPRE — niente
           // auto-review, niente grant di turno: solo «Consenti una volta»
           const squadFixedAsk = squad
@@ -5594,6 +5605,8 @@ export async function runTurn(agentId: string, userText: string, emit: Emitter, 
               // Fase 17c (C2): meta.ui (id+valori) per la lingua dell'interfaccia
               meta: {
                 approvalId: approval.id, tool: call.name, input, status: 'pending', keys: verdict.keys,
+                // fase cartelle-mac (CM6): la card di comando_mac di livello 2 offre solo «Consenti una volta»
+                ...(verdict.macAlwaysAsk ? { macCommandAlwaysAsk: true } : {}),
                 // Q1/Q2 (fase squadra): la card nata dall'insieme fisso in un
                 // turno di squadra offre solo «Consenti una volta»
                 ...(squadFixedAsk ? { squadAlwaysAsk: true } : {}),
@@ -5806,6 +5819,25 @@ export async function runTurn(agentId: string, userText: string, emit: Emitter, 
             const asked = await askFolderAccess(raw, purpose, call, input)
             if (asked.kind === 'result') executed = { output: asked.output, meta: asked.meta, images: [] }
             else executed = await executeTool(agentId, call.name, input, { ...toolCtx, turnFolders: [...run.turnFolders] })
+          }
+          // fase cartelle-mac (CM6, il caso eBay): l'uscita di comando_mac
+          // contiene UNA cartella fuori da quelle collegate (che passa dal
+          // confine) → la card di permesso di CM5 la propone (askFolderAccess).
+          // Il comando NON si rilancia: l'uscita resta, e la nota dice al
+          // modello se la cartella ora è del bot (o del turno) o se l'utente
+          // ha detto di no
+          if (call.name === 'comando_mac') {
+            const { folderToProposeOf } = await import('./folder-ask')
+            const found = folderToProposeOf(executed.meta)
+            if (found) {
+              const asked = await askFolderAccess(found.path, 'cerca', call, input)
+              if (asked.kind === 'rerun') {
+                const note = `The user allowed "${asked.proposal.shortPath}": it is now ${asked.linked ? 'linked to this bot (read-only)' : 'allowed for this turn'}. Use cerca_file (cartella: "${asked.proposal.shortPath}") or leggi_file to read inside it.`
+                executed = { ...executed, output: `${executed.output}\n${note}` }
+              } else if (asked.meta.folderAsk === 'no') {
+                executed = { ...executed, output: `${executed.output}\n${asked.output}` }
+              }
+            }
           }
           const { output, meta, images } = executed
           // fase use-app (U4): l'errore di Accessibilità conta nel turno; al

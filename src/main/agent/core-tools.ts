@@ -131,12 +131,13 @@ export const TOOL_GROUPS: ReadonlyArray<ToolGroup> = [
     tools: ['use-app']
   },
   {
-    // fase cartelle-mac (CM2–CM4): i file del Mac dell'utente, nelle cartelle
+    // fase cartelle-mac (CM2–CM4, CM6): i file del Mac dell'utente, nelle cartelle
     // collegate al bot (CM1) — fuori dal box: cerca_file e leggi_file sono
-    // letture, scrivi_file chiede sempre la sua card
+    // letture, scrivi_file chiede sempre la sua card, comando_mac gira sul Mac
+    // dentro la sua sandbox (approvazione a due livelli)
     id: 'mac',
-    description: 'Files on the user Mac: search, read and write the folders linked to the bot.',
-    tools: ['cerca_file', 'leggi_file', 'scrivi_file']
+    description: 'Files on the user Mac: search, read, write linked folders; shell commands.',
+    tools: ['cerca_file', 'leggi_file', 'scrivi_file', 'comando_mac']
   },
   {
     id: 'admin',

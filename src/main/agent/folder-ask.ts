@@ -78,6 +78,23 @@ export function folderRefusedOutput(short: string, purpose: FolderAskPurpose, an
   return `${head} Do not call ${purpose === 'cerca' ? 'cerca_file' : 'leggi_file'} on that folder again in this turn; continue without it or ask the user which folder to use.`
 }
 
+/**
+ * fase cartelle-mac (CM6): la cartella da proporre dopo comando_mac — il caso
+ * eBay. Lo strumento mette in meta.foldersOutside le cartelle dell'uscita che
+ * sono fuori da quelle collegate e PASSANO dal confine (folderBoundary, in
+ * mac-command.ts); il loop apre la card solo se è UNA (con più di una la nota
+ * dice di chiedere all'utente) e il comando non è fallito.
+ */
+export function folderToProposeOf(meta: Record<string, unknown>): FolderProposal | null {
+  const found = meta.foldersOutside
+  if (!Array.isArray(found) || found.length !== 1 || meta.error === true) return null
+  const first = found[0] as { path?: unknown; shortPath?: unknown }
+  if (typeof first?.path !== 'string' || !first.path) return null
+  const path = first.path
+  const shortPath = typeof first.shortPath === 'string' ? first.shortPath : path
+  return { path, name: basename(path), shortPath, wellKnown: null, purpose: 'cerca' }
+}
+
 /** Le cartelle concesse per il turno (CM5, «Solo questa volta») agli strumenti: mai nel DB. */
 export function toolTurnFolders(ctx: { turnFolders?: string[] }): { turnFolders: string[] } {
   return { turnFolders: [...(ctx.turnFolders ?? [])] }

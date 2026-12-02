@@ -107,8 +107,9 @@ export const SQUAD_ALWAYS_ASK_TOOLS: ReadonlySet<string> = new Set([
   'fill_credential',
   'copy_to_box',
   'copy_from_box',
-  // fase cartelle-mac (CM4): scrivere sul Mac dell'utente chiede sempre
+  // fase cartelle-mac (CM4): scrivere sul Mac dell'utente chiede sempre; (CM6) i comandi sul Mac girano fuori dal box
   'scrivi_file',
+  'comando_mac',
   'use-app',
   'delete_agent',
   'export_from_library',

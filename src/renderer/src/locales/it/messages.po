@@ -404,6 +404,11 @@ msgstr "{key} modifica l’ambiente del comando"
 
 #. js-lingui-explicit-id
 #: src/shared/ui-messages.ts
+msgid "approval.macNotReadOnly"
+msgstr "{key} non è nell’elenco dei comandi di sola lettura sul Mac"
+
+#. js-lingui-explicit-id
+#: src/shared/ui-messages.ts
 msgid "approval.rcRequires"
 msgstr "{key} richiede approvazione"
 

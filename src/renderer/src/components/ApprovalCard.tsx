@@ -290,8 +290,8 @@ export function ApprovalRequestContent({
                   >
                     <Trans>Rifiuta</Trans>
                   </Button>
-                  {/* fase cartelle-mac (CM4): scrivi_file non offre «Altre scelte» (niente turno, sempre né regola) */}
-                  {!fileWrite && (
+                  {/* fase cartelle-mac (CM4): scrivi_file non offre «Altre scelte» (niente turno, sempre né regola); (CM6) nemmeno comando_mac di livello 2 */}
+                  {!fileWrite && entry.meta?.macCommandAlwaysAsk !== true && (
                   <DropdownMenu>
                     <DropdownMenuTrigger data-testid="approval-altre-scelte" className={buttonVariants({ variant: 'ghost' })}>
                       <Trans>Altre scelte ▾</Trans>

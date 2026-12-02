@@ -63,8 +63,8 @@ const NOT_COMPUTER_TOOLS: ReadonlySet<string> = new Set([
   'document', 'task', 'memory',
   // la richiesta di presa di controllo è una domanda ALL'UTENTE, non un'azione nel box
   'request_takeover',
-  // i file del Mac dell'utente (fase cartelle-mac): fuori dal box del bot
-  'cerca_file', 'leggi_file', 'scrivi_file'
+  // i file del Mac dell'utente (fase cartelle-mac): fuori dal box del bot; comando_mac (CM6) gira sul Mac, nella SUA sandbox
+  'cerca_file', 'leggi_file', 'scrivi_file', 'comando_mac'
 ])
 
 describe('CC4: il registro degli strumenti è TUTTO classificato (computer o escluso)', () => {
