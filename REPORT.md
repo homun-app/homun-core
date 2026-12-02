@@ -1,3 +1,196 @@
+# fase-box-motore-auto
+
+Base: `main` al commit `3c0bff845` (il padre di B1; da cui parte `git log 3c0bff845..HEAD`). Ultimo commit di codice prima di questo REPORT: `9b3703c88` (la mappa). Tag di chiusura `fase-box-motore-auto`: NON messo — lo mette il revisore dopo la prova vera e le approvazioni della galleria.
+
+Le tappe 1 e 2 hanno cambiato il codice (B1–B4, il difetto della sonda, la mappa). Questa tappa 3 non cambia codice: solo questo REPORT. Suite, ci-sim, galleria e `fatto.mjs` sono corsi DOPO l'ultimo commit di codice, su HEAD = `9b3703c88`. In tutta la fase `CHANGELOG.md` è invariato (`git diff --name-status 3c0bff845..HEAD -- CHANGELOG.md` è vuoto). Da `3c0bff845` a `9b3703c88`: 48 file cambiati, 1669 righe aggiunte e 272 tolte.
+
+Nota sulla sessione: la tappa 3 è corsa in una sessione nuova, senza la risposta finale della tappa 2. «I test visti ROSSI» e le «Scelte da guardare» sono ricostruiti dai messaggi e dai diff dei commit (`git show <commit> -- '*.test.ts' '*.test.tsx'`): il NUMERO dei rossi prima è quello che dice il messaggio di commit, i NOMI sono i test che il commit aggiunge o tocca. Se la tappa 2 aveva elencato altro, vale quello.
+
+## I commit
+
+`git log --oneline 3c0bff845..9b3703c88` (dal più recente; dopo segue solo il commit di questo REPORT):
+
+```text
+9b3703c88 fase-box-motore-auto: la mappa e i ruoli della migrazione-catalogo rigenerati a HEAD (Chat.tsx ha cambiato righe)
+a2dad8aeb fase-box-motore-auto B4: lo strumento si controlla PRIMA dell'approvazione, per OGNI nome
+a430a9bb3 fase-box-motore-auto B3: il fallimento del motore rifà la scelta e riprova una volta; gli errori del box in parole
+1e7ec9b0e fase-box-motore-auto (difetto della tappa 1): «mai sondato» non è «nessun motore» — chi serve il box aspetta la sonda dell'auto
+d435c514b fase-box-motore-auto B2: il servizio Apple spento si accende da solo quando serve il box — una volta ogni 5 minuti
+f3391986e fase-box-motore-auto B1: Docker esce dall'auto — Apple installato si usa sempre; activeBoxEngine senza motore risponde null
+```
+
+`9b3703c88` non cambia comportamento: B3 ha spostato le righe di `Chat.tsx` (ToolResultRow, +2 dopo la 49 e −11 dalla 1158), la mappa e i ruoli della migrazione-catalogo seguono (`node scripts/migrazione/mappa.mjs --scrivi`; `ruoli.mjs` dice «coincidono»).
+
+## I test visti ROSSI prima, per punto
+
+### B1 — `f3391986e` (`src/main/sandbox/__tests__/engine.test.ts`)
+
+6 visti ROSSI prima (messaggio di commit): con Apple installato e spento e docker che risponde la scelta cadeva su docker; `activeBoxEngine()` senza motore tornava docker «per default». Il commit aggiunge al file i 9 test:
+
+1. `auto: IL CASO VERO — Apple supportato e installato, servizio SPENTO, docker risponde → apple-container (prima: docker)`
+2. `auto: Apple installato ma kernel mancante → apple-container lo stesso (il kernel lo mette la preparazione, mai il passaggio a Docker)`
+3. `B1: Apple installato, SPENTO e senza kernel, e docker NON risponde → apple-container lo stesso (mai «nessun motore» con Apple installato)`
+4. `B1: Apple NON supportato (macOS 15, Intel) → docker se risponde: le macchine vecchie restano coperte`
+5. `B1: Apple non installato → docker se risponde; docker spento → NESSUN motore`
+6. `B1: auto non ancora sondato → NESSUN motore (prima: docker «per default»)`
+7. `B1: la sonda dell'auto fissa apple-container, poi può tornare a nessun motore`
+8. `B1: l'esplicito resta com'è — docker SEMPRE (la scelta dell'utente), apple-container sempre`
+9. `B1: requireBoxEngine senza motore → l'errore chiaro col CODICE (B3 lo traduce), senza la parola docker nel testo`
+
+Più: 15 file di test che contavano sul default dichiarano ora il motore (`setActiveEngineForTests('docker')`).
+
+### B2 — `d435c514b` (`src/main/sandbox/__tests__/box-motore-auto.test.ts`, `describe('B2: il servizio del motore Apple SPENTO si accende da solo quando serve il box')`)
+
+4 visti ROSSI prima, con la CLI di Apple finta e la CLI finta del repo per il box; poi il quinto (le richieste insieme):
+
+1. `servizio spento → system start chiamato UNA volta → il comando del bot riesce; poi non si riaccende più`
+2. `l'avvio NON riesce → errore chiaro (col codice), e NESSUN secondo tentativo prima di 5 minuti (orologio finto)`
+3. `l'errore per il modello è breve, non nomina Docker né riavvii; il motivo tecnico sta a parte`
+4. `il servizio è GIÀ acceso, o il motore è Docker: la CLI di Apple non si tocca`
+5. `due richieste INSIEME col servizio spento → UN solo avvio (mai due start insieme)` (il quinto)
+
+### Il difetto della sonda — `1e7ec9b0e` (`box-motore-auto.test.ts`, `describe('difetto della tappa 1: chi serve il box aspetta la sonda dell'auto')`)
+
+Il difetto, dal revisore: prima della risposta della sonda del boot la cache valeva null, cioè «nessun motore», e il primo comando del bot cadeva con BOX_NO_ENGINE anche su un Mac dove Apple è pronto. Rossi prima: il comando cadeva subito, `NoBoxEngineError` a «mai sondato», il tempo massimo non esisteva. 4 test:
+
+1. `auto, sonda del boot NON ancora finita, il bot chiede il box → aspetta la sonda e usa apple-container (prima: BOX_NO_ENGINE)`
+2. `auto MAI sondato, nessuna sonda in corso → la lancia e aspetta quella`
+3. `la sonda non risponde entro il tempo massimo → l'errore chiaro di «sta partendo» (codice fisso, senza Docker né riavvii)`
+4. `auto GIÀ sondato e NESSUN motore → BOX_NO_ENGINE subito, senza sondare di nuovo`
+
+### B3 — `a430a9bb3`
+
+Rossi prima: il messaggio parlava del build dell'altro motore e del suo file, nessun ripiego, nessuna frase del catalogo.
+
+- `src/main/sandbox/__tests__/box-motore-auto.test.ts` (7), `describe('B3: il fallimento che dipende dal motore rifà la scelta e riprova UNA volta')` — 8 test:
+  1. `servizio spento DOPO la sonda → cade per il motore, rifà la scelta, riprova: UN avvio (B2) e il comando riesce`
+  2. `il fallimento RESTA (il box non risponde) → UNA ripetizione sola (due sonde in tutto, due tentativi), poi l'errore chiaro col codice`
+  3. `il fallimento RESTA e il servizio è spento → la ripetizione accende il servizio (B2); se non parte, l'errore è quello di B2`
+  4. `il fallimento del COMANDO dell'utente non rifà la scelta: nessuna sonda, l'uscita è la sua`
+  5. `il motore non risponde nemmeno all'elenco (servizio spento) → errore del motore SUBITO, senza build né notice «Preparo il computer dei bot»`
+  6. `il messaggio della build (sandbox/index.ts) col motore Apple: codice, testo breve, e mai «docker» né il Dockerfile`
+  7. `col motore Docker ESPPLICITO il testo di oggi resta (docker build, il Dockerfile) e la scelta non si rifà`
+  8. `mentre B2 accende il servizio, l'utente vede «Il computer dei bot è spento: lo sto riaccendendo» (una notice al bot principale, una volta per avvio)`
+- `src/renderer/src/__tests__/tool-result-motore.test.ts` (6), tre `describe` «B3»:
+  1. `spento → lo sto riaccendendo; non parte → apri Impostazioni; nessun motore → non disponibile` (i codici del motore → le tre frasi del catalogo, id di ui-messages)
+  2. `il testo per il modello è breve, in inglese, e non suggerisce Docker né il riavvio (tutti e quattro i codici)`
+  3. `BOX_NO_ENGINE → «Su questo Mac il computer dei bot non è disponibile»`
+  4. `BOX_SERVICE_START_FAILED → «Il computer dei bot non parte: apri Impostazioni → Computer dei bot», col motivo tecnico chiuso nei dettagli`
+  5. `BOX_ENGINE_STARTING → «Il computer dei bot è spento: lo sto riaccendendo»`
+  6. `la riga di SEMPRE non cambia: «risultato … errore» e il testo nel dettaglio (un errore che non è del motore)`
+- `src/main/agent/__tests__/loop.test.ts` (1), `describe('B3 — l'errore del motore del box: al modello il testo breve, all'utente la frase del catalogo')`: `run-command senza motore (BOX_NO_ENGINE) → il result per il modello è breve e non nomina Docker né riavvii; l'entry porta la frase del catalogo e il motivo tecnico a parte`
+- `src/renderer/src/__tests__/notice-severity.test.ts` (2): `notice.boxEngineStarting` entra tra i punti di emissione veri («i punti di emissione trovati sono quelli veri») e nella tabella delle gravità, `info`.
+
+### B4 — `a2dad8aeb`
+
+- `src/main/mcp/__tests__/unknown-tool.test.ts`, `describe('B4: il nome senza prefisso trova lo strumento per suffisso')`: rossi prima `closestToolNames('find_idra')` dava `[]` e l'ordine con il suffisso. 5 test: `find_idra → mcp__orion-moon__find_idra (primo, e nel testo per il modello)`; `anche il nome senza «mcp__» (orion-moon__find_idra) trova lo strumento`; `il suffisso è un SEGMENTO intero dopo __: find_idr e ind_idra non entrano per suffisso`; `un nome CORTO non si propone per suffisso (troppi strumenti finiscono così)`; `i vicini per suffisso stanno PRIMA di quelli per distanza di edit, e restano al massimo 3`.
+- `src/main/agent/__tests__/loop.test.ts`, `describe('B4 — il nome senza prefisso: errore subito, senza card né grant, col nome giusto')`: rosso prima, la entry `approval` nasceva (`expected true to be false`). 2 test: `find_idra con mcp__orion-moon__find_idra offerto → NESSUNA entry approval, nessun grant, il messaggio col nome giusto`; `i tool del BOT esclusi dalla whitelist del figlio restano col loro rifiuto («not available to subagents»), non «Unknown tool»`.
+
+## Le scelte da guardare
+
+(Dal codice dei commit: la lista della tappa 2 non è leggibile in una sessione nuova.)
+
+1. **`activeBoxEngine()` risponde `null`, più «docker per default»** (B1). Chi serve il box usa `requireBoxEngine()` (`NoBoxEngineError`, `BOX_NO_ENGINE`); i controlli che possono non avere motore gestiscono `null`: `box:disk-space` senza numeri inventati, `refreshBoxRuntime → unknown`, `boxShellEgressOf → direct`, il collegamento `/workspace` saltato. 15 file di test dichiarano ora il motore.
+2. **In `auto`, Apple installato si usa SEMPRE, anche spento o senza kernel** (B1). Solo chi non ha Apple (non supportato, o non installato) va a docker se risponde. L'esplicito `docker` resta com'è.
+3. **Il comando che accende il servizio** (B2): `container system start --disable-kernel-install`, una definizione sola in `engine.ts` (`startAppleService`), usata anche da `box-setup.ts`. Il kernel NON si installa mai da qui: lo fa la preparazione. Un tentativo ogni 5 minuti (`APPLE_SERVICE_START_MIN_INTERVAL_MS`); l'avvio in corso è uno; se non riesce `AppleServiceStartError` (`BOX_SERVICE_START_FAILED`).
+4. **«Mai sondato» aspetta fino a 20 s** (il difetto della sonda): `AUTO_ENGINE_PROBE_MAX_WAIT_MS` = 20 s (la sonda sta in ~15 s); scaduto `BoxEngineStartingError` (`BOX_ENGINE_STARTING`) e la sonda prosegue. `null` resta SOLO per «sondato e nessun motore». `resolveBoxEngine()` è asincrono: lo usano ensure, build, home, exec, file del box, migrazione, il runner di produzione, le RPC di Impostazioni, l'avvio di un turno in modalità box e i due passi del boot.
+5. **Cosa si riprova** (B3): solo il fallimento che dipende dal MOTORE (`BoxEngineError`, `BOX_ENGINE_FAILED`: elenco, build, avvio, creazione, rete del box), una volta sola, dopo `refreshAutoEngine`. NON si riprova per gli errori che il motore non centrano (preparazione, prefisso di prova, box non scrivibile, isolamento CHIUSO, spazio disco) né per quelli già chiari (`BOX_NO_ENGINE`, `BOX_SERVICE_START_FAILED`). Col setting esplicito non c'è scelta da rifare.
+6. **Col motore Apple il nome dell'altro motore non arriva mai all'utente**, nemmeno nel motivo della build («check the daemon logs (container build)»). Col motore esplicito di riserva il testo di oggi resta (`docker build`, il Dockerfile).
+7. **Tre frasi del catalogo** (ui-messages, en nel `.po`): «Il computer dei bot è spento: lo sto riaccendendo» (notice al bot principale mentre B2 accende il servizio, e la sonda che non risponde entro 20 s); «Il computer dei bot non parte: apri Impostazioni → Computer dei bot» (servizio che non parte, build o creazione caduta; il motivo tecnico nei Dettagli tecnici); «Su questo Mac il computer dei bot non è disponibile» (nessun motore). Al modello il testo resta breve, in inglese, e non suggerisce Docker né il riavvio. `notice.boxEngineStarting` = `info`.
+8. **Il vicino per suffisso** (B4): il nome chiamato è il segmento intero dopo l'ultimo `__` del nome offerto, dai 4 caratteri in su, e viene PRIMA dei vicini per distanza di edit; sempre al massimo 3. I tool DEL BOT che il turno non offre (differiti, esclusi dalla whitelist del figlio, delle proposte) restano col loro rifiuto, non entrano nel controllo.
+
+## Le prove della tappa 3 (comandi e uscite)
+
+Tutte su HEAD = `9b3703c88`, senza cambi di codice. Le uscite sono andate su file in una cartella `mktemp -d` della base dei vincoli, cancellata a fine tappa.
+
+### 1. ci-sim e `npm test` intero
+
+`npm run test:ci-sim` (12:23:50 → 12:24:48):
+
+```text
+ Test Files  598 passed | 3 skipped (601)
+      Tests  7288 passed | 18 skipped (7306)
+   Duration  54.40s (tests 58%, import 32%, setup 5%, transform 5%, worker 1%)
+exit=0
+```
+
+`npm test` (12:24:57 → 12:26:01):
+
+```text
+ Test Files  600 passed | 1 skipped (601)
+      Tests  7292 passed | 14 skipped (7306)
+exit=0
+```
+
+`grep -E 'Errors|FAIL|×'` su entrambi i log: nessuna riga. I numeri di `npm test` sono quelli del messaggio di `9b3703c88`.
+
+Prima della galleria `out/` era del 1° dicembre (prima di B1–B4): l'ho ricostruito con `node_modules/.bin/electron-vite build` diretto (12:26:12 → 12:26:14, «✓ built», uscita 0; senza l'hook `prebuild`, che scriverebbe in `vendor/`).
+
+### 2. La galleria, senza `--approva`
+
+`node scripts/galleria.mjs > galleria.log 2>&1` (12:26:14 → 12:32:15, subito dopo il build):
+
+```text
+[galleria] +360.3s scene: 164 · uguali 164 · diverse 0 · ROSSE 0 · nuove senza approvata 0 · errori 0
+[galleria] +360.3s peso di galleria/approvate/: 11.9 MB (limite 15 MB)
+[galleria] +361.1s servizio locale finto: 20 richieste — 14 /api/tags, 6 /api/show, 0 inattese
+exit=0
+```
+
+**Scene diverse: NESSUNA** (0 su 164). Nessuna da approvare dal revisore: `galleria/approvate/` è intatto.
+
+Non è quello che la tappa si aspettava («cambino solo le scene con gli stati del motore»). Il perché, da quello che ho letto: la galleria NON HA scene con gli stati del motore. Gli id delle scene in `scripts/lib/scene.mjs` sono guida, chat, chat-avvisi, chat-bot, chat-team, chat-pannello, pannello-attivita, pannello-libreria, popover-chiedi, barra, menu-account, dialogo-nuovo, plugin-*, libreria-*, documento, da-approvare, registro, attivita, impostazioni-generali/modelli/approvazioni/cassaforte/cassaforte-plugin/routine/uso, gall-coda-*, chat-squadra-coda, più le sezioni della pagina dei componenti: nessuna apre «Impostazioni → Computer dei bot» né la preparazione. Ciò che la fase ha cambiato nel renderer (la riga di un risultato caduto per il motore in `ToolResultRow`, le tre frasi del catalogo, la notice `notice.boxEngineStarting`) compare solo in situazioni che la galleria non semina. La guida (il passo «Computer» della rotaia) è uguale nei due temi.
+
+Quindi le tre frasi e la riga del risultato sono coperte solo dai test (`tool-result-motore.test.ts`, loop «B3», `box-motore-auto.test.ts`), non da una scena. Aggiungere una scena con gli stati del motore è codice nuovo: fuori da questa tappa, da decidere dal revisore.
+
+Comando negato: `grep` via shell su `scripts/lib/scene.mjs` e sul log della galleria (con `echo` di separazione), per l'elenco delle righe per scena — negato dalle regole di permesso. Non l'ho rifatto in un'altra forma: l'elenco degli id qui sopra viene da un `grep` precedente, e l'esito dal riepilogo della galleria.
+
+### 3. `fatto.mjs`, da solo
+
+`node scripts/fatto.mjs --sonde fase-design,fase-plugin-pulita,fase-b20-bug,fase-centro,fase-squadra,fase-isolamento-locale > fatto.log 2>&1`, DA SOLO (nessun altro processo della tappa in corso), dal **12:33:00** alle **12:59:20** (26 min 20 s), dopo l'ultimo commit di codice e dopo le prove 1 e 2. **VERDE**, uscita 0:
+
+```text
+[fatto] ✓ typecheck · 1.2 s
+[fatto] ✓ suite: npm test · 57.2 s
+[fatto] ✓ suite: ci-sim · 1 min 0 s
+[fatto] ✓ build · 2.8 s
+[fatto] ✓ galleria · 6 min 2 s
+[fatto] ✓ sonda fase-design · 15 min 10 s
+[fatto] ✓ sonda fase-plugin-pulita · 19.6 s
+[fatto] ✓ sonda fase-b20-bug · 17.1 s
+[fatto] ✓ sonda fase-centro · 12 s
+[fatto] ✓ sonda fase-squadra · 2 min 12 s
+[fatto] ✓ sonda fase-isolamento-locale · 5.4 s
+[fatto] ✓ processi del repo a 0 · 0.1 s · 0 Electron, 0 daemon
+[fatto] ✓ nessuna temporanea nuova (del repo) e radice vuota · 0 nuove del repo, 0 residui nella radice
+[fatto] VERDE in 26 min 20 s
+exit=0
+```
+
+Dentro la corsa: `npm test` Test Files 600 passed | 1 skipped (601), Tests 7292 passed | 14 skipped (7306); ci-sim Test Files 598 passed | 3 skipped (601), Tests 7288 passed | 18 skipped (7306); galleria 164 uguali, 0 diverse, 0 ROSSE; nessun «Errors» nei due log delle suite. `fatto-esito.md` e `fatto-uscite/` restano in locale (in `.gitignore`).
+
+**Le sonde riscrivono 192 file tracciati** (`docs/catture/**.png` e `docs/misure/fase-design/dopo.json`): dopo la corsa `git status --porcelain` li dava modificati. Sono artefatti della corsa, non cambi dell'app: le catture rigenerate hanno un altro formato da quelle a HEAD (`fase-design/chat-1280x800-chiaro.png`: 1280×800 rigenerata, 2568×830 a HEAD) e le misure cambiano con la corsa (l'hash del build, i conteggi per corpo del testo, 2 px su un riquadro). La galleria è l'arbitro pixel: 164 su 164. Riportati a HEAD con `git restore docs/catture docs/misure`, come dicono i vincoli; lo status è tornato pulito.
+
+## La prova vera — da fare dal revisore
+
+Non l'ho fatta (non GLM): serve il motore vero. Con una cartella dati di prova, `sandbox.engine` = `auto` e Apple `container` installato:
+
+1. servizio Apple fermato (`container system stop`) → un comando del bot → il servizio riparte da solo, il comando riesce;
+2. mai la parola Docker.
+
+Dalla spec, nello stesso giro (non lo chiede l'elenco della prova vera, ma sono i casi della beta.23):
+
+- dopo `container system start` a mano, un comando del bot riesce senza riavviare Homun (il caso 2: la scelta si rifà dopo un fallimento del motore);
+- una chiamata a un nome senza prefisso (`find_idra`) dà l'errore col nome giusto, senza card di approvazione (B4).
+
+## Chiusura
+
+- `git status --porcelain`: pulito a parte `out-review/` e `scripts/vetrina/` (non miei, non toccati), prima del commit di questo REPORT e dopo il ripristino delle catture.
+- Processi Electron e `--homun-daemon` del repo, contati per eseguibile (`ps -axo pid=,comm=`): 0 e 0 (`fatto.mjs`, passo 6, e ricontati prima di questo commit).
+- Temporanee: 0 nuove del repo e radice della corsa vuota (`fatto.mjs`, passo 7). La cartella `tappa3-*` di questa tappa (log e copie di lavoro) è cancellata a fine corsa.
+- `CHANGELOG.md` invariato dalla base. Tag `fase-box-motore-auto` NON messo (`git tag --list 'fase-box-motore-auto'` è vuoto). Nessun push, nessun tag `v*`.
+- Codice: nessun cambiamento in questa tappa. Le prove non hanno trovato difetti.
+
 # fase-migrazione-catalogo (chiusa a M3)
 
 Base: `main` al commit `50c206646` (da cui parte `git log 50c206646..HEAD`; per la spec è la fine di K4a di fase-conversione-chat). Ultimo commit della fase prima di questo REPORT: `f52614af8` (M4a, ritagli). Tag di chiusura: `fase-migrazione-catalogo`, annotato, sul commit di questo REPORT. Spec: `fase-migrazione-catalogo.md`.
