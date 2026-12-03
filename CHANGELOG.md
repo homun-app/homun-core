@@ -5,6 +5,33 @@ pubblicata finisce nel corpo della GitHub Release (da cui l'app mostra il
 «cosa cambia» quando propone un aggiornamento). Formato: `## [x.y.z] — data`,
 sezioni H2 e un punto per riga.
 
+## [0.3.1001-beta.25] — 2026-12-03
+
+I bot possono lavorare con i file del tuo Mac, nelle cartelle che scegli tu.
+
+### Novità
+
+- **Le cartelle del bot.** Nelle impostazioni di ogni bot c'è la sezione
+  Cartelle: colleghi le cartelle che il bot può vedere, in sola lettura
+  o anche in scrittura. Le altre restano chiuse.
+- **Cercare e leggere i tuoi file.** Il bot cerca per nome o nel testo
+  e legge PDF, Word (anche i vecchi `.doc`), Excel, PowerPoint e file di
+  testo, a pezzi quando sono lunghi.
+- **Il bot chiede prima.** Se gli serve una cartella che non hai
+  collegato, una card ti chiede il permesso: solo questa volta, sempre
+  per questo bot, oppure no.
+- **Scrivere un file.** Il bot scrive solo nelle cartelle in scrittura
+  e ogni volta ti mostra la card con il percorso e le prime righe. Se
+  sostituisce un file, il vecchio finisce nel Cestino.
+- **Comandi sul Mac, protetti.** Il bot può eseguire comandi sul Mac
+  dentro una protezione: niente rete, niente chiavi SSH, password o
+  profili del browser, e scrive solo nelle cartelle che gli hai dato.
+
+### Correzioni
+
+- **Il box si accende da solo.** Se il servizio dei container di Apple
+  è spento, Homun lo riaccende quando serve, invece di fermarsi.
+
 ## [0.3.1001-beta.24] — 2026-12-02
 
 Homun ha un aspetto nuovo, più pulito e uguale in tutte le schermate.
