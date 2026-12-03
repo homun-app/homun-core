@@ -51,7 +51,7 @@ describe('tappa 8: asarUnpackedPath (PURA) porta dentro app.asar → app.asar.un
   })
 
   it('fuori dall’asar (lo sviluppo: node_modules è una cartella vera) → invariato', () => {
-    const p = '/Users/x/proj/node_modules/@vscode/ripgrep-darwin-arm64/bin/rg'
+    const p = '/Users/test/proj/node_modules/@vscode/ripgrep-darwin-arm64/bin/rg'
     expect(asarUnpackedPath(p)).toBe(p)
     expect(asarUnpackedPath('/Applications/Homun.app/Contents/Resources/app.asar')).toBe('/Applications/Homun.app/Contents/Resources/app.asar')
   })
