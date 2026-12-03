@@ -37,6 +37,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync, existsSync, copyFileSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { avviaSonda, ROOT, messaggioTentativiLocali } from './lib/sonda.mjs'
+import { applicaApprovazione, pianoApprovazione } from './lib/galleria-approva.mjs'
 import { PAGES, GALLERIA_PAGES, NOMI, preparaDeterministica, closeOverlays, openPage, openOverlay, ISTANTE_FERMO } from './lib/scene.mjs'
 import { modelloFinto } from './lib/modello-finto.mjs'
 import { MODELLI_OLLAMA_FINTO, ollamaFinto } from './lib/servizio-locale-finto.mjs'
@@ -730,27 +731,20 @@ try {
   // approvate di scene che non esistono più. MAI in automatico: l'elenco va
   // nel commit col motivo.
   if (approvaSet) {
-    const copiate = []
-    const valide = new Set()
-    for (const page of pages.filter(vuole).concat([guida])) {
-      // le passate di solo controllo non hanno cattura: niente da approvare
-      for (const [w, tema] of combinazioni(page).concat([[1280, 'chiaro'], [1280, 'scuro']]).filter(([_, tema]) => tema !== 'solo-controllo')) {
-        const nome = nomeCattura(page, tema, w)
-        valide.add(nome)
-        const da = join(CATTURE, nome)
-        const a = join(APPROVATE, nome)
-        if (existsSync(da) && (approvaSet === 'tutte' || approvaSet.includes(page.id))) {
-          copyFileSync(da, a)
-          copiate.push(nome)
-        }
-      }
-    }
-    // K1: con --solo le approvate delle ALTRE scene non sono orfane (non hanno
-    // corso): si tolgono solo dalla corsa intera. Con --solo si cancellavano
-    // tutte — 118 approvate in una corsa di sola approvazione
-    const rimosse = SOLO ? [] : readdirSync(APPROVATE).filter((f) => f.endsWith('.png') && !valide.has(f))
-    for (const f of rimosse) rmSync(join(APPROVATE, f))
-    if (copiate.length) log('APPROVATE (da committare con elenco e motivo):', [...new Set(copiate)].join(', '))
+    // la decisione è PURA e sta in lib/galleria-approva.mjs, col suo test su
+    // cartelle finte. fase cartelle-mac (tappa 6): con --solo --approva tocca
+    // SOLO le scene dell'elenco — prima la guida d'apertura (catturata
+    // sempre) si approvava anche fuori dall'elenco
+    const cattureDi = (page) => [...new Set(combinazioni(page).concat([[1280, 'chiaro'], [1280, 'scuro']]).filter(([_, tema]) => tema !== 'solo-controllo').map(([w, tema]) => nomeCattura(page, tema, w)))]
+    const sceneDi = (page) => ({ id: page.id, catture: cattureDi(page).filter((nome) => existsSync(join(CATTURE, nome))) })
+    const { copiate, rimosse } = applicaApprovazione({
+      piano: pianoApprovazione({ pages: pages.map(sceneDi), guida: sceneDi(guida), solo: SOLO, approva: approvaSet }),
+      catture: CATTURE,
+      approvate: APPROVATE,
+      // K1: con --solo le approvate delle ALTRE scene non sono orfane (non hanno corso): si tolgono solo dalla corsa intera. Con --solo si cancellavano tutte — 118 approvate in una corsa di sola approvazione
+      togliOrfane: !SOLO
+    })
+    if (copiate.length) log('APPROVATE (da committare con elenco e motivo):', copiate.join(', '))
     else log('--approva: nessuna cattura da copiare per le scene richieste')
     if (rimosse.length) log('APPROVATE ORFANE RIMOSSE (scene che non esistono più):', rimosse.join(', '))
   }
