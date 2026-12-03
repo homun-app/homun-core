@@ -16,9 +16,9 @@
 // del repo (che un .node finto non può matchare).
 import { afterAll, describe, expect, it } from 'vitest'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { TEST_TMP_BASE } from '../../src/test-tmp'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
 const REPO = join(import.meta.dirname, '..', '..')
 const SCRIPT = join(REPO, 'scripts', 'verify-release.mjs')
@@ -26,17 +26,22 @@ const SCRIPT = join(REPO, 'scripts', 'verify-release.mjs')
 const VERSION = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')).version
 
 const ROOT = mkdtempSync(join(TEST_TMP_BASE, 'sandbot-verify-release-cli-'))
-afterAll(() => rmSync(ROOT, { recursive: true, force: true }))
+const ROOT_NO_RG = mkdtempSync(join(TEST_TMP_BASE, 'sandbot-verify-release-cli-norg-'))
+afterAll(() => {
+  for (const d of [ROOT, ROOT_NO_RG]) rmSync(d, { recursive: true, force: true })
+})
 
 /**
  * Un Homun.app minimo che passa TUTTI i controlli prima del passo vendor:
  * nome esatto, eseguibile, app.asar, Info.plist (bundle id, versione del
  * repo, icona presente, nessuna NS*UsageDescription), .node di Engramma al
- * suo posto. NESSUN Mach-O sotto vendor: la CLI deve fermarsi al passo
- * vendor con «nessun binario Mach-O sotto …».
+ * suo posto e — fase cartelle-mac, tappa 8 — il binario rg FUORI dall'asar
+ * (app.asar.unpacked, eseguibile: withRipgrep false lo toglie). NESSUN
+ * Mach-O sotto vendor: la CLI deve fermarsi al passo vendor con «nessun
+ * binario Mach-O sotto …».
  */
-function makeMinimalApp(): string {
-  const appPath = join(ROOT, 'Homun.app')
+function makeMinimalApp(root: string, withRipgrep = true): string {
+  const appPath = join(root, 'Homun.app')
   const contents = join(appPath, 'Contents')
   mkdirSync(join(contents, 'MacOS'), { recursive: true })
   mkdirSync(join(contents, 'Resources', 'vendor', 'engramma'), { recursive: true })
@@ -44,6 +49,12 @@ function makeMinimalApp(): string {
   writeFileSync(join(contents, 'Resources', 'app.asar'), 'asar finto')
   writeFileSync(join(contents, 'Resources', 'icona-di-homun.icns'), 'icns finto')
   writeFileSync(join(contents, 'Resources', 'vendor', 'engramma', 'engramma.darwin-arm64.node'), 'modulo nativo finto (non Mach-O)')
+  if (withRipgrep) {
+    const rg = join(contents, 'Resources', 'app.asar.unpacked', 'node_modules', '@vscode', 'ripgrep-darwin-arm64', 'bin', 'rg')
+    mkdirSync(dirname(rg), { recursive: true })
+    writeFileSync(rg, 'binario finto')
+    chmodSync(rg, 0o755)
+  }
   writeFileSync(
     join(contents, 'Info.plist'),
     [
@@ -66,7 +77,7 @@ function runCli(appArg: string, cwd: string) {
 }
 
 describe('fase verify-release CLI (RT1): la CLI arriva al passo vendor, con percorso relativo o assoluto', () => {
-  const appPath = makeMinimalApp()
+  const appPath = makeMinimalApp(ROOT)
   const vendorDir = resolve(join(appPath, 'Contents', 'Resources', 'vendor'))
 
   it('percorso RELATIVO (cwd = cartella del bundle): niente ReferenceError, errore del passo vendor col percorso ASSOLUTO', () => {
@@ -86,5 +97,20 @@ describe('fase verify-release CLI (RT1): la CLI arriva al passo vendor, con perc
     expect(r.stderr).not.toMatch(/is not defined/)
     expect(r.stderr).toMatch(/verify-release: nessun binario Mach-O sotto/)
     expect(r.stderr).toContain(vendorDir)
+  })
+})
+
+// fase cartelle-mac, tappa 8: senza rg fuori dall'asar la CLI si ferma PRIMA del passo vendor, col percorso.
+describe('fase cartelle-mac, tappa 8: la CLI di verify-release è ROSSA senza il rg in app.asar.unpacked', () => {
+  const appPath = makeMinimalApp(ROOT_NO_RG, false)
+  const rgGlob = join(appPath, 'Contents', 'Resources', 'app.asar.unpacked', 'node_modules', '@vscode', 'ripgrep-*', 'bin', 'rg')
+
+  it('esce 1 col percorso mancante (non arriva al passo vendor)', () => {
+    const r = runCli(appPath, REPO)
+    expect(r.status).toBe(1)
+    expect(r.stderr).not.toMatch(/is not defined/)
+    expect(r.stderr).toMatch(/verify-release: manca il binario rg fuori dall'asar/)
+    expect(r.stderr).toContain(rgGlob)
+    expect(r.stderr).not.toMatch(/nessun binario Mach-O/)
   })
 })

@@ -9,6 +9,9 @@
 // - il plist del LaunchAgent (A3) DENTRO il bundle;
 // - i FUSE letti dall'eseguibile (@electron/fuses) coi valori attesi;
 // - app.asar presente e NESSUN sorgente sciolto in Contents/Resources/app;
+// - FASE CARTELLE-MAC (tappa 8): il binario rg di @vscode/ripgrep FUORI
+//   dall'asar — Contents/Resources/app.asar.unpacked/node_modules/@vscode/
+//   ripgrep-*/bin/rg, eseguibile (spawn non esegue file dentro app.asar);
 // - FASE RILASCIO DI PROVA (RP2): per OGNI Mach-O sotto Contents/Resources/
 //   vendor (llama-server, le sue dylib, il .node di Engramma):
 //   codesign --verify --strict, Team ID uguale a quello dell'app, flag
@@ -36,7 +39,7 @@
 // RELATIVO) e anche le funzioni esportate risolvono i propri percorsi da
 // sole: nessun confronto dipende da come il chiamante scrive il percorso.
 import { readFile, stat, readdir } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
+import { accessSync, constants, existsSync, readdirSync, statSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -203,6 +206,52 @@ export async function verifyVendorBinaries({ appPath, contentsPath, signed, exec
   return { binaries }
 }
 
+// ---- fase cartelle-mac (tappa 8): rg FUORI dall'asar ----
+
+/** Le voci di una cartella che manca: nessuna. */
+const defaultListDir = (dir) => {
+  try {
+    return readdirSync(dir)
+  } catch {
+    return []
+  }
+}
+
+/** Un file che QUESTO utente può eseguire (è ciò che serve a spawn). */
+const defaultIsExecutable = (file) => {
+  try {
+    accessSync(file, constants.X_OK)
+    return statSync(file).isFile()
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Il binario di rg di @vscode/ripgrep deve stare FUORI dall'asar, in
+ * app.asar.unpacked (electron-builder, asarUnpack), ed essere eseguibile:
+ * spawn NON esegue un file dentro app.asar (ENOTDIR), e senza rg cerca_file
+ * e comando_mac non funzionano SOLO nell'app impacchettata (in sviluppo
+ * node_modules è una cartella vera). Si controlla OGNI pacchetto
+ * @vscode/ripgrep-* presente. Torna { problems, binaries }: problems vuoto
+ * = ok; ogni problema porta il PERCORSO. fs iniettabile (i test: cartella finta).
+ */
+export function checkRipgrepUnpacked({ resourcesPath, listDir = defaultListDir, isExecutable = defaultIsExecutable }) {
+  const vscodeDir = path.join(resourcesPath, 'app.asar.unpacked', 'node_modules', '@vscode')
+  const packages = listDir(vscodeDir).filter((name) => name.startsWith('ripgrep-')).sort()
+  const problems = []
+  const binaries = []
+  if (packages.length === 0) {
+    problems.push(`manca il binario rg fuori dall'asar: ${path.join(vscodeDir, 'ripgrep-*', 'bin', 'rg')} (@vscode/ripgrep non è in app.asar.unpacked: spawn non esegue file dentro app.asar, cerca_file e comando_mac resterebbero senza rg)`)
+  }
+  for (const name of packages) {
+    const bin = path.join(vscodeDir, name, 'bin', 'rg')
+    if (isExecutable(bin)) binaries.push(bin)
+    else problems.push(`il binario rg fuori dall'asar manca o non è eseguibile: ${bin}`)
+  }
+  return { problems, binaries }
+}
+
 // ---- fase box-container (BX6): la verifica del ticket di notarizzazione riprova ----
 
 /** L'exec del validate: (cmd, args) => { status, out } (come defaultExec). */
@@ -314,6 +363,10 @@ async function main() {
   if (await stat(path.join(contents, 'Resources', 'app.asar.unpacked', 'main', 'daemon.js')).catch(() => null)) {
     die('daemon.js unpacked fuori dall\'asar: col fuse OnlyLoadAppFromAsar il daemon viaggia nel main bundle (A1)')
   }
+  // fase cartelle-mac (tappa 8): rg FUORI dall'asar ed eseguibile (checkRipgrepUnpacked); senza, l'app
+  // impacchettata perde cerca_file e comando_mac e in sviluppo non si vede
+  const ripgrep = checkRipgrepUnpacked({ resourcesPath: resources })
+  for (const problem of ripgrep.problems) die(problem)
 
   const info = await readFile(path.join(contents, 'Info.plist'), 'utf8')
   const bundleId = (/<key>CFBundleIdentifier<\/key>\s*<string>([^<]+)<\/string>/.exec(info) ?? [])[1]
@@ -438,6 +491,7 @@ async function main() {
         launchAgentPlist: true,
         engramma: { tag: engrammaLock.tag },
         vendor: { machO: vendorReport.binaries, llamaDeps: 'tutte dentro il bundle' },
+        ripgrepUnpacked: ripgrep.binaries,
         fuses: fuseReport,
         notarized
       },
