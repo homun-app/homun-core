@@ -7,7 +7,7 @@
 //     come LIBRERIA: SandboxManager iniettabile, mai la CLI); sugli altri OS
 //     è null e comando_mac dice che non è disponibile (mai fuori dalla sandbox).
 import { existsSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { dirname, sep } from 'node:path'
 import { rgPath } from '@vscode/ripgrep'
 import type { SandboxRuntimeConfig } from '@anthropic-ai/sandbox-runtime'
 import { spawnRunner, type Runner } from './file-search'
@@ -55,9 +55,33 @@ export interface HostSearchEngine {
   ripgrepDir(): string | null
 }
 
+/**
+ * PURA. Un percorso DENTRO l'asar dell'app (…/app.asar/…) nel suo doppio in
+ * app.asar.unpacked, dove electron-builder mette i file di asarUnpack.
+ * Nell'app impacchettata `spawn` NON esegue un file dentro app.asar (ENOTDIR;
+ * fs lo legge invece trasparentemente: per questo in sviluppo non si vede).
+ * Conta solo il segmento intero «app.asar»: un percorso già in
+ * «app.asar.unpacked», uno con un nome che lo contiene (app.asarfoo),
+ * l'asar stesso (…/app.asar) e un percorso fuori dall'asar restano com'erano.
+ */
+export function asarUnpackedPath(p: string): string {
+  const segs = p.split(sep)
+  const i = segs.indexOf('app.asar')
+  if (i < 0 || i === segs.length - 1) return p
+  return [...segs.slice(0, i), 'app.asar.unpacked', ...segs.slice(i + 1)].join(sep)
+}
+
+/**
+ * Il binario di rg da LANCIARE: L'UNICO punto dove rgPath si legge. Nell'app
+ * impacchettata rgPath punta dentro app.asar e spawn non lo esegue: si lancia
+ * il doppio in app.asar.unpacked (asarUnpackedPath). Passano da qui i runner
+ * di searchEngine E ripgrepDir (la cartella che comando_mac mette nel PATH).
+ */
+const rgBin = (): string => asarUnpackedPath(rgPath)
+
 const ripgrepDir = (): string | null => {
   try {
-    return dirname(rgPath)
+    return dirname(rgBin())
   } catch {
     return null
   }
@@ -66,7 +90,7 @@ const ripgrepDir = (): string | null => {
 const macSearchEngine: HostSearchEngine = {
   os: 'macos',
   spotlight: true,
-  runners: () => ({ rg: spawnRunner(rgPath), mdfind: spawnRunner('/usr/bin/mdfind'), mdls: spawnRunner('/usr/bin/mdls') }),
+  runners: () => ({ rg: spawnRunner(rgBin()), mdfind: spawnRunner('/usr/bin/mdfind'), mdls: spawnRunner('/usr/bin/mdls') }),
   ripgrepDir
 }
 
@@ -75,7 +99,7 @@ const macSearchEngine: HostSearchEngine = {
  * motore non c'è (Spotlight null: cerca_file resta su rg e lo dice).
  */
 export const defaultRunnersOf = (engine: HostSearchEngine | null): HostRunners =>
-  engine ? engine.runners() : { rg: spawnRunner(rgPath), mdfind: null, mdls: null }
+  engine ? engine.runners() : { rg: spawnRunner(rgBin()), mdfind: null, mdls: null }
 
 /** Il motore di ricerca dell'host, o null (OS senza: cerca_file usa rg e lo dice). */
 export function hostSearchEngine(platform: string = process.platform): HostSearchEngine | null {
