@@ -15,6 +15,9 @@
 //     di stile iniettato SOLO dalla galleria (foglioGalleria del motore);
 //   · attesa di document.fonts.ready e di due requestAnimationFrame (s.cattura);
 //   · attesa su condizione, non a tempo (attendiRete, attendiStabile);
+//   · la SCENA FERMA prima dello scatto per le scene che leggono (fase
+//     cartelle-mac, tappa 7: lib/galleria-ferma.mjs) — la firma della scena
+//     uguale per due frame consecutivi, e uguale ancora SUBITO DOPO;
 //   · se un pezzo resta variabile si MASCHERA (MASCHERE qui sotto) — un
 //     selettore coperto da un rettangolo pieno prima del confronto, col
 //     motivo scritto accanto; le maschere sono elencate nel REPORT.
@@ -38,6 +41,7 @@ import { mkdirSync, writeFileSync, existsSync, copyFileSync, readFileSync, readd
 import { join, resolve } from 'node:path'
 import { avviaSonda, ROOT, messaggioTentativiLocali } from './lib/sonda.mjs'
 import { applicaApprovazione, pianoApprovazione } from './lib/galleria-approva.mjs'
+import { ENTRO_FERMA, TENTATIVI_SCATTO, attendiScenaFerma, esitoScatto, leggiFirma } from './lib/galleria-ferma.mjs'
 import { PAGES, GALLERIA_PAGES, NOMI, preparaDeterministica, closeOverlays, openPage, openOverlay, ISTANTE_FERMO } from './lib/scene.mjs'
 import { modelloFinto } from './lib/modello-finto.mjs'
 import { MODELLI_OLLAMA_FINTO, ollamaFinto } from './lib/servizio-locale-finto.mjs'
@@ -525,36 +529,73 @@ const cattura = async (s, page, ctx, w, tema, errori = []) => {
   // i render della scena, e il confronto dei pixel non li vede
   await controlliScena(s, errori)
   if (solo) return null
-  // G1: il CONTROLLO a ogni cattura — PRIMA delle maschere di questa scena,
-  // nel DOM non può esserci NESSUN rettangolo (con qualunque ortografia
-  // dell'attributo: un rettangolo che la pulizia non toglie è una maschera
-  // avanzata, e la scena sotto resta mezza invisibile al confronto)
-  const avanzano = await s.contaMaschere()
-  if (avanzano !== 0) errori.push(`avanzano ${avanzano} rettangoli di maschera dalla scena precedente`)
-  let coperti = 0
-  for (const m of MASCHERE[page.id] ?? []) {
-    const n = await s.mascheraEspr(m.espr)
-    coperti += n
-    log(`maschera ${page.id} ${w}/${tema}: ${n} elementi — ${m.motivo}`)
-    // una maschera dichiarata che copre 0 elementi è MORTA: o l'ora non è
-    // più a orologio reale (va tolta dalla configurazione) o l'espressione
-    // è sbagliata (va corretta) — non può passare in silenzio
-    if (n === 0) errori.push(`maschera morta (0 elementi coperti): ${m.motivo}`)
-  }
-  // il numero di rettangoli presenti dev'essere il numero di elementi coperti
-  // dalle maschere di QUESTA scena (per le scene senza maschere: 0)
-  const presenti = await s.contaMaschere()
-  if (presenti !== coperti) errori.push(`rettagli di maschera nel DOM ${presenti} ≠ elementi coperti ${coperti}`)
-  // lo scroll della chat si RI-ANCORA al fondo per ULTIMO, dopo tutte le
-  // attese e i controlli: se il contenuto è cresciuto dopo il prepare (il
-  // secondo passo delle notizie raggruppate), lo scrollTop assoluto messo
-  // allora non è più il fondo — e l'ancora dev'essere l'ULTIMO scrittore
-  // prima dello screenshot
-  if (page.prepare === 'chat-md') {
-    await s.eval(`const sc = document.querySelector('main .overflow-y-auto'); if (sc) sc.scrollTop = sc.scrollHeight; return true`)
-  }
+  // fase cartelle-mac (tappa 7): LA SCENA FERMA prima dello scatto
+  // (lib/galleria-ferma.mjs). Nella galleria intera card-scrivi-file-scuro è
+  // uscita una volta ~9 px più in basso — la card colta mentre si assestava;
+  // da sola la scena è sempre uguale. Le attese di sopra (rete quieta, il
+  // rettangolo del CORPO per due frame) non la vedevano: il corpo è la
+  // finestra e non si muove. Per le scene che LEGGONO (scroll: 'reading') si
+  // aspetta la CONDIZIONE — la firma della scena uguale per due frame
+  // consecutivi, al massimo ENTRO_FERMA ms — e lo scatto vale solo se la
+  // firma letta SUBITO DOPO è la stessa; se la scena si è mossa, si ripete
+  // (maschere comprese: i loro rettangoli sono fissi). Niente ritardo fisso:
+  // una scena ferma costa due frame. Non si nasconde niente: chi non si ferma
+  // viene catturato com'è ed è ROSSA col motivo
+  const lettura = page.scroll === 'reading'
   const percorso = join(CATTURE, nomeCattura(page, tema, w))
-  await s.cattura(percorso)
+  // lo scroll della chat si RI-ANCORA al fondo: il fondo è lo stato che la
+  // scena dichiara (chat-md), e l'attesa parte da lì
+  const riAncora = () => s.eval(`const sc = document.querySelector('main .overflow-y-auto'); if (sc) sc.scrollTop = sc.scrollHeight; return true`)
+  if (page.prepare === 'chat-md') await riAncora()
+  for (let scatto = 1; ; scatto++) {
+    let ferma = null
+    if (lettura) {
+      ferma = await attendiScenaFerma(s, page)
+      attese.letture++
+      if (ferma.mosse || !ferma.ferma) {
+        attese.mosse++
+        log(`si assesta ${page.id} ${w}/${tema}: ${ferma.mosse} letture diverse in ${ferma.ms} ms (${ferma.frame} frame)${ferma.ferma ? '' : ' — NON si ferma'}`)
+        // i controlli di sopra guardavano un layout che si è mosso: si rifanno sullo stato che si fotografa
+        if (ferma.ferma) await controlliScena(s, errori)
+      }
+    }
+    if (scatto > 1) await s.togliMaschere()
+    // G1: il CONTROLLO a ogni cattura — PRIMA delle maschere di questa scena,
+    // nel DOM non può esserci NESSUN rettangolo (con qualunque ortografia
+    // dell'attributo: un rettangolo che la pulizia non toglie è una maschera
+    // avanzata, e la scena sotto resta mezza invisibile al confronto)
+    const avanzano = await s.contaMaschere()
+    if (avanzano !== 0) errori.push(`avanzano ${avanzano} rettangoli di maschera dalla scena precedente`)
+    let coperti = 0
+    for (const m of MASCHERE[page.id] ?? []) {
+      const n = await s.mascheraEspr(m.espr)
+      coperti += n
+      log(`maschera ${page.id} ${w}/${tema}: ${n} elementi — ${m.motivo}`)
+      // una maschera dichiarata che copre 0 elementi è MORTA: o l'ora non è
+      // più a orologio reale (va tolta dalla configurazione) o l'espressione
+      // è sbagliata (va corretta) — non può passare in silenzio
+      if (n === 0) errori.push(`maschera morta (0 elementi coperti): ${m.motivo}`)
+    }
+    // il numero di rettangoli presenti dev'essere il numero di elementi coperti
+    // dalle maschere di QUESTA scena (per le scene senza maschere: 0)
+    const presenti = await s.contaMaschere()
+    if (presenti !== coperti) errori.push(`rettagli di maschera nel DOM ${presenti} ≠ elementi coperti ${coperti}`)
+    // lo scroll della chat si RI-ANCORA al fondo per ULTIMO, dopo tutte le
+    // attese e i controlli: se il contenuto è cresciuto dopo il prepare (il
+    // secondo passo delle notizie raggruppate), lo scrollTop assoluto messo
+    // allora non è più il fondo — e l'ancora dev'essere l'ULTIMO scrittore
+    // prima dello screenshot
+    if (page.prepare === 'chat-md') await riAncora()
+    await s.cattura(percorso)
+    const esito = ferma ? esitoScatto({ ferma, dopo: await leggiFirma(s, page), scatto }) : { esito: 'ok' }
+    if (esito.esito === 'riprova') {
+      attese.riprese++
+      log(`mossa tra l'attesa e lo scatto ${page.id} ${w}/${tema} (scatto ${scatto} di ${TENTATIVI_SCATTO}): ${esito.motivo}`)
+      continue
+    }
+    if (esito.esito === 'rossa') errori.push(esito.motivo)
+    break
+  }
   // PNG senza metadati: strip subito dopo la cattura
   const r = spawnSync(MAGICK, [percorso, '-strip', percorso])
   if (r.status !== 0) throw new Error('magick -strip è fallito su ' + percorso)
@@ -578,6 +619,8 @@ const confronta = (page, tema, w) => {
 
 // ---- la corsa ----
 const esiti = []
+// fase cartelle-mac (tappa 7): le attese sulla scena ferma, contate per il riepilogo
+const attese = { letture: 0, mosse: 0, riprese: 0 }
 // I1: il servizio locale FINTO — fuori dal try, così la via FATAL lo spegne lo stesso
 let servizio = null
 try {
@@ -754,6 +797,7 @@ try {
   const peso = readdirSync(APPROVATE).reduce((a, f) => a + statSync(join(APPROVATE, f)).size, 0)
   log(`scene: ${esiti.length} · uguali ${esiti.length - diverse.length - nuove.length - errs.length - rosse.length} · diverse ${diverse.length} · ROSSE ${rosse.length} · nuove senza approvata ${nuove.length} · errori ${errs.length}${turniDalVivo ? ` · TURNI DAL VIVO ${turniDalVivo}` : ''}`)
   log(`peso di galleria/approvate/: ${(peso / 1024 / 1024).toFixed(1)} MB (limite 15 MB)`)
+  log(`scena ferma (attesa su condizione, scene che leggono): ${attese.letture} attese · ${attese.mosse} scene che si sono mosse prima dello scatto · ${attese.riprese} riprese (mossa tra l'attesa e lo scatto) · massimo ${ENTRO_FERMA} ms, ${TENTATIVI_SCATTO} scatti`)
   if (rosse.length) for (const e of rosse) log('  ✗', e.nome, 'ROSSA —', e.dettaglio ?? '')
   if (diverse.length || nuove.length || errs.length) {
     for (const e of [...errs, ...nuove, ...diverse]) log('  ✗', e.nome, e.esito, e.ae ? `${e.ae} px` : e.dettaglio ?? '')
