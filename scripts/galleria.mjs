@@ -333,7 +333,8 @@ const T0 = Date.now()
 const log = (...a) => console.log('[galleria]', `+${((Date.now() - T0) / 1000).toFixed(1)}s`, ...a)
 
 /**
- * La cattura di UNA combinazione: viewport, tema, apertura della scena,
+ * La cattura di UNA combinazione: viewport, il focus azzerato (variante A,
+ * sotto), tema, apertura della scena,
  * preparazione, maschere, screenshot + strip. I controlli delle maschere e
  * i tre controlli di fase linguaggio-ritocchi (controlliScena) riempiono
  * `errori`: una scena col vaso rotto è ROSSA, non catturata.
@@ -362,6 +363,30 @@ const cattura = async (s, page, ctx, w, tema, errori = []) => {
   // I1: la scena corrente, per il registro delle connessioni verso i servizi locali veri — un rosso dice QUALE scena li ha toccati
   await s.scena(`${page.id} ${w}/${tema}`)
   await s.viewport(w, 800 - 800 + (w === 900 ? 640 : 800))
+  // fase cartelle-mac (tappa 5, variante A scelta da Fabio): il FOCUS si
+  // azzera prima di OGNI scena. I clic della sonda sono `el.click()`: non
+  // spostano il fuoco e non contano come interazione, così un fuoco dato dallo
+  // SCRIPT resta da una scena all'altra con l'anello di :focus-visible. Lo
+  // dà il setup deterministico (apre e chiude il pannello: l'app rimette il
+  // fuoco sul suo bottone, requestPanelFocusRestore) e lo ridà il renderer
+  // dopo il reload di una scena seminata — e finiva nelle approvate di scene
+  // che quel bottone non toccano (chat, chat-avvisi, chat-bot,
+  // card-cartella-permesso). Il fuoco lo decide la scena che SI APRE, non
+  // quella passata: si toglie PRIMA di aprirla (un dialogo che mette il fuoco
+  // sul suo campo resta la verità della scena); il log dice quale. Un elemento
+  // ancora a fuoco dopo il blur, o un :focus-visible rimasto → scena ROSSA
+  const fuoco = await s.eval(`return (() => {
+    const descrivi = (el) => el.tagName.toLowerCase() + (el.getAttribute('data-testid') ? '[' + el.getAttribute('data-testid') + ']' : el.getAttribute('aria-label') ? '[' + el.getAttribute('aria-label') + ']' : '') + (el.matches(':focus-visible') ? ' (:focus-visible)' : '')
+    const prima = document.activeElement
+    const primaDi = prima && prima !== document.body ? descrivi(prima) : null
+    if (prima && prima !== document.body && typeof prima.blur === 'function') prima.blur()
+    const a = document.activeElement
+    const anelli = document.querySelectorAll(':focus-visible')
+    const resta = (a && a !== document.body) || anelli.length ? (a && a !== document.body ? descrivi(a) : 'nessun elemento a fuoco') + (anelli.length ? ' · :focus-visible × ' + anelli.length : '') : null
+    return { prima: primaDi, resta }
+  })()`)
+  if (fuoco.prima) log(`focus tolto prima di ${page.id} ${w}/${tema}: ${fuoco.prima}`)
+  if (fuoco.resta) errori.push(`il focus non si è azzerato prima della scena: ${fuoco.resta}`)
   if (solo) {
     // R3: la passata di SOLO CONTROLLO a 900. Le PAGINE restano aperte al
     // cambio di misura (le aveva aperte la cattura a 1280): riaprirle
