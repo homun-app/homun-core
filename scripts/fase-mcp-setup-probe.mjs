@@ -641,6 +641,14 @@ async function corsa(mode, dataDir, debugPort) {
     const bot = await setupBot(r)
 
     // ============ il bot propone il server del registro (M2/M4, prima dell'Aggiungi) ============
+    // T2 (fase token, 8/11, 6a3869d45: «Chiamata per nome a un tool di un gruppo
+    // non attivo»): la PRIMA add_mcp_server attiva il gruppo `connectors` e NON
+    // viene eseguita — il loop risponde «add_mcp_server is in group connectors,
+    // now active. Call it again with: …»; il turno vero la richiama. Il bot
+    // finto fa lo stesso: DUE chiamate, poi il testo. (Fase prove-rilascio 2d,
+    // 4/12: la sonda del 5/11 ne faceva una sola — copione di prima di T2 — e
+    // la card non nasceva mai.)
+    pushTool('add_mcp_server', { id: `registry:${MATTERMOST_NAME}`, reason: 'per leggere e scrivere su Mattermost' })
     pushTool('add_mcp_server', { id: `registry:${MATTERMOST_NAME}`, reason: 'per leggere e scrivere su Mattermost' })
     pushText(mode === 'oauth' ? 'Ti ho preparato il collegamento a Mattermost.' : 'Ecco Mattermost: servono l\'indirizzo e un token.')
     // lo stesso messaggio corto per le due corse: la bolla lunga a 900 finiva
@@ -985,7 +993,10 @@ try {
     // la lettura del registro-notion-2 passa da una grant readOnly (il server
     // del registro non ha l'auto-consenso del catalogo)
     await n.rpc('grantServerReads("notion-2")')
-    // il bot propone la voce del registro: stessa etichetta «Notion»
+    // il bot propone la voce del registro: stessa etichetta «Notion». T2 (fase
+    // token, 8/11, 6a3869d45): due chiamate — la prima attiva il gruppo
+    // `connectors`, la seconda gira (come in corsa())
+    pushTool('add_mcp_server', { id: 'registry:com.notion/mcp', reason: 'per leggere le pagine Notion' })
     pushTool('add_mcp_server', { id: 'registry:com.notion/mcp', reason: 'per leggere le pagine Notion' })
     pushText('Ti ho preparato Notion.')
     await uiSend(n.pageEval, 'Collega notion dal registro')
