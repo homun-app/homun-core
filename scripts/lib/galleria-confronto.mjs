@@ -3,12 +3,20 @@
 // cambiano solo per l'antialiasing non contano.
 //
 // Perché: il 4/12 la galleria dava 172/172 diverse senza che fosse cambiata
-// una riga del renderer. Cambiava SOLO la forma dei glifi (la resa del testo
-// di macOS, CoreText, che dipende dallo stato della sessione): circa 1.650
-// pixel per scena, percettivamente identiche (PHASH 8e-7). `magick compare
-// -metric AE -fuzz 1%` conta ogni pixel. Lo stato dell'arte delle regressioni
-// visive (pixelmatch, dietro `toHaveScreenshot` di Playwright e reg-suit)
-// IGNORA i pixel di antialiasing e conta tutti gli altri.
+// una riga del renderer, e sembrava che cambiasse solo la forma dei glifi (circa
+// 1.650 pixel per scena, percettivamente identiche, PHASH 8e-7). La causa vera
+// (tappa 1c): la SCALA DELLO SCHERMO collegato — col solo Retina (scala 2) la
+// cattura a scala 1 spostava il testo GIÙ di 1 px, e nelle liste lo scarto si
+// accumulava. Questo confronto lo ha visto GIUSTO: erano spostamenti VERI, non
+// antialiasing, e li conta tutti (quel giorno, senza l'interruttore della scala:
+// attivita-chiaro 2123 px veri, chat-chiaro 10929, chat-squadra-coda-chiaro
+// 13157). La causa è levata alla radice nella galleria
+// (lib/galleria-interruttori.mjs: --force-device-scale-factor=1).
+//
+// Il confronto resta, e ignora UNA cosa sola: l'antialiasing, NON gli
+// spostamenti — lo stato dell'arte delle regressioni visive (pixelmatch, dietro
+// `toHaveScreenshot` di Playwright e reg-suit): la cattura dipende comunque
+// dalla rasterizzazione del testo.
 //
 // L'algoritmo è PORTATO A MANO da pixelmatch 7.1.0 (mapbox/pixelmatch,
 // https://github.com/mapbox/pixelmatch), licenza ISC — qui sotto, come vuole

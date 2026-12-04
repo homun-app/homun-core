@@ -18,6 +18,9 @@
 //   · la SCENA FERMA prima dello scatto per le scene che leggono (fase
 //     cartelle-mac, tappa 7: lib/galleria-ferma.mjs) — la firma della scena
 //     uguale per due frame consecutivi, e uguale ancora SUBITO DOPO;
+//   · la scala del dispositivo forzata a 1 (--force-device-scale-factor=1, in
+//     lib/galleria-interruttori.mjs): la cattura non dipende dallo schermo
+//     collegato (fase prove-rilascio, tappa 1c);
 //   · se un pezzo resta variabile si MASCHERA (MASCHERE qui sotto) — un
 //     selettore coperto da un rettangolo pieno prima del confronto, col
 //     motivo scritto accanto; le maschere sono elencate nel REPORT.
@@ -47,6 +50,7 @@ import { mkdirSync, writeFileSync, existsSync, copyFileSync, readFileSync, readd
 import { join, resolve } from 'node:path'
 import { avviaSonda, ROOT, messaggioTentativiLocali } from './lib/sonda.mjs'
 import { applicaApprovazione, pianoApprovazione } from './lib/galleria-approva.mjs'
+import { INTERRUTTORI_GALLERIA } from './lib/galleria-interruttori.mjs'
 import { confrontaPng, scriviPng, testoEsito } from './lib/galleria-confronto.mjs'
 import { ENTRO_FERMA, TENTATIVI_SCATTO, attendiScenaFerma, esitoScatto, leggiFirma } from './lib/galleria-ferma.mjs'
 import { PAGES, GALLERIA_PAGES, NOMI, preparaDeterministica, closeOverlays, openPage, openOverlay, ISTANTE_FERMO } from './lib/scene.mjs'
@@ -705,8 +709,10 @@ try {
     // a qualsiasi ora e giorno girino le corse
     orologioFermo: new Date(ISTANTE_FERMO).toISOString(),
     // il rendering DETERMINISTICO: rasterizzazione software, niente LCD/subpixel,
-    // profilo colore forzato — il testo si rasterizza uguale a ogni corsa
-    interruttoriChromium: ['--disable-gpu', '--disable-gpu-rasterization', '--disable-lcd-text', '--disable-font-subpixel-positioning', '--force-color-profile=srgb', '--disable-partial-raster'],
+    // profilo colore forzato — il testo si rasterizza uguale a ogni corsa. La
+    // lista sta in lib/galleria-interruttori.mjs, con la causa del 4/12 (la scala
+    // dello SCHERMO collegato: 172/172 diverse col solo Retina) e la sua guardia
+    interruttoriChromium: INTERRUTTORI_GALLERIA,
     foglioGalleria: true,
     // il nome del modulo lo sa SOLO chi avvia la galleria: il bundle resta senza marcatore
     scriptAvvio: [`window.__galleriaUrl = 'homun://app/${MODULO}'`],
