@@ -5,13 +5,15 @@
 // Il «modello» è il solito server OpenAI-compatible FINTO su 127.0.0.1; il
 // motore Engramma è QUELLO VERO (v0.4.2), dentro l'app. Il download del
 // modello usa ENGRAMMA_PULL_BASE con un server locale che serve la copia di
-// ~/.cache/engramma/models: NESSUNA RETE VERA. web_fetch va alla pagina del
+// ~/.cache/engramma/models (scripts/lib/modello-locale.mjs, comune alle due
+// sonde della memoria): NESSUNA RETE VERA. web_fetch va alla pagina del
 // server finto (SANDBOT_WEB_FETCH_ALLOW_LOOPBACK=1, flag solo-test).
 //
 //   1. migrazione di una cartella copiata (come la sonda della fase);
 //   2. conversazione che scrive (update_memory) e richiama (recall_memory) e
 //      ritrova la storia (search_history);
-//   3. CORREZIONI C1 dal vivo: turno con web_fetch VERO → risposta finale →
+//   3. CORREZIONI C1 dal vivo: turno con web_fetch VERO (l'URL lo dà
+//      l'utente nel messaggio: T5, fase web-strategia) → risposta finale →
 //      search_history in un turno PULITO → il result è incartato come dato
 //      esterno e il turno risulta contaminato (meta.contaminated);
 //   4. CORREZIONI C4 dal vivo: memoria eliminata → filtro «eliminate» →
@@ -19,26 +21,27 @@
 //   5. download del modello da ENGRAMMA_PULL_BASE locale: present a true SENZA
 //      riapertura del motore (v0.4.2 collega a caldo), RAM prima/dopo;
 //   6. CORREZIONI C2 dal vivo: un bot con 1500 messaggi indicizzati e
-//      memorie a lapide, ELIMINATO → le sue celle spariscono e NESSUNA radice
+//      memorie a lapide, ELIMINATO (recuperabile per 30 giorni, K2; poi la
+//      pulizia dei rimossi lo dimentica) → le sue celle spariscono e NESSUNA radice
 //      dei testi resta nei file.
 // Tutto ciò che la sonda stampa finisce nel REPORT. A fine sonda app e
 // demone si fermano e la cartella temporanea si rimuove.
 import { spawn, execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
-import { mkdtempSync, rmSync, readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, createReadStream } from 'node:fs'
+import { mkdtempSync, rmSync, readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs'
 import { join, resolve, basename } from 'node:path'
-import { homedir } from 'node:os'
 import { saltaGuida } from './lib/primo-avvio.mjs'
+import { modelloLocale } from './lib/modello-locale.mjs'
+import { stopProbeDaemons } from './lib/probe-daemons.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
-const TMP = mkdtempSync('/var/folders/nb/r6fbsdsn3z58bkbb9w55nn780000gn/T/sandbot-fase-memoria-correzioni-')
+const PREFIX = 'sandbot-fase-memoria-correzioni'
+const TMP = mkdtempSync(`/var/folders/nb/r6fbsdsn3z58bkbb9w55nn780000gn/T/${PREFIX}-`)
 const DATA = join(TMP, 'data')
 const SHOTS = join(ROOT, 'docs', 'catture', 'fase-memoria-engramma-correzioni')
 mkdirSync(DATA, { recursive: true })
 mkdirSync(SHOTS, { recursive: true })
-
-const MODEL_CACHE = join(homedir(), '.cache', 'engramma', 'models', 'granite-embedding-97m-multilingual-r2')
 
 const log = (...a) => console.log('[sonda]', ...a)
 let failures = 0
@@ -120,21 +123,11 @@ await new Promise((r) => providerServer.listen(0, '127.0.0.1', r))
 const providerPort = providerServer.address().port
 
 // ---- il server del modello (ENGRAMMA_PULL_BASE): la copia locale, nessuna rete ----
-if (!existsSync(MODEL_CACHE)) throw new Error('manca il modello in ~/.cache/engramma/models (serve per ENGRAMMA_PULL_BASE)')
-const modelServer = createServer((req, res) => {
-  const m = /^\/ibm-granite\/granite-embedding-97m-multilingual-r2\/resolve\/([0-9a-f]{40})\/(.+)$/.exec(req.url ?? '')
-  const file = m ? join(MODEL_CACHE, m[1], m[2]) : ''
-  if (!file || !existsSync(file)) {
-    res.statusCode = 404
-    res.end('not found')
-    return
-  }
-  res.statusCode = 200
-  res.setHeader('content-length', statSync(file).size)
-  createReadStream(file).pipe(res)
-})
-await new Promise((r) => modelServer.listen(0, '127.0.0.1', r))
-const modelPort = modelServer.address().port
+// fase prove-rilascio (PR2, decisione di Fabio del 4/12): il modello NON si scarica
+// dalla rete. Il server è quello comune delle sonde (lib/modello-locale.mjs:
+// prima stava qui dentro, in una copia sola anche per fase-memoria-engramma).
+const modello = modelloLocale()
+await modello.avvia()
 
 // ---- l'app IMPACCHETTATA con dati temporanei ----
 const APP = join(ROOT, 'dist-installers', 'mac-arm64', 'Homun.app')
@@ -153,7 +146,7 @@ const proc = spawn(ELECTRON, [`--remote-debugging-port=${DEBUG_PORT}`], {
     // C1: web_fetch legge la pagina del server finto (flag solo-test)
     SANDBOT_WEB_FETCH_ALLOW_LOOPBACK: '1',
     // C8/C9: il download del modello dal server locale, senza rete
-    ENGRAMMA_PULL_BASE: `http://127.0.0.1:${modelPort}`
+    ENGRAMMA_PULL_BASE: modello.url
   },
   stdio: ['ignore', 'pipe', 'pipe']
 })
@@ -361,7 +354,16 @@ try {
 
   // ---- 3. CORREZIONI C1: la contaminazione arriva fino alla storia (e torna) ----
   log('3. C1: turno con web_fetch VERO, risposta finale, poi search_history in un turno pulito')
-  check('C1: turno del sito chiuso (web_fetch → risposta finale)', await sendAndWait(bot.id, 'Che sconto c\'è sul sito?'))
+  // T5 (fase web-strategia, 20/11, commit 08c64355a): «browser_open e web_fetch con
+  // un URL PROFONDO mai visto nel turno → non aprono» — è una regola del CODICE
+  // (loop.ts: seenUrlDecision). La sonda (del 9/11) faceva leggere al bot un
+  // indirizzo profondo uscito dal nulla e il result era il rifiuto («This address
+  // does not come from anything you have seen»). Fra le fonti di T5 ci sono gli
+  // URL «nei messaggi dell'utente»: oggi è l'utente a dare il link al bot. La
+  // regola resta intera nell'app: il controllo (la contaminazione arriva alla
+  // storia) non cambia.
+  const promoUrl = `http://127.0.0.1:${providerPort}/pagina-promo`
+  check('C1: turno del sito chiuso (web_fetch → risposta finale)', await sendAndWait(bot.id, `Che sconto c'è sul sito ${promoUrl}?`))
   const entriesSite = await entriesOf(bot.id)
   const finalSite = entriesSite.filter((e) => e.kind === 'send-message' && e.meta?.final === true).at(-1)
   check('C1: la risposta finale del turno contaminato porta meta.contaminated', finalSite?.meta?.contaminated === true, JSON.stringify(finalSite?.meta?.contaminated))
@@ -507,10 +509,33 @@ try {
   check('C2: backfill dei 1500 messaggi (log del demone)', backfilled, (daemonLogText().match(/storia delle conversazioni indicizzata: .*/g) ?? []).at(-1)?.slice(0, 80) ?? 'riga non trovata')
   // si aspetta che la coda svezzi i job della storia
   await sleep(4000)
-  // ELIMINAZIONE: agents:delete → job memory-forget-agent → DUE dropCell
+  // ELIMINAZIONE in due tempi, come DECISO.
+  // K2 (fase team-bot, 21/11, commit 7de67644c): «Elimina» NON cancella subito —
+  // «L'elemento resta recuperabile in “Archiviati › Eliminati” per 30 giorni, poi
+  // la pulizia lo cancella davvero» (fase-team-bot.md). agents:delete mette solo
+  // deleted_at (api.ts 'agents:delete'); l'oblio lo fa la pulizia dei rimossi
+  // (purgeRemoved, a ogni tick del demone: 30 s) → hardDeleteAgent → job
+  // memory-forget-agent → DUE dropCell. La sonda (del 9/11) aspettava l'oblio
+  // subito dopo deleteAgent: due controlli erano rossi mentre l'app faceva ciò
+  // che K2 e C2 dicono (diagnosi del 4/12, tappa 2b).
   await rpc(`deleteAgent(${JSON.stringify(bot2.id)})`)
+  const { DatabaseSync: DbSoft } = await import('node:sqlite')
+  const dbSoft = new DbSoft(join(DATA, 'data', 'sandbot.db'), { readOnly: true })
+  const softRow = dbSoft.prepare('SELECT deleted_at FROM agents WHERE id = ?').get(bot2.id)
+  const softJobs = dbSoft.prepare("SELECT COUNT(*) AS n FROM jobs WHERE kind = 'memory-forget-agent'").get().n
+  dbSoft.close()
+  check('C2: «Elimina» è RECUPERABILE (K2, 30 giorni): il bot è solo eliminato e l\'oblio non è partito',
+    Number.isInteger(softRow?.deleted_at) && softJobs === 0, `deleted_at ${softRow?.deleted_at ?? 'assente'}, ${softJobs} job memory-forget-agent`)
+  // passati i 30 giorni: deleted_at torna a 31 giorni fa (scritto nel DB, come i
+  // 1500 messaggi) e si aspetta SU CONDIZIONE la riga dell'oblio (fino a 120 s:
+  // il tick del demone è ogni 30 s). La riga esce DOPO i due dropCell.
+  const { DatabaseSync: DbAge } = await import('node:sqlite')
+  const dbAge = new DbAge(join(DATA, 'data', 'sandbot.db'))
+  dbAge.exec('PRAGMA busy_timeout = 5000')
+  dbAge.prepare('UPDATE agents SET deleted_at = ? WHERE id = ?').run(Date.now() - 31 * 86_400_000, bot2.id)
+  dbAge.close()
   let forgotten = false
-  for (let i = 0; i < 60 && !forgotten; i++) {
+  for (let i = 0; i < 120 && !forgotten; i++) {
     await sleep(1000)
     forgotten = new RegExp(`bot ${bot2.id} dimenticato: \\d+ note`).test(daemonLogText())
   }
@@ -526,8 +551,14 @@ try {
 } finally {
   await stopApp()
   await stopDaemon()
+  // l'ultimo stopDaemon (la scansione finale) lo rifà partire dalla UI: fra
+  // quello e l'uscita dell'app nasce un demone che daemon.lock non dice ancora,
+  // e la sonda chiudeva «verde» lasciandolo vivo (tappa 2b: tre corse, tre
+  // daemon rimasti). Lo chiude l'helper comune, dall'AMBIENTE dei processi (K8),
+  // DOPO l'uscita dell'app; la cartella temporanea si rimuove solo dopo.
+  await stopProbeDaemons(PREFIX, { log }).catch((e) => log('stopProbeDaemons:', e.message))
   providerServer.close()
-  modelServer.close()
+  await modello.chiudi()
   rmSync(TMP, { recursive: true, force: true })
   log('app e demone fermati, cartella temporanea rimossa:', TMP)
 }
