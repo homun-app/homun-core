@@ -9,7 +9,9 @@
 //      con la copia di sicurezza in memory-legacy-<data>/);
 //   2. una conversazione che scrive (update_memory) e richiama (recall_memory)
 //      + il richiamo della storia (search_history);
-//   3. il download del modello DAL VIVO (l'unico download: parte dal click),
+//   3. il download del modello DAL VIVO (l'unico download: parte dal click,
+//      e va al server LOCALE di ENGRAMMA_PULL_BASE — lib/modello-locale.mjs —
+//      che serve la copia di ~/.cache/engramma/models: nessuna rete),
 //      con la RAM del demone prima e dopo;
 //   4. «Dimentica per sempre» (purge: il testo sparisce anche dai file).
 // Tutto ciò che la sonda stampa finisce nel REPORT; le catture in
@@ -21,9 +23,12 @@ import { randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync, readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { saltaGuida } from './lib/primo-avvio.mjs'
+import { modelloLocale } from './lib/modello-locale.mjs'
+import { stopProbeDaemons } from './lib/probe-daemons.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
-const TMP = mkdtempSync('/var/folders/nb/r6fbsdsn3z58bkbb9w55nn780000gn/T/sandbot-fase-memoria-engramma-')
+const PREFIX = 'sandbot-fase-memoria-engramma'
+const TMP = mkdtempSync(`/var/folders/nb/r6fbsdsn3z58bkbb9w55nn780000gn/T/${PREFIX}-`)
 const DATA = join(TMP, 'data')
 const SHOTS = join(ROOT, 'docs', 'catture', 'fase-memoria-engramma')
 mkdirSync(DATA, { recursive: true })
@@ -99,6 +104,13 @@ const providerServer = createServer((req, res) => {
 await new Promise((r) => providerServer.listen(0, '127.0.0.1', r))
 const providerPort = providerServer.address().port
 
+// ---- il server del modello (ENGRAMMA_PULL_BASE): la copia locale, nessuna rete ----
+// fase prove-rilascio (PR2, decisione di Fabio del 4/12): il modello NON si scarica
+// dalla rete. Il server è quello comune delle sonde (lib/modello-locale.mjs);
+// il controllo «il modello si scarica e diventa presente» resta (M8.3).
+const modello = modelloLocale()
+await modello.avvia()
+
 // ---- l'app IMPACCHETTATA con dati temporanei ----
 const APP = join(ROOT, 'dist-installers', 'mac-arm64', 'Homun.app')
 const ELECTRON = join(APP, 'Contents', 'MacOS', 'Homun')
@@ -112,13 +124,23 @@ const proc = spawn(ELECTRON, [`--remote-debugging-port=${DEBUG_PORT}`], {
     PATH: '/usr/bin:/bin:/usr/sbin:/sbin',
     SANDBOT_TEST_USER_DATA: DATA,
     SANDBOT_TEST_FAKE_KEYCHAIN: join(DATA, 'keychain-finta.json'),
-    SANDBOT_TEST_FAKE_SAFESTORAGE: join(DATA, 'safestorage-finta.json')
+    SANDBOT_TEST_FAKE_SAFESTORAGE: join(DATA, 'safestorage-finta.json'),
+    // il modello di Engramma dal server locale, senza rete
+    ENGRAMMA_PULL_BASE: modello.url
   },
   stdio: ['ignore', 'pipe', 'pipe']
 })
 proc.stdout.on('data', (d) => { appLog += d.toString() })
 proc.stderr.on('data', (d) => { appLog += d.toString() })
-const stopApp = () => { try { proc?.kill('SIGTERM') } catch { /* già via */ } }
+/** ferma l'app e ASPETTA che esca: così la rimozione della cartella temporanea
+ *  non le corre dietro, e i daemon della sonda si chiudono quando l'app non
+ *  può più rilanciarne uno (come nella sonda delle correzioni) */
+const stopApp = async () => {
+  if (proc.exitCode !== null) return
+  const exited = new Promise((r) => proc.once('exit', r))
+  try { proc.kill('SIGTERM') } catch { /* già via */ }
+  await Promise.race([exited, new Promise((r) => setTimeout(r, 10_000))])
+}
 const daemonPid = () => {
   try {
     const v = JSON.parse(readFileSync(join(DATA, 'data', 'daemon.lock'), 'utf8'))
@@ -349,14 +371,21 @@ try {
     }
   }
   check('modello: download completato e presente', present, `${Math.round((Date.now() - t0) / 1000)} s`)
-  // il demone RIAPRE il motore dopo il download (l'embedder si lega
-  // all'apertura): si aspetta la riga nel log, poi la ricerca ibrida
-  let reopened = false
-  for (let i = 0; i < 60 && !reopened; i++) {
+  // C8 (fase memoria-engramma-correzioni, 9/11, commit 527d2e184): «Dopo il
+  // download dalla sezione, il demone non chiude e riapre più il motore: la
+  // v0.4.2 collega l'embedder da sola» — «la ricerca diventa ibrida senza
+  // riapertura». La sonda aspettava la riga della riapertura («modello
+  // caricato (ibrida)») e il controllo era rosso (4/12: il log dice «modello
+  // collegato (ricerca ibrida)», la riga che guarda la sonda delle correzioni).
+  // Oggi si aspetta SU CONDIZIONE la riga del collegamento a caldo e si
+  // controlla che il demone sia LO STESSO processo (nessuna riapertura).
+  let attached = false
+  for (let i = 0; i < 60 && !attached; i++) {
     await sleep(1000)
-    reopened = /modello caricato \(ibrida\)/.test(daemonLogText())
+    attached = /modello collegato \(ricerca ibrida\)/.test(daemonLogText())
   }
-  check('modello: motore riaperto con l\'embedder', reopened, daemonLogText().split('\n').filter((l) => l.includes('Engramma')).at(-1)?.slice(0, 120))
+  const sameDaemon = daemonPid() === pid
+  check('modello: collegato A CALDO al motore aperto (C8: nessuna riapertura)', attached && sameDaemon, `${sameDaemon ? 'stesso demone' : 'demone cambiato'} · ${daemonLogText().split('\n').filter((l) => l.includes('Engramma')).at(-1)?.slice(0, 120)}`)
   const hybrid = await rpc(`memorySearch(${JSON.stringify(bot.id)}, 'gatto')`)
   await sleep(2500)
   pid = daemonPid() ?? pid
@@ -382,9 +411,13 @@ try {
 
   log('RIEPILOGO', JSON.stringify({ checks: checks.length, failures, ramBeforeKb: ramBefore, ramAfterKb: ramAfter, downloadSec: Math.round((Date.now() - t0) / 1000) }))
 } finally {
-  stopApp()
+  await stopApp()
   await stopDaemon()
+  // i daemon di questa sonda, dall'AMBIENTE dei processi (K8): la UI può averne
+  // rilanciato uno; si chiudono DOPO l'uscita dell'app e PRIMA della cartella
+  await stopProbeDaemons(PREFIX, { log }).catch((e) => log('stopProbeDaemons:', e.message))
   providerServer.close()
+  await modello.chiudi()
   rmSync(TMP, { recursive: true, force: true })
   log('app e demone fermati, cartella temporanea rimossa:', TMP)
 }
