@@ -5,6 +5,16 @@ pubblicata finisce nel corpo della GitHub Release (da cui l'app mostra il
 «cosa cambia» quando propone un aggiornamento). Formato: `## [x.y.z] — data`,
 sezioni H2 e un punto per riga.
 
+## [0.3.1001-beta.26] — 2026-12-04
+
+Una versione di manutenzione: aggiorna le librerie su cui Homun si appoggia.
+
+### Correzioni
+
+- **Librerie più sicure.** Aggiornate le librerie con difetti di sicurezza
+  noti: quella che avvia i server MCP, quella delle connessioni ai modelli
+  e quella che pulisce i diagrammi. Per te non cambia niente.
+
 ## [0.3.1001-beta.25] — 2026-12-03
 
 I bot possono lavorare con i file del tuo Mac, nelle cartelle che scegli tu.
