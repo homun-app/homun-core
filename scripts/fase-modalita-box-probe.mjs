@@ -12,8 +12,10 @@
 //     dalla sonda su 127.0.0.1, pkgutil/spctl/open FINTI, l'open finto
 //     «installa» la CLI finta nel PATH di prova) → Permessi → Pronto → chat;
 //   - il comando del bot: un run-command a copione dal provider finto →
-//     l'argv deve arrivare alla CLI finta come `exec … sandbot-box …` e
-//     NESSUNO spawn sul Mac (l'esito del comando non è il Darwin del Mac);
+//     SENZA card d'approvazione (AH5, 16/11: nel box i comandi girano senza
+//     card), l'argv deve arrivare alla CLI finta come `exec … sandbot-box …`
+//     e l'USCITA del comando (emulata dalla CLI finta) dice Linux, mai il
+//     Darwin del Mac (nessuno spawn sul Mac);
 //   - la card «Computer»: «Acceso / esegue un comando…» durante, «In
 //     attesa» dopo, MAI «Non in uso».
 // Nel DB si semina SOLO sandbox.engine = apple-container (come
@@ -416,9 +418,12 @@ try {
   check('MB5-5 la GUIDA ha registrato la scelta: sandbox.mode = \'box\' scritto DALL\'APP nel DB vuoto',
     leggiModalita() === 'box', `letto: ${JSON.stringify(leggiModalita())}`)
   // fine della guida: Permessi → Pronto → chat. Si sceglie «Chiedi prima»:
-  // il comando del bot arriverà col la sua card d'approvazione e la sonda la
-  // CONSENTE col clic — il flusso vero dell'utente (dalla prova della beta.5:
-  // «curl e grep approvati in chat» — e poi eseguiti SUL MAC, il difetto)
+  // PR2 (fase prove-rilascio, 4/12): dal 16/11 (AH5, commit 54509c0ff,
+  // decisione di Fabio: «il confine lo fa l'isolamento, non il nome del
+  // comando») nel box il comando del bot gira SENZA card anche in «Chiedi
+  // prima». Fino al 15/11 la sonda aspettava la card d'approvazione e la
+  // CONSENTEVA col clic (il flusso dell'utente, dalla prova della beta.5);
+  // oggi CONTROLLA che la card non ci sia e che il comando sia girato nel box
   await clickTestid('guide-continue')
   if (!(await waitDom(`!!document.querySelector('[data-testid="guide-step-approvals"]')`, 10_000))) throw new Error('il passo Permessi non arriva')
   await clickTestid('guide-approvals-ask')
@@ -443,29 +448,39 @@ try {
   replies.push({ text: 'Fatto il comando.', delayMs: 6_000 })
   const chatFrom = chatRequests.length
   await sendChat(`Esegui echo ${SEGNAPOSTO}`)
-  // la card d'approvazione del comando («Chiedi prima»): si CONSENTE col
-  // clic vero, come l'utente — poi il comando gira (nel box, o SUL MAC
-  // com'era il difetto della beta.5)
+  // AH5 (fase aiutanti, 16/11, commit 54509c0ff — decisione di Fabio): nel box
+  // i comandi girano SENZA card, anche con «Chiedi prima» («il confine lo fa
+  // l'isolamento, non il nome del comando»). Fino al 15/11 la sonda aspettava
+  // qui la card d'approvazione (bottone «Consenti») e la cliccava; da fase
+  // prove-rilascio (PR2, 4/12) CONTROLLA che non ci sia: per 10 s nessun
+  // «Consenti», né la card d'approvazione né la striscia del compositore.
+  // La card «Computer» si legge NELLA STESSA attesa: senza card che tiene
+  // aperto il turno, la finestra «Acceso / esegue un comando…» dura quanto
+  // il comando (pochi secondi con la CLI finta) e si campiona subito
   {
-    let consentito = false
-    for (let i = 0; i < 40 && !consentito; i++) {
-      consentito = await pageEval(`
-        const btn = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Consenti')
-        if (!btn) return false
-        btn.click()
-        return true
-      `).catch(() => false)
-      if (!consentito) await sleep(500)
+    let apparso = null
+    let durante = null
+    const fine = Date.now() + 10_000
+    while (Date.now() < fine && apparso === null) {
+      apparso = await pageEval(`
+        const bottone = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Consenti')
+        if (bottone) return 'il bottone «Consenti»'
+        if (document.querySelector('[data-testid="approval-allow"]')) return 'il bottone della card (approval-allow)'
+        if (document.querySelector('[data-testid="composer-approval"]')) return "la striscia d'approvazione del compositore"
+        return null
+      `)
+      if (apparso !== null) break
+      if (!durante) {
+        durante = await cardFacts().then((f) => (f && f.status.includes('Acceso') ? f : null)).catch(() => null)
+        if (durante) await shot('mb5-comando-in-corso.png')
+      }
+      await sleep(durante ? 250 : 60)
     }
-    if (!consentito) throw new Error('la card d\'approvazione del comando non arriva (o il bottone Consenti non si trova)')
-    log('card d\'approvazione: Consentito col clic')
-  }
-  {
-    const f = await waitCard((x) => x.status.includes('Acceso'))
+    check('MB5-7b nel box il comando gira SENZA card (AH5, 16/11): per 10 s nessun «Consenti» e nessuna card d\'approvazione',
+      apparso === null, apparso === null ? '10 s senza card' : `comparso: ${apparso}`)
     check('MB5-8 durante il comando la card dice «Acceso» con la riga «esegue un comando…» (MAI «Non in uso»)',
-      !!f && f.line === 'esegue un comando…' && !f.all.includes('Non in uso'), JSON.stringify(f))
+      !!durante && durante.line === 'esegue un comando…' && !durante.all.includes('Non in uso'), JSON.stringify(durante))
   }
-  await shot('mb5-comando-in-corso.png')
   // la risposta finale chiude il turno
   {
     const seen = await waitDom(`[...document.querySelectorAll('div')].some((d) => d.textContent.trim() === 'Fatto il comando.')`, 60_000)
@@ -488,14 +503,21 @@ try {
   const execDelBot = argvs.filter((a) => a[0] === 'exec' && a.includes('sandbot-box') && a.some((x) => typeof x === 'string' && x.includes(SEGNAPOSTO)))
   check('MB5-10 il comando del bot GIRA NEL BOX: exec … sandbot-box … sh -c alla CLI finta',
     execDelBot.length > 0, `exec con il segnaposto: ${execDelBot.length}; ultimi argv: ${JSON.stringify(argvs.slice(-3).map((a) => a.slice(0, 6)))}`)
-  // NESSUNO spawn sul Mac: l'esito del comando torna al modello come risultato
-  // del tool — sul Mac `uname -s` dice Darwin, la CLI finta non lo dice
+  // L'USCITA del comando torna al modello come risultato del tool. PR2 (fase
+  // prove-rilascio, 4/12): la CLI finta EMULA l'uscita delle forme che conosce
+  // (`echo <parola>`, `uname -s` → Linux) e non esegue NULLA sul Mac — fino al
+  // 4/12 l'uscita era sempre vuota e «nessun Darwin» passava da solo. Il
+  // segnaposto nell'uscita e `uname -s` = Linux PROVANO che il comando è
+  // girato nel box; sul Mac `uname -s` dice Darwin
+  // segnaposto e Linux, ciascuno su una RIGA sua (l'uscita di echo e di uname):
+  // la riga «the user answered: "Esegui echo <segnaposto>"» contiene il
+  // segnaposto dentro una frase e da sola non prova nulla
   const toolTexts = chatRequests
     .slice(chatFrom)
     .flatMap((r) => (r.messages ?? []).filter((m) => m.role === 'tool').map((m) => String(m.content)))
     .join('\n---\n')
-  check('MB5-11 NESSUNO spawn sul Mac: l\'esito del comando NON è il Darwin del Mac',
-    !toolTexts.includes('Darwin'), toolTexts.slice(0, 160))
+  check('MB5-11 il comando è girato nel BOX, non sul Mac: l\'uscita contiene il segnaposto E `uname -s` dice Linux (mai il Darwin del Mac)',
+    new RegExp(`(^|\\n)${SEGNAPOSTO}(\\r?\\n|$)`).test(toolTexts) && /(^|\n)Linux(\r?\n|$)/.test(toolTexts) && !toolTexts.includes('Darwin'), toolTexts.slice(-200))
   // e la scelta è ancora lì, scritta dall'app
   check('MB5-12 la scelta resta nel DB dopo il comando: sandbox.mode = \'box\' (nessuna semina della sonda)',
     leggiModalita() === 'box', `letto: ${JSON.stringify(leggiModalita())}`)

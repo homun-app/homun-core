@@ -613,8 +613,8 @@ describe('BAV5: la finta onora il contratto del wrapper di background', () => {
     expect(launch.status).toBe(0)
     // il polling del daemon: cat dell'exit file → il comando è FINITO con 0
     expect(fake(['exec', '-i', '-w', '/box', 'sandbot-box', 'cat', '--', '/box/home/a/x.exit']).stdout).toBe('0\n')
-    // il log del comando: vuoto (la finta non interpreta il comando)
-    expect(fake(['exec', '-i', '-w', '/box', 'sandbot-box', 'cat', '--', '/box/home/a/x.log']).stdout).toBe('\n')
+    // il log del comando: l'uscita EMULATA (PR2: `echo <parola>` → la parola; prima del 4/12 era sempre vuoto)
+    expect(fake(['exec', '-i', '-w', '/box', 'sandbot-box', 'cat', '--', '/box/home/a/x.log']).stdout).toBe('uno\n')
     // il pid del comando: un numero
     expect(fake(['exec', '-i', '-w', '/box', 'sandbot-box', 'cat', '--', '/box/home/a/x.pid']).stdout.trim()).toBe('4242')
     // gli ALTRI file del box restano come prima (cat qualsiasi → vuoto, exit 0)
@@ -721,5 +721,37 @@ describe('BRB: la CLI finta vive il volume /browser — boot_id per avvio, pid f
     // e anche il cat di una volta legge il pid file seminato
     const cat = fake(['exec', '-i', '-u', '1001:1001', '-w', '/browser', 'sandbot-box', 'cat', '--', '/browser/agent_main/mcp.pid'], { SANDBOT_TEST_CONTAINER_SEED_BROWSER_PID: '33 @cur' }).stdout
     expect(cat.trim()).toBe('33 ' + boot1)
+  })
+})
+
+// PR2 (fase prove-rilascio, 4/12): fino a ieri l'uscita di OGNI comando del bot
+// era vuota, e «l'esito non è il Darwin del Mac» (MB5-11) passava da solo. Il
+// box VERO dà l'uscita del comando: la finta la EMULA per le sole forme la cui
+// uscita è certa — e non esegue NULLA sul Mac.
+describe('PR2: l\'USCITA del comando del bot — emulata dal box finto, mai eseguita sul Mac', () => {
+  const WRAPPER = 'mkdir -p "$(dirname "$2")"\nif command -v setsid >/dev/null 2>&1; then\n  setsid sh -c "$1" >"$2" 2>&1 &\n  cmd=$!\n  echo "$cmd" >"$4"\nelse\n  sh -c "$1" >"$2" 2>&1 &\n  cmd=$!\n  echo "$$" >"$4"\nfi\nwait "$cmd"\necho "$?" >"$3"'
+  const env = { PATH: process.env.PATH, SANDBOT_TEST_CONTAINER_MODE: 'ready', SANDBOT_TEST_CONTAINER_LOG: join(TMP, `log-pr2-uscita-${Date.now()}.jsonl`) }
+  const fake = (argv: string[]) => spawnSync(process.execPath, [FAKE, ...argv], { encoding: 'utf8', env })
+  /** il lancio del daemon per un run-command (il wrapper di background + i tre file) */
+  const lancia = (cmd: string) => fake(['exec', '-d', '-w', '/box/home/a', '-e', 'HOME=/box/home/a', 'sandbot-box', 'sh', '-c', WRAPPER, 'sh', cmd, '.sandbot/shells/sh-pr2.log', '.sandbot/shells/sh-pr2.exit', '.sandbot/shells/sh-pr2.pid'])
+  const primoPiano = (cmd: string) => fake(['exec', '-i', '-w', '/box/home/a', 'sandbot-box', 'sh', '-c', cmd])
+
+  it('`echo <testo> && uname -s` (il comando della sonda modalita-box): il log del wrapper riporta il testo e Linux — MAI il Darwin del Mac', () => {
+    expect(lancia('echo mb5-segnaposto-4242 && uname -s').status).toBe(0)
+    const log = fake(['exec', '-i', '-w', '/box', 'sandbot-box', 'cat', '--', '/box/home/a/.sandbot/shells/sh-pr2.log'])
+    expect(log.stdout).toBe('mb5-segnaposto-4242\nLinux\n')
+  })
+
+  it('l\'exec di PRIMO PIANO (exec -i … sh -c <comando>) dà la stessa uscita', () => {
+    expect(primoPiano('uname -s').stdout).toBe('Linux\n')
+    expect(primoPiano('echo solo-testo').stdout).toBe('solo-testo\n')
+  })
+
+  it('le forme che la finta NON conosce restano a uscita VUOTA (nessuna interpretazione a metà: variabili, virgolette, redirect, altri programmi, più comandi con ;)', () => {
+    for (const cmd of ['echo $HOME', 'echo "a b"', 'echo a > f', 'echo `id`', 'whoami', 'uname -a', 'echo ok; rm -rf /', 'echo a || uname -s']) {
+      expect(primoPiano(cmd).stdout, cmd).toBe('')
+      expect(lancia(cmd).status, cmd).toBe(0)
+      expect(fake(['exec', '-i', '-w', '/box', 'sandbot-box', 'cat', '--', '/box/home/a/.sandbot/shells/sh-pr2.log']).stdout, cmd).toBe('\n')
+    }
   })
 })

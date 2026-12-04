@@ -209,9 +209,11 @@ if (!dockerDialect()) {
  * BAV5: i file del WRAPPER DI BACKGROUND visti nel log. Ogni exec -d col
  * wrapper (sh -c <wrapper> sh <cmd> <log> <exit> <pid>) «ha scritto» i suoi
  * tre file nel box: le letture (cat) di quei percorsi rispondono.
+ * PR2 (fase prove-rilascio): `comandi` tiene, per ogni log, il COMANDO che
+ * l'ha scritto — l'uscita emulata da uscitaEmulata().
  */
 function shellWrapperFiles(all) {
-  const files = { log: new Set(), exit: new Set(), pid: new Set() }
+  const files = { log: new Set(), exit: new Set(), pid: new Set(), comandi: new Map() }
   for (const a of all) {
     if (!Array.isArray(a) || a[0] !== 'exec' || !a.includes('-d')) continue
     const ci = a.indexOf('-c')
@@ -221,11 +223,36 @@ function shellWrapperFiles(all) {
     const log = a[ci + 4]
     const exit = a[ci + 5]
     const pid = a[ci + 6]
-    if (typeof log === 'string') files.log.add(log)
+    if (typeof log === 'string') { files.log.add(log); files.comandi.set(log, a[ci + 3]) }
     if (typeof exit === 'string') files.exit.add(exit)
     if (typeof pid === 'string') files.pid.add(pid)
   }
   return files
+}
+
+/**
+ * PR2 (fase prove-rilascio, 4/12): l'USCITA del comando del bot, EMULATA. Il
+ * «box» della finta non ha shell e qui non gira NULLA sul Mac: fino al 4/12
+ * l'uscita era sempre vuota (il log del wrapper e l'exec di primo piano), e
+ * «l'esito del comando non è il Darwin del Mac» (sonda modalita-box) passava
+ * da solo. Il box VERO dà l'uscita del comando: la finta la riproduce per le
+ * SOLE forme la cui uscita è certa — `echo <parola>` → la parola,
+ * `uname -s` → Linux (il box è Linux: mai il Darwin del Mac) — unite da &&.
+ * Tutto il resto (variabili, virgolette, redirect, `;`, altri programmi e gli
+ * script COSTANTI del daemon) torna null: uscita vuota come prima. Una parola
+ * è [A-Za-z0-9._-]+: niente spazi, niente $, niente metacaratteri.
+ */
+function uscitaEmulata(comando) {
+  if (typeof comando !== 'string' || comando.includes('\n')) return null
+  const righe = []
+  for (const parte of comando.split('&&')) {
+    const p = parte.trim()
+    const echo = /^echo ([A-Za-z0-9._-]+)$/.exec(p)
+    if (echo) { righe.push(echo[1]); continue }
+    if (p === 'uname -s') { righe.push('Linux'); continue }
+    return null
+  }
+  return righe.join('\n')
 }
 
 /**
@@ -883,9 +910,18 @@ if (argv[0] === 'exec') {
       const files = shellWrapperFiles(logArgvs())
       const hit = (set) => [...set].some((rel) => path === rel || path.endsWith(`/${rel}`))
       if (hit(files.exit)) { out('0'); process.exit(0) }
-      if (hit(files.log)) { out(''); process.exit(0) }
+      // PR2: il log del comando → la sua uscita EMULATA (null: vuota, com'era)
+      const log = [...files.log].find((rel) => path === rel || path.endsWith(`/${rel}`))
+      if (log !== undefined) { out(uscitaEmulata(files.comandi.get(log)) ?? ''); process.exit(0) }
       if (hit(files.pid)) { out('4242'); process.exit(0) }
     }
+  }
+  // PR2: il comando di PRIMO PIANO (exec -i … <box> sh -c <comando>) → la sua
+  // uscita emulata; null (tutto ciò che la finta non conosce) = nulla, com'era
+  {
+    const ci = argv.indexOf('-c')
+    const uscita = ci >= 0 ? uscitaEmulata(argv[ci + 1]) : null
+    if (uscita !== null) process.stdout.write(`${uscita}\n`)
   }
   process.exit(0)
 }
