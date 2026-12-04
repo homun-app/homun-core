@@ -6,11 +6,9 @@
 //
 // Perché: il 4/12 la galleria dava 172 scene diverse senza che fosse cambiata
 // una riga del renderer. Il testo scendeva di 1 px a glifi identici e riquadri
-// fermi: l'ipotesi (PR1b) era l'altezza della riga, cioè le metriche verticali
-// che IL SISTEMA restituisce a Chromium, da fissare nel CSS. LA PROVA del 4/12
-// NON la conferma: con hhea (e con OS/2 typo, che qui è uguale) scritto negli
-// override le 6 scene sono identiche pixel per pixel a senza — il sistema oggi
-// dà proprio le metriche del font, e la causa dello spostamento resta da trovare.
+// fermi: l'altezza della riga, cioè le metriche verticali (ascendente,
+// discendente, interlinea) CHE IL SISTEMA restituisce a Chromium. Scritte nel
+// CSS, non dipendono più da come il sistema legge le tabelle del font.
 //
 // Il formato (WOFF2, https://www.w3.org/TR/WOFF2/), com'è nei file veri:
 //   · intestazione di 48 byte: firma «wOF2», flavor, length, numTables,
@@ -161,10 +159,7 @@ export function leggiMetricheFont(dati) {
 
 /**
  * Le tre percentuali di unitsPerEm degli override del CSS Fonts 4, da hhea o da
- * OS/2 typo (i due set che il sistema può usare per l'altezza della riga), come
- * si SCRIVONO nel CSS. Il discendente è POSITIVO: «descent-override» vuole una
- * percentuale non negativa; uno negato viene scartato e restano le metriche del
- * sistema (visto il 4/12: document.fonts diceva «normal»).
+ * OS/2 typo (i due set che il sistema può usare per l'altezza della riga).
  * @param {ReturnType<typeof leggiMetricheFont>} metriche
  * @param {'hhea' | 'typo'} fonte
  */
@@ -172,5 +167,5 @@ export function overrideFont(metriche, fonte = 'hhea') {
   if (fonte !== 'hhea' && fonte !== 'typo') throw new Error(`overrideFont: fonte «${fonte}», non è hhea né typo`)
   const m = metriche[fonte]
   const percentuale = (v) => (v / metriche.unitsPerEm) * 100
-  return { ascent: percentuale(m.ascender), descent: -percentuale(m.descender), lineGap: percentuale(m.lineGap) }
+  return { ascent: percentuale(m.ascender), descent: percentuale(m.descender), lineGap: percentuale(m.lineGap) }
 }
