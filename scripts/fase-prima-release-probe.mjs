@@ -20,12 +20,14 @@
 // Catture CDP in docs/catture/prima-release/ (guida e Impostazioni › Modelli
 // nei due temi incluse). Rete solo su 127.0.0.1. VERDE in TRE corse di fila:
 // node scripts/fase-prima-release-probe.mjs --run 1|2|3
-import { spawn } from 'node:child_process'
+import { spawn, execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import { createServer as createNetServer } from 'node:net'
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, readdirSync, chmodSync, existsSync, statSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { findProbeDaemons, stopProbeDaemons } from './lib/probe-daemons.mjs'
+// gli interruttori della finestra COPERTA e l'argv dell'app: dal motore comune
+import { argvDellApp } from './lib/sonda.mjs'
 // K4: la pulizia vera di fine corsa (attesa dei pid, controllo delle cartelle)
 import { cleanupProbeRun } from './lib/probe-rm.mjs'
 
@@ -278,7 +280,16 @@ const providerPort = providerServer.address().port
 const ELECTRON = join(ROOT, 'node_modules', 'electron', 'dist', 'Electron.app', 'Contents', 'MacOS', 'Electron')
 const DEBUG_PORT = 9374 + run
 let appLog = ''
-const app = spawn(ELECTRON, ['.', `--remote-debugging-port=${DEBUG_PORT}`, '--lang=it'], {
+// l'argv dal motore comune (lib/sonda.mjs): porta CDP, lingua e gli
+// interruttori della finestra COPERTA. Questa sonda è del 17/11, di prima di
+// F7 (25/11), e lanciava l'app senza di loro: il 4/12 (fase prove-rilascio,
+// PR2, tappa 2f) due corse sono cadute allo scatto di una cattura —
+// «timeout Runtime.evaluate» sul requestAnimationFrame di settle(), lo scatto
+// senza risposta, i processi dell'app tutti a 0% di CPU. Coperta da un'altra
+// finestra (l'utente al Mac), per Chromium la finestra è NASCOSTA: i
+// fotogrammi non partono e chi li aspetta resta appeso. Con gli interruttori
+// la finestra coperta continua a disegnare.
+const app = spawn(ELECTRON, argvDellApp(DEBUG_PORT), {
   cwd: ROOT,
   env: {
     HOME: process.env.HOME,
@@ -301,7 +312,10 @@ const app = spawn(ELECTRON, ['.', `--remote-debugging-port=${DEBUG_PORT}`, '--la
 })
 app.stdout.on('data', (d) => { appLog += d.toString() })
 app.stderr.on('data', (d) => { appLog += d.toString() })
-const stopApp = () => { try { app?.kill('SIGTERM') } catch { /* già via */ } }
+let appStopping = false
+const stopApp = () => { appStopping = true; try { app?.kill('SIGTERM') } catch { /* già via */ } }
+// un'app che esce DA SOLA a metà corsa sembra un renderer che non risponde: lo si dice
+app.on('exit', (code, signal) => { if (!appStopping) log('ATTENZIONE: l\'app è uscita da sola a metà corsa', { code: String(code), signal: String(signal) }) })
 process.on('SIGINT', () => { stopApp(); process.exit(130) })
 process.on('SIGTERM', () => { stopApp(); process.exit(143) })
 
@@ -376,12 +390,15 @@ const settle = async () => {
   await pageEval(`await new Promise((resolve) => { let n = 0; const step = () => { if (++n >= 2) resolve(); else requestAnimationFrame(step) }; requestAnimationFrame(step) })`)
   await sleep(350)
 }
-const shot = async (name) => {
+/** la cattura CDP in una cartella (animazioni ridotte, due frame, lo scatto). */
+const shotIn = async (dir, name) => {
   await settle()
   const r = await page.send('Page.captureScreenshot', { format: 'png' })
-  writeFileSync(join(SHOTS, name), Buffer.from(r.data, 'base64'))
-  log('cattura', name)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, name), Buffer.from(r.data, 'base64'))
+  log('cattura', join(dir, name))
 }
+const shot = (name) => shotIn(SHOTS, name)
 /** ⌘, apre le Impostazioni (lo standard macOS che il renderer ascolta), Esc chiude. */
 const pressKeys = (opts) => pageEval(`window.dispatchEvent(new KeyboardEvent('keydown', ${JSON.stringify(opts)})); return true`)
 const openSettings = () => pressKeys({ key: ',', code: 'Comma', metaKey: true, bubbles: true })
@@ -456,6 +473,101 @@ const sendMessage = async (text) => pageEval(`
   form.requestSubmit()
   return true
 `)
+
+// ---- la DIAGNOSI al KO di un turno del bot finto ----
+// Fase prove-rilascio (PR2, tappa 2f): un KO di un turno dice anche PERCHÉ.
+// Si stampano le chiamate e i risultati dei tool del turno (nell'ULTIMA
+// richiesta al modello finto che contiene `needle`, dal messaggio dell'utente
+// che lo porta in poi: è il turno VERO, con le guardie del loop — attivazione
+// dei gruppi T2, URL mai visto T5, …), i pulsanti nel DOM e le righe dei log
+// (daemon.log, main.log) con una delle parole chiave. Con
+// SANDBOT_PROBE_DIAG=<cartella> (di sola diagnosi) restano anche la cattura
+// nel punto dell'errore e la copia dei log: la pulizia della corsa non li tocca.
+const DIAG_DIR = process.env.SANDBOT_PROBE_DIAG ?? null
+const DIAG_WORDS = 'unseen|never seen|browser|fill|approv|grant|consent|refus|denied|error'
+/** i file chiamati `name` sotto `dir` (ricorsivo). */
+const findFiles = (dir, name, out = []) => {
+  let names = []
+  try { names = readdirSync(dir) } catch { return out }
+  for (const n of names) {
+    const p = join(dir, n)
+    let st = null
+    try { st = statSync(p) } catch { continue }
+    if (st.isDirectory()) findFiles(p, name, out)
+    else if (n === name) out.push(p)
+  }
+  return out
+}
+/** le chiamate (→) e i risultati (←) dei tool del turno, troncati: ogni result (ruolo `tool`) col nome della chiamata che l'ha prodotto. */
+const toolResultsOfTurn = (needle) => {
+  const req = [...chatRequests].reverse().find((r) => r.body.includes(needle))
+  if (!req) return [`(nessuna richiesta al modello finto contiene «${needle}»)`]
+  let messages = []
+  try { messages = JSON.parse(req.body).messages ?? [] } catch { return ['(il body della richiesta non è JSON)'] }
+  const textOf = (m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content ?? ''))
+  const from = messages.findLastIndex((m) => m.role === 'user' && textOf(m).includes(needle))
+  const pending = []
+  const out = []
+  for (const m of messages.slice(Math.max(from, 0))) {
+    if (m.role === 'assistant') {
+      for (const c of m.tool_calls ?? []) {
+        const name = c.function?.name ?? '?'
+        pending.push(name)
+        out.push(`→ ${name}(${String(c.function?.arguments ?? '').slice(0, 160)})`)
+      }
+    } else if (m.role === 'tool') {
+      out.push(`← ${pending.shift() ?? '?'}: ${textOf(m).replace(/\s+/g, ' ').slice(0, 500)}`)
+    }
+  }
+  return out
+}
+/** con SANDBOT_PROBE_DIAG la copia dei log dell'app (daemon.log, main.log) sopravvive alla pulizia. */
+const copyLogsToDiag = (tag) => {
+  if (!DIAG_DIR) return
+  mkdirSync(DIAG_DIR, { recursive: true })
+  for (const file of [...findFiles(DATA, 'daemon.log'), ...findFiles(DATA, 'main.log')]) {
+    try { writeFileSync(join(DIAG_DIR, `${tag}-${basename(file)}`), readFileSync(file)) } catch { /* già via */ }
+  }
+}
+const diagnoseTurnKo = async (needle, tag) => {
+  for (const line of toolResultsOfTurn(needle)) log(`diag ${tag} tool:`, line)
+  log(`diag ${tag} pulsanti:`, JSON.stringify(await dumpButtons()))
+  log(`diag ${tag} coda della pagina:`, await pageEval(`return document.body.textContent.replace(/\\s+/g, ' ').slice(-600)`).catch((e) => `(non letta: ${e?.message ?? e})`))
+  for (const file of [...findFiles(DATA, 'daemon.log'), ...findFiles(DATA, 'main.log')]) {
+    let text = ''
+    try { text = readFileSync(file, 'utf8') } catch { continue }
+    const re = new RegExp(DIAG_WORDS, 'i')
+    const lines = text.split('\n').filter((l) => re.test(l)).slice(-30)
+    log(`diag ${tag} ${basename(file)}: ${text.split('\n').length} righe, ${lines.length} con le parole chiave (le ultime 30, troncate a 400)`)
+    for (const line of lines) log(`diag ${tag} ${basename(file)}:`, line.slice(0, 400))
+  }
+  copyLogsToDiag(tag)
+  if (DIAG_DIR) await shotIn(DIAG_DIR, `${tag}.png`)
+}
+/** i processi dell'app di questa corsa (l'Electron del repo e i suoi Helper): pid, %CPU, ruolo — a un KO dice se un renderer gira a pallino o è fermo. */
+const appProcesses = () => {
+  try {
+    return execFileSync('ps', ['-axo', 'pid=,pcpu=,comm='], { encoding: 'utf8' }).split('\n')
+      .filter((l) => l.includes('electron/dist/Electron.app'))
+      .map((l) => {
+        const [pid, cpu] = l.trim().split(/\s+/)
+        return `${pid} ${cpu}% ${/Electron Helper \(([^)]+)\)/.exec(l)?.[1] ?? 'Electron (principale o demone)'}`
+      })
+  } catch {
+    return ['(ps non riuscito)']
+  }
+}
+/** al KO per ECCEZIONE: le ultime 40 righe del log dell'app (come ai giri caduti di K3) e i processi dell'app; con SANDBOT_PROBE_DIAG anche i log e la cattura — col suo tetto: su un renderer che non risponde nemmeno lo scatto resterebbe appeso. */
+const diagnoseException = async (where) => {
+  log(`diag eccezione (${where}): ultime 40 righe del log dell'app`)
+  for (const line of appLog.split('\n').slice(-40)) log('app:', line.slice(0, 220))
+  for (const line of appProcesses()) log('processo app:', line)
+  // la pagina è VISIBILE per Chromium? (una finestra coperta senza gli interruttori è «hidden»: nessun fotogramma)
+  const vis = await withTimeout(page.send('Runtime.evaluate', { expression: 'document.visibilityState', returnByValue: true }), 5_000, 'visibilityState').then((r) => r?.result?.value, (e) => `(non letta: ${e?.message ?? e})`)
+  log('diag eccezione: visibilityState della pagina principale =', vis)
+  copyLogsToDiag('eccezione')
+  if (DIAG_DIR) await withTimeout(shotIn(DIAG_DIR, 'eccezione.png'), 20_000, 'cattura').catch((e2) => log(`cattura dell'eccezione non riuscita: ${String(e2?.message ?? e2).slice(0, 200)}`))
+}
 
 try {
   // ---- attesa del renderer e configurazione (provider FINTO senza chiave: U6) ----
@@ -717,8 +829,13 @@ try {
   await closeDialog()
   const postaLogin = ((await rpc('vaultItems()')) ?? []).find((x) => x.kind === 'login' && String(x.label).includes('Portale Posta'))
   const fillPosta = { id: String(postaLogin?.id ?? postaLogin?.key ?? 'Portale Posta'), origin: 'https://spa.example', username_ref: 'e8', password_ref: 'e9' }
-  // il fill esige una PAGINA APERTA sull'origine del login: prima si naviga
-  // (il browser è una facciata A GRUPPO: attivazione POI esecuzione)
+  // il fill esige una PAGINA APERTA sull'origine del login: prima si naviga.
+  // Il browser e il credentials sono FACCIADE A GRUPPO (fase token T2, 8/11,
+  // 6a3869d45): la PRIMA chiamata a un gruppo non attivo lo attiva e NON si
+  // esegue («browser is in group browser, now active. Call it again with: …»;
+  // lo stesso «fill_credential is in group credentials»): il bot finto
+  // RICHIAMA, due chiamate per ciascuno, poi il testo — come la sonda
+  // fase-mcp-setup (tappa 2d). Lo era già dal 17/11: T2 NON era la causa.
   callTool('browser', { action: 'open', url: 'https://spa.example/login' }, 'accedi al portale')
   callTool('browser', { action: 'open', url: 'https://spa.example/login' }, 'accedi al portale')
   callTool('fill_credential', fillPosta, 'accedi al portale')
@@ -729,28 +846,74 @@ try {
     await clickText('Consenti', { exact: true })
     await sleep(1200)
   }
-  await sendMessage('accedi al portale della posta per me')
+  // T5 (fase web-strategia, 20/11, 08c64355a: «cercare prima, aprire dopo»):
+  // un indirizzo PROFONDO mai visto nel turno NON si apre — il result dice
+  // «This address does not come from anything you have seen: search it with
+  // web_search, or open the site home and use its search»; VISTI sono gli URL
+  // del messaggio dell'utente e dei result (seen-urls.ts: una regola di
+  // QUALITÀ del codice, non chiede niente all'utente). La sonda del 17/11
+  // era di prima di T5: scriveva «accedi al portale della posta per me»
+  // SENZA l'indirizzo → il browser open era rifiutato, la pagina restava
+  // chiusa e il fill rispondeva «the page origin is not valid for the login:
+  // the page is (no page open) and "Portale Posta" is for
+  // https://spa.example» → la card non nasceva mai (fase prove-rilascio,
+  // PR2, tappa 2f: i risultati dei tool del turno, stampati dalla sonda al
+  // KO). Come C1 nella 2b: l'URL sta nel messaggio dell'utente. La pagina è
+  // quella del browser MCP FINTO (scripts/fake-browser-mcp.mjs, campi
+  // e8/e9): niente rete esterna.
+  await sendMessage('accedi al portale della posta per me: https://spa.example/login')
   await waitDom(`document.body.textContent.includes('spa.example') || document.body.textContent.includes('Portale Posta')`, 30_000, 500)
   const fillCardOk = await waitDom(`[...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Consenti')`, 30_000)
   check('Concessioni: la card del fill compare', fillCardOk)
-  await clickText('Altre opzioni', { exact: false })
-  await sleep(600)
-  const sempreOk = await waitDom(`[...document.querySelectorAll('button, [role="menuitem"]')].some((b) => b.textContent.includes('Sempre per questo sito'))`, 10_000)
-  check('Concessioni: «Sempre per questo sito» compare nel menu della card', sempreOk)
+  if (!fillCardOk) await diagnoseTurnKo('accedi al portale', 'ko-card-del-fill')
+  // Le scelte del fill sono BOTTONI sulla card — «Consenti», «Sempre per
+  // questo sito», «Rifiuta» (fase 14, 7d-3: f799cf60a del 29/10; FillCard in
+  // LibraryCards.tsx dal 01/11, d615500cb): la card del fill non ha mai
+  // avuto un menu. «Altre opzioni ▾» era il menu della card delle
+  // APPROVAZIONI (ApprovalCard): A1 fase approvazioni-chiare (dc2824a12,
+  // 22/11) l'ha portato nel centro «Da approvare» come «Altre scelte ▾» e R1
+  // ritocchi-beta18 (727b1bc16, 22/11: la richiesta in attesa si decide da
+  // un posto solo) ha rinominato così anche quello della card e del riquadro
+  // sopra il campo. Il vecchio clic su «Altre opzioni» (copiato dalla sonda
+  // use-app) qui non poteva trovare niente (15 s di attesa) e il controllo
+  // sotto passava per il bottone già sulla card. Ora il controllo guarda LA
+  // CARD del fill: «Sempre per questo sito» con «Consenti» e «Rifiuta», lì
+  // (fase prove-rilascio, PR2, tappa 2f).
+  const fillChoices = await pageEval(`
+    const sempre = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Sempre per questo sito')
+    if (!sempre) return { trovato: false }
+    let card = sempre
+    while (card && !card.textContent.includes('Compilo il login')) card = card.parentElement
+    if (!card) return { trovato: true, sullaCard: false }
+    const text = card.textContent.replace(/\\s+/g, ' ').trim()
+    const bottoni = [...card.querySelectorAll('button')].map((b) => b.textContent.trim())
+    return {
+      trovato: true,
+      sullaCard: text.startsWith('Compilo il login «Portale Posta»') && text.includes('https://spa.example') && bottoni.includes('Consenti') && bottoni.includes('Rifiuta'),
+      text: text.slice(0, 160),
+      bottoni
+    }
+  `)
+  check('Concessioni: «Sempre per questo sito» compare sulla card del fill (con «Consenti» e «Rifiuta»)', fillChoices?.sullaCard === true, JSON.stringify(fillChoices).slice(0, 300))
+  if (fillChoices?.sullaCard !== true) await diagnoseTurnKo('accedi al portale', 'ko-scelte-del-fill')
   await clickText('Sempre per questo sito')
   await sleep(2000)
   await openSettings()
   await waitDom(`[role="dialog"]`)
   await clickText('Cassaforte', { exact: true })
   check('Concessioni: la sotto-scheda si apre', await clickText('Concessioni', { exact: true }))
-  check('Concessioni: la concessione compare nella Cassaforte', (await rpc('fillGrants()')).length > 0)
-  check('Concessioni: «revoca» la toglie', await clickText('revoca', { exact: true }) && await (async () => {
+  const concessioni = (await rpc('fillGrants()')).length
+  check('Concessioni: la concessione compare nella Cassaforte', concessioni > 0, `${concessioni} concessioni`)
+  if (concessioni <= 0) await diagnoseTurnKo('accedi al portale', 'ko-concessione-manca')
+  const revocaOk = await clickText('revoca', { exact: true }) && await (async () => {
     for (let i = 0; i < 20; i++) {
       if ((await rpc('fillGrants()')).length === 0) return true
       await sleep(400)
     }
     return false
-  })())
+  })()
+  check('Concessioni: «revoca» la toglie', revocaOk)
+  if (!revocaOk) await diagnoseTurnKo('accedi al portale', 'ko-revoca')
   await shot('cassaforte.png')
   } // fine del blocco NON-FAST (Cassaforte+segreto+routine+concessioni)
   // in FAST il computer dei bot torna «box» QUI (il ritorno a box della
@@ -790,13 +953,21 @@ try {
       }), 10_000, 'pip canvas').catch(() => null)
       return r?.result?.value
     })()
-    // «Riporta in Homun» chiude la PiP e la scheda Computer mostra lo schermo
+    // «Riporta in Homun» chiude la PiP e la scheda Computer mostra lo schermo.
+    // Il clic può perdere la RISPOSTA: la finestra si chiude SUBITO dopo (è
+    // un gesto solo) e il socket CDP muore con lei — la evaluate non torna.
+    // I giri di K3 qui sotto lo sanno già («la VERITÀ è lo stato della PiP»):
+    // lo stesso qui. (Fase prove-rilascio, PR2, tappa 2f: nella corsa del
+    // 4/12 alle 21:47 la evaluate non è tornata in 15 s e il blocco U3
+    // cadeva — a PiP già chiusa e «Prendi il controllo» già in vista.)
     const back = await (async () => {
       const r = await withTimeout(pipPage.cdp.send('Runtime.evaluate', {
         expression: `(() => { const b = document.querySelector('[data-testid="pip-bring-back"]'); if (!b) return false; b.click(); return true })()`,
         returnByValue: true
-      }), 15_000, 'pip bring back')
-      return r?.result?.value
+      }), 15_000, 'pip bring back').catch(() => null)
+      if (r?.result?.value === true) return true
+      // risposta persa: chiusa = cliccato (aperta è un clic mancato, come prima)
+      return ((await rpc('pipState()').catch(() => null))?.open) === false
     })()
     check('U3: «Riporta in Homun» si clicca', back === true)
     await sleep(1500)
@@ -818,6 +989,7 @@ try {
     await shot('computer-riportata.png')
   } catch (e3) {
     check('U3: il blocco della PiP gira senza eccezioni', false, String(e3?.message ?? e3).slice(0, 200))
+    await diagnoseException('blocco della PiP (U3)')
   }
 
   // =========== U9: finestra a 600 px — «Ho finito» dentro la vista ===========
@@ -1038,6 +1210,7 @@ try {
     check('K3: mai «La connessione allo schermo si è chiusa» in vista', !(await pageEval(`return document.body.textContent.includes('La connessione allo schermo si è chiusa')`).catch(() => false)))
   } catch (e9) {
     check('U9: il blocco del controllo gira senza eccezioni', false, String(e9?.message ?? e9).slice(0, 200))
+    await diagnoseException('blocco del controllo (U9/K3)')
   } finally {
     stopRfb()
   }
@@ -1102,6 +1275,7 @@ try {
   }
 } catch (e) {
   check('la sonda è arrivata in fondo senza eccezioni', false, String(e?.message ?? e).slice(0, 300))
+  await diagnoseException('fuori dai blocchi U3/U9')
 } finally {
   // ---- chiusura (K4): PRIMA si aspetta che i processi escano DAVVERO (pid ----
   // ---- assenti, col tetto), POI rmSync, e si CONTROLLA che la cartella non  ----

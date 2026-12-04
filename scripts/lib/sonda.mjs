@@ -146,6 +146,25 @@ export const portaLibera = async () => {
   return port
 }
 
+/**
+ * La finestra COPERTA (F7, 25/11): senza questi tre interruttori Chromium
+ * considera NASCOSTA una finestra che un'altra copre (l'utente lavora davanti
+ * alla sonda) — non consegna più gli eventi e i fotogrammi non partono: una
+ * sonda che aspetta un requestAnimationFrame o uno scatto CDP resta appesa,
+ * con l'app ferma a 0% di CPU. Fase prove-rilascio (PR2, tappa 2f, 4/12):
+ * due corse di fase-prima-release — che avvia l'app da sé, di prima di F7 —
+ * sono cadute esattamente così, allo scatto di una cattura. UN posto solo:
+ * le sonde che non passano da avvia() prendono l'argv da qui.
+ */
+export const CHROMIUM_COVERED = Object.freeze([
+  '--disable-features=MacWebContentsOcclusion',
+  '--disable-backgrounding-occluded-windows',
+  '--disable-renderer-backgrounding'
+])
+
+/** L'argv dell'app per una sonda (PURO): la porta CDP, la lingua, gli interruttori della finestra coperta — SEMPRE — poi quelli della sonda. */
+export const argvDellApp = (debugPort, interruttori = []) => ['.', `--remote-debugging-port=${debugPort}`, '--lang=it', ...CHROMIUM_COVERED, ...interruttori]
+
 /** Il client CDP di una pagina: send con tetto, eval, e i listener degli eventi (per attendiRete). */
 export async function apriCdp(url) {
   const sock = new WebSocket(url)
@@ -323,9 +342,8 @@ export async function avviaSonda({
       if (app) throw new Error('l\'app è già avviata: UN avvio per sonda')
       const debugPort = await portaLibera()
       log('avvio', appDir, '(CDP su porta libera', debugPort + ')')
-      // la finestra COPERTA: senza questi tre interruttori Chromium la considera nascosta e non consegna più gli eventi
-      const CHROMIUM_COVERED = ['--disable-features=MacWebContentsOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding']
-      app = spawn(ELECTRON, ['.', `--remote-debugging-port=${debugPort}`, '--lang=it', ...CHROMIUM_COVERED, ...interruttoriChromium], { cwd: appDir, env, stdio: ['ignore', 'pipe', 'pipe'] })
+      // la finestra COPERTA: gli interruttori di CHROMIUM_COVERED (sempre, vedi lì)
+      app = spawn(ELECTRON, argvDellApp(debugPort, interruttoriChromium), { cwd: appDir, env, stdio: ['ignore', 'pipe', 'pipe'] })
       app.stdout.on('data', (d) => { appLog += d.toString() })
       app.stderr.on('data', (d) => { appLog += d.toString() })
       // la vedetta si arma SUBITO, prima ancora del collegamento CDP: la
