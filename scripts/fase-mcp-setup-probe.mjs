@@ -21,8 +21,11 @@
 //          Mattermost»), host, «Accedi con Mattermost» col browser finto,
 //          «✓ collegato · 2 strumenti»;
 //   M5     il bot riceve CONNECTOR_CONNECTED con i nomi mcp__mattermost__*;
-//   M6     la finestra App: riga «Da completare» PRIMA e «Connessa» DOPO; il
-//          foglio in chiaro e scuro a 1440 e 900;
+//   M6     la pagina Plugin (PL7, 21/11: la finestra App e il suo foglio non
+//          esistono più): la riga del server «da completare · Completa» PRIMA
+//          e, DOPO, senza parole di stato con l'interruttore acceso («I tuoi»,
+//          PP4) e «attivo» nella tabella «Collegati»; la scheda del plugin in
+//          chiaro e scuro a 1440 e 900;
 //   M7     la FIXTURE di un server salvato dalle versioni di prima (URL con
 //          {mattermost_host} letterale) aperta e mostrata dopo la migrazione;
 //   M3     seconda corsa col TOKEN invece di OAuth: l'header che arriva al
@@ -37,17 +40,31 @@
 //          rispondono ok:<endpoint>); la FIXTURE M7 si COLLEGA e dimostra che
 //          la rinomina (nome tecnico → «Mattermost») NON cambia i nomi degli
 //          strumenti (slug congelato, non tagliato);
-//   R2     l'interruttore di «Tutti i bot» nel foglio MISURATO dal DOM (il top
-//          dentro il box del nome), a 1440 e 900;
+//   R2     l'interruttore di «Tutti i bot» nella scheda del plugin MISURATO dal
+//          DOM (sulla stessa riga del nome: i centri coincidono, ed è a destra),
+//          a 1440 e 900;
 //   R3     l'etichetta vista del token e il pulsante che diventa «Collega»
 //          (col campo pieno) e torna «Accedi con Mattermost» (svuotato);
-//   R4     l'iniziale del foglio e il badge «Server MCP» sulla riga della
-//          finestra App (mai ✦, mai «Diretta…»);
-//   R5     niente «Nessuna configurazione in attesa.» nel foglio collegato e
+//   R4     il logo o l'iniziale e la riga grigia «Server MCP · …» sulla riga di
+//          «I tuoi» (mai ✦, mai «Diretta…»);
+//   R5     niente «Nessuna configurazione in attesa.» nella scheda collegata e
 //          il gruppo del modulo si chiama «Configurazione»;
 //   R2     PROBE_ONLY=impostazioni (PROBE_TAG=prima|dopo): la cattura di
 //          Impostazioni › Generali per provare che le Impostazioni RESTANO
 //          COME SONO.
+//
+// Fase prove-rilascio (4/12, tappa 2d): la sonda al comportamento DECISO di oggi —
+//   T2  (fase token, 8/11, commit 6a3869d45): il bot finto RICHIAMA add_mcp_server
+//       (la prima chiamata attiva il gruppo `connectors` e non viene eseguita);
+//   PL7 (fase plugin, 21/11, 0e34fab1f), C0 (25/11, 16cd3811e) e PP4 (fase
+//       plugin-pulita): la finestra App e il foglio → la pagina Plugin (le righe
+//       di «I tuoi», la tabella «Collegati», la scheda del plugin);
+//   K2  (fase conversione-chat, 27/11, 06998fec8): la card chiusa è `mcp-server-card`.
+//   FERMATA (in attesa della decisione del revisore): dalla pagina Plugin un
+//       server «da completare» con le variabili del registro NON si completa —
+//       «Completa» apre «Account e bot» e la scheda non monta il modulo; i
+//       controlli che lo chiedono (uno nella corsa OAuth, quattro nella
+//       fixture M7) RESTANO ROSSI, dove sono, finché non si decide.
 //
 // A FINE SONDA si chiude ANCHE il daemon di sviluppo (pid in daemon.lock
 // dentro la cartella dati temporanea; mai il Portachiavi vero, mai la
@@ -502,20 +519,150 @@ const scrollIntoView = (pageEval, selectorExpr) => pageEval(`
   return el ? 'scrolled' : 'null'
 `)
 
+// ---- la pagina Plugin: al posto della finestra App e del suo foglio ----
+// Fase prove-rilascio (4/12, tappa 2d): la sonda al comportamento DECISO. La
+// finestra App e il foglio del server non esistono più, per tre decisioni:
+//   • PL7 (fase plugin, 21/11, commit 0e34fab1f): «AppsWindow, SkillsWindow e
+//     McpWindow non sono più raggiungibili come finestre. I loro pezzi… si
+//     riusano dentro la pagina Plugin» — la riga del server vive in «I tuoi»
+//     (PL1) e il suo dettaglio è la scheda del plugin (PL2);
+//   • C0 (25/11, commit 16cd3811e): «ServerSheet cancellato… nessuno lo
+//     montava più da PL7 (la pagina Plugin è la casa dei server)»;
+//   • PP4 (fase plugin-pulita): sulla riga «Un solo segnale di stato: quando
+//     tutto va: nessuna parola di stato… l'interruttore resta»; nella scheda
+//     «lo stato in parole solo quando non va» e il menu ⋯ con «Rimuovi».
+// La pagina si apre dalla voce della barra (PL1: testid sidebar-plugin nella
+// barra larga, rail-plugin nella rotaia) e si chiude scegliendo il bot (PL1:
+// «lo stesso comportamento di apertura e chiusura» di Libreria e Attività).
+const PLUGIN_PAGE = '[data-testid="plugin-page"]'
+const PLUGIN_CARD = '[data-testid="plugin-card"]'
+/** La riga di un server installato in «I tuoi» (la chiave è `server:<id>`). */
+const rowSel = (serverId) => `[data-testid="plugin-row-server:${serverId}"]`
+
 /**
- * Apre la finestra App dal bottone della barra (aria-label, come le sonde di
- * prima). RIPROVA: un re-render del turno in corso può staccare il nodo fra
- * la ricerca e il clic (il clic si perde su un nodo morto).
+ * Apre la pagina Plugin dalla voce della barra: il clic VERO (pointerdown +
+ * click) e l'attesa della pagina — lo stesso passo delle sonde della pagina
+ * (fase-plugin-probe e fase-plugin-pulita-probe: clickTestid('sidebar-plugin')).
+ * RIPROVA: un re-render del turno in corso può staccare il nodo fra la
+ * ricerca e il clic (il clic si perde su un nodo morto).
  */
-const openAppWindow = async (r) => {
+const openPluginPage = async (r) => {
   for (let attempt = 0; attempt < 6; attempt++) {
-    await pointerClick(r.pageEval, `[...document.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') === 'App' || b.title === 'App') && b.offsetParent !== null)`)
-    if (await r.waitDom(`!!document.querySelector('[data-testid="app-filters"]')`, 2500)) return true
+    const clicked = await r.pageEval(`
+      const el = [...document.querySelectorAll('[data-testid="sidebar-plugin"], [data-testid="rail-plugin"]')].find((b) => b.offsetParent !== null)
+      if (!el) return false
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 1 }))
+      el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 1 }))
+      el.click()
+      return true
+    `)
+    if (clicked && (await r.waitDom(`!!document.querySelector('${PLUGIN_PAGE}')`, 4000))) return true
+    await sleep(300)
   }
   return false
 }
-/** Il dialogo della finestra App (il primo [role=dialog] con i filtri dentro). */
-const APP_DIALOG = `(document.querySelector('[data-testid="app-filters"]')?.closest('[role="dialog"]') ?? document)`
+
+/**
+ * Chiude la scheda del plugin col suo «Torna ai plugin» (lo stesso passo di
+ * scene.mjs e di fase-plugin-pulita-probe), con VERIFICA.
+ */
+const closePluginCard = async (r) => {
+  for (let attempt = 0; attempt < 3 && (await r.pageEval(`return !!document.querySelector('${PLUGIN_CARD}')`)); attempt++) {
+    await r.pageEval(`document.querySelector('${PLUGIN_CARD} button[aria-label*="Torna"]')?.click(); return true`)
+    await r.waitDom(`!document.querySelector('${PLUGIN_CARD}')`, 4000)
+  }
+  return !(await r.pageEval(`return !!document.querySelector('${PLUGIN_CARD}')`))
+}
+
+/**
+ * Torna alla chat: la pagina si chiude scegliendo il bot nella barra (PL1 —
+ * select chiude le viste centrali, regola B1). Lo stesso gesto di
+ * clicRigaBarra in lib/sonda.mjs: la riga col titolo o il nome del bot. Con
+ * VERIFICA: la pagina è chiusa E il compositore è tornato (il transcript si
+ * ricarica: la card della chat torna a essere il modulo).
+ */
+const closePluginPage = async (r, botName) => {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    await r.pageEval(`
+      const n = ${JSON.stringify(botName)}
+      const b = [...document.querySelectorAll('aside button[title], aside [role="button"]')]
+        .filter((x) => x.getClientRects().length > 0)
+        .find((x) => (x.title ?? '').trim() === n || (x.querySelector('span.truncate')?.textContent ?? '').trim() === n)
+      if (b) b.click()
+      return !!b
+    `)
+    if ((await r.waitDom(`!document.querySelector('${PLUGIN_PAGE}')`, 4000)) && (await r.waitDom(`!!document.querySelector('form textarea')`, 10_000))) return true
+    await sleep(300)
+  }
+  return false
+}
+
+/**
+ * La scheda interna della scheda del plugin (PL2: Panoramica · Autorizzazioni ·
+ * Account e bot): il clic sul nome e l'attesa che diventi ATTIVA
+ * (aria-selected) — come cardTab in fase-plugin-pulita-probe.
+ */
+const pluginCardTab = async (r, label) => {
+  await clickText(r.pageEval, label, '[data-testid="plugin-card-tabs"] [role="tab"]', true)
+  return r.waitDom(`[...document.querySelectorAll('[data-testid="plugin-card-tabs"] [role="tab"]')].some((b) => b.textContent.trim() === ${JSON.stringify(label)} && b.getAttribute('aria-selected') === 'true')`, 4000)
+}
+
+/** Il testo della scheda (tutti i pannelli stanno nel DOM, nascosti quando inattivi: lo si legge senza clic). */
+const cardText = (r) => r.pageEval(`return document.querySelector('${PLUGIN_CARD}')?.textContent ?? ''`)
+
+/** Porta la scheda in CIMA (la testata dev'essere nella cattura): il corpo che scorre è quello del suo guscio. */
+const cardToTop = (r) => r.pageEval(`
+  const scroll = document.querySelector('${PLUGIN_CARD} [data-page-shell="scroll"]')
+  if (scroll) scroll.scrollTop = 0
+  return scroll ? 'top' : 'null'
+`)
+
+/**
+ * La riga di un server in «I tuoi» (YourRow): il nome, il segnale di stato —
+ * la parola con la sua azione SOLO quando non va, `null` quando tutto va
+ * (PP4) — l'interruttore «Attivo» (aria-checked; alla riga «da completare»
+ * non c'è: al suo posto sta l'azione), la riga grigia «tipo · strada ·
+ * origine» (PL1) e il logo: il file dell'app o l'iniziale sulla piastrella
+ * tenue (RowLogo → AppLogo), mai ✦.
+ */
+const readServerRow = (r, serverId) => r.pageEval(`return (() => {
+  const row = document.querySelector(${JSON.stringify(rowSel(serverId))})
+  if (!row) return { found: false }
+  const one = (id) => row.querySelector('[data-testid=' + JSON.stringify(id) + ']')
+  const state = one(${JSON.stringify(`plugin-state-server:${serverId}`)})
+  const action = one(${JSON.stringify(`plugin-action-server:${serverId}`)})
+  const gray = one(${JSON.stringify(`plugin-gray-server:${serverId}`)})
+  const toggle = one(${JSON.stringify(`plugin-active-server:${serverId}`)})
+  const lead = row.querySelector(':scope > span:first-child')
+  const img = lead?.querySelector('img') ?? null
+  const tile = lead ? [...lead.querySelectorAll('span')].find((s) => s.className.includes('bg-muted') && s.textContent.trim().length <= 2) : null
+  return {
+    found: true,
+    name: row.querySelector(':scope > span:nth-child(2) > span:first-child')?.textContent.trim() ?? null,
+    state: state ? state.textContent.trim() : null,
+    action: action ? action.textContent.trim() : null,
+    gray: gray ? gray.textContent.trim() : null,
+    toggle: toggle ? toggle.getAttribute('aria-checked') : null,
+    logo: img ? img.getAttribute('src') : null,
+    initial: tile ? tile.textContent.trim() : null,
+    text: row.textContent.trim().slice(0, 160)
+  }
+})()`)
+
+/** L'identità del server Mattermost sulla riga: il suo file di logo (K4) oppure l'iniziale «M» — mai ✦ (R4: «il logo o l'iniziale»). */
+const identityOk = (row) => (row.logo !== null ? /mattermost/i.test(row.logo) : row.initial === 'M')
+
+/**
+ * Nella tabella «Collegati» (PL3) la cella di una colonna per la riga di un
+ * server: la colonna si trova dall'INTESTAZIONE, non dalla posizione.
+ */
+const connectedCell = (r, serverId, header) => r.pageEval(`return (() => {
+  const table = document.querySelector('[data-testid="plugin-connected-table"]')
+  const row = document.querySelector('[data-testid=${JSON.stringify(`plugin-connected-row-server:${serverId}`)}]')
+  if (!table || !row) return null
+  const i = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim()).indexOf(${JSON.stringify(header)})
+  return i < 0 ? null : (row.querySelectorAll('td')[i]?.textContent.trim() ?? null)
+})()`)
 
 /** Prepara una corsa: provider finto, bot, modello, 1440. */
 const setupBot = async (r) => {
@@ -540,42 +687,13 @@ const setupBot = async (r) => {
 const CARD = `(document.querySelector('[data-testid="mcp-server-card"]') ?? [...document.querySelectorAll('div')].find((d) => d.className && String(d.className).includes && String(d.className).includes('rounded') && d.textContent.includes('Aggiungi server MCP')) ?? document.body)`
 
 /**
- * Chiude il FOGLIO dentro la finestra App col clic VERO sul fondo del suo
- * overlay (l'Esc sintetico su window non raggiunge i listener del documento;
- * il punto è a sinistra a metà altezza: fondo dell'overlay, mai la fascia di
- * trascinamento in cima, mai il foglio al centro).
+ * La card CHIUSA dopo il collegamento (M4.3: «✓ <nome> collegato · N
+ * strumenti»). K2 (fase conversione-chat, 27/11, commit 06998fec8): le card di
+ * proposta sono LOGICA sopra ProposalCard — «Stessi testi, azioni e testid» —
+ * e quella chiusa è una ChatCard con testid «mcp-server-card» (prima, nella
+ * sonda del 5/11, «mcp-card-connected»). La si riconosce dalla riga d'esito.
  */
-const closeSheetOverlay = async (r) => {
-  if (!(await r.pageEval(`return !!document.querySelector('[data-testid="server-sheet"]')`))) return true
-  await r.pageEval(`
-    const sheet = document.querySelector('[data-testid="server-sheet"]')
-    const overlay = sheet.closest('div.fixed.inset-0')
-    if (!overlay) return 'no-overlay'
-    const rc = overlay.getBoundingClientRect()
-    document.elementFromPoint(Math.round(rc.left + 6), Math.round(rc.top + rc.height / 2))?.click()
-    return 'fondo'
-  `)
-  await sleep(600)
-  return !(await r.pageEval(`return !!document.querySelector('[data-testid="server-sheet"]')`))
-}
-
-/**
- * Chiude la finestra App: prima l'eventuale foglio (clic sul fondo), poi il
- * bottone «Chiudi» della finestra — con VERIFICA (dopo i resize la chiusura
- * può arrivare in ritardo).
- */
-const closeAppWindow = async (r) => {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    await closeSheetOverlay(r)
-    const chiudi = await r.pageEval(`return !![...document.querySelectorAll('button[aria-label="Chiudi"]')].find((b) => b.offsetParent !== null)`)
-    if (chiudi) {
-      await pointerClick(r.pageEval, `[...document.querySelectorAll('button[aria-label="Chiudi"]')].find((b) => b.offsetParent !== null)`)
-      await sleep(700)
-    }
-    if (!(await r.pageEval(`return !!document.querySelector('[data-testid="app-filters"]')`))) return true
-  }
-  return false
-}
+const CLOSED_CARD = `[...document.querySelectorAll('[data-testid="mcp-server-card"]')].find((el) => el.textContent.includes('collegato'))`
 
 /**
  * Chiude il pannello del bot se è aperto (i cambi di larghezza possono
@@ -592,36 +710,32 @@ const closeBotPanel = async (r) => {
   return false
 }
 
-/** Porta il foglio in CIMA (l'intestazione dev'essere nella cattura). */
-const sheetToTop = (pageEval) => pageEval(`
-  const sheet = document.querySelector('[data-testid="server-sheet"]')
-  const scrollable = sheet?.closest('.overflow-y-auto') ?? sheet
-  if (scrollable) scrollable.scrollTop = 0
-  return 'top'
-`)
-
 /**
  * R2 (ritocchi): l'interruttore di «Tutti i bot» sta SULLA STESSA RIGA del
- * nome — il `top` dell'interruttore deve stare DENTRO il box del nome
- * (misurato dal DOM, non dall'aspetto della cattura).
+ * nome — misurato dal DOM, non dall'aspetto della cattura. Nel foglio di
+ * allora la misura era «il top dell'interruttore dentro il box del nome».
+ * Oggi (PP4) la riga è un FlatRow — «nome a sinistra, interruttore a destra,
+ * sulla stessa riga» — e l'interruttore del catalogo (Switch, C1: alto 32, il
+ * controllo piccolo) è più alto della riga di testo e CENTRATO su di lei: il
+ * suo top sta sopra quello del nome. La misura di oggi è quella che PP4
+ * descrive: i CENTRI verticali di nome e interruttore coincidono (±2 px) e
+ * l'interruttore sta a destra del nome. A 1440 e a 900.
  */
-const toggleSameRowCheck = async (r) => {
+const toggleSameRowCheck = async (r, width) => {
   const m = await r.pageEval(`return (() => {
-    const sheet = document.querySelector('[data-testid="server-sheet"]')
-    if (!sheet) return { found: false }
-    const rows = [...sheet.querySelectorAll(':scope > div, :scope > div > div')]
-    const row = [...sheet.querySelectorAll('div')].find((d) => d.textContent.trim().startsWith('Tutti i bot') && d.querySelector('button[role="switch"]'))
-    if (!row) return { found: false }
-    const name = [...row.querySelectorAll('span')].find((s) => s.textContent.trim() === 'Tutti i bot')
-    const toggle = row.querySelector('button[role="switch"]')
+    const list = document.querySelector('[data-testid="plugin-card-bots"]')
+    if (!list) return { found: false }
+    const name = [...list.querySelectorAll('span')].find((s) => s.textContent.trim() === 'Tutti i bot')
+    const toggle = list.querySelector('button[role="switch"][aria-label="Tutti i bot"]')
     if (!name || !toggle) return { found: false }
     const n = name.getBoundingClientRect()
     const t = toggle.getBoundingClientRect()
-    return { found: true, nameTop: n.top, nameBottom: n.bottom, toggleTop: t.top, toggleBottom: t.bottom, rowClass: String(row.className).slice(0, 60) }
+    return { found: true, nameTop: n.top, nameBottom: n.bottom, nameRight: n.right, toggleTop: t.top, toggleBottom: t.bottom, toggleLeft: t.left,
+      centroNome: (n.top + n.bottom) / 2, centroToggle: (t.top + t.bottom) / 2 }
   })()`)
-  const ok = m.found === true && m.toggleTop >= m.nameTop - 1 && m.toggleTop <= m.nameBottom + 1
-  check(`R2 l'interruttore di «Tutti i bot» è sulla STESSA riga del nome (top ${Math.round(m.toggleTop ?? -1)} nel box ${Math.round(m.nameTop ?? -1)}–${Math.round(m.nameBottom ?? -1)})`,
-    ok, ok ? '' : JSON.stringify(m).slice(0, 160))
+  const ok = m.found === true && Math.abs(m.centroToggle - m.centroNome) <= 2 && m.toggleLeft >= m.nameRight - 1
+  check(`oauth: R2 a ${width} l'interruttore di «Tutti i bot» è sulla STESSA riga del nome, a destra (centri ${Math.round(m.centroToggle ?? -1)} e ${Math.round(m.centroNome ?? -1)})`,
+    ok, ok ? '' : JSON.stringify(m).slice(0, 200))
   return ok
 }
 
@@ -711,46 +825,74 @@ async function corsa(mode, dataDir, debugPort) {
       await r.setWindowWidth(1440)
     }
 
-    // ============ la finestra App: «Da completare» PRIMA (M6.1) ============
+    // ============ la pagina Plugin: «da completare» PRIMA (M6.1) ============
+    // La finestra App non c'è più (PL7, 21/11, 0e34fab1f): la riga del server
+    // sta in «I tuoi» nella pagina Plugin (PL1) con lo stato e la sua azione
+    // (PP4: «quando qualcosa non va: la parola … con la sua azione (… Completa
+    // …)»; per un server da configurare la parola è «da completare»)
     if (mode === 'oauth') {
-      check('oauth: M6.1 la finestra App mostra la riga «Da completare»',
-        await openAppWindow(r) && await r.waitDom(`!!document.querySelector('[data-testid="server-status-setup"]')`, 10_000))
-      await sleep(500)
-      // R4: l'icona della riga è QUELLA del foglio (l'iniziale «M», non ✦) e il
-      // badge dice «Server MCP», non «Diretta: il permesso resta sul tuo Mac»
-      const rowDa = await r.pageEval(`return (() => {
-        const row = document.querySelector('[data-testid^="server-row-"]')
-        if (!row) return { found: false }
-        const icon = [...row.querySelectorAll('span')].find((s) => s.className.includes('bg-muted') && s.textContent.trim().length <= 2)
-        return { found: true, icon: icon ? icon.textContent.trim() : null, badge: row.querySelector('[data-testid="server-row-mcp-tag"]')?.textContent.trim() ?? null, text: row.textContent.trim().slice(0, 80) }
-      })()`)
-      check('oauth: R4 la riga ha l\'iniziale «M» del foglio (non ✦)', rowDa.found === true && rowDa.icon === 'M', JSON.stringify(rowDa).slice(0, 120))
-      check('oauth: R4 il badge della riga è «Server MCP» (mai «Diretta: il permesso resta sul tuo Mac»)',
-        rowDa.badge === 'Server MCP' && !String(rowDa.text).includes('Diretta'), JSON.stringify(rowDa).slice(0, 160))
-      await r.shot('app-riga-da-completare-1440-chiaro.png')
+      const idDa = ((await r.rpc('mcpList()')) ?? []).find((s) => s.name === 'Mattermost')?.id ?? null
+      const openedDa = idDa !== null && await openPluginPage(r) && await r.waitDom(`!!document.querySelector('${rowSel(idDa)}')`, 10_000)
+      const rowDa = openedDa ? await readServerRow(r, idDa) : { found: false }
+      check('oauth: M6.1 la pagina Plugin elenca il server: «da completare · Completa»',
+        rowDa.found === true && rowDa.state === 'da completare · Completa' && rowDa.action === 'Completa', JSON.stringify(rowDa).slice(0, 200))
+      // R4 (fase mcp-setup-ritocchi): «usa la stessa icona del foglio, cioè il
+      // logo o l'iniziale», mai ✦; il badge della riga dice «Server MCP», mai
+      // «Diretta: il permesso resta sul tuo Mac». Oggi l'icona è quella di
+      // RowLogo (il file dell'app, o l'iniziale sulla piastrella tenue) e al
+      // badge c'è la riga grigia «tipo · strada · origine» (PL1), che porta
+      // anche il nome tecnico (l'origine: prima stava in «Avanzate»)
+      check('oauth: R4 la riga ha il logo di Mattermost o l\'iniziale «M» (mai ✦)',
+        rowDa.found === true && identityOk(rowDa) && !rowDa.text.includes('✦'), JSON.stringify(rowDa).slice(0, 200))
+      check('oauth: R4 la riga grigia dice «Server MCP · registro MCP · <nome tecnico>» (mai «Diretta: il permesso resta sul tuo Mac»)',
+        rowDa.gray === `Server MCP · registro MCP · ${MATTERMOST_NAME}` && !rowDa.text.includes('Diretta'), JSON.stringify(rowDa).slice(0, 200))
+      await scrollIntoView(r.pageEval, `document.querySelector('${rowSel(idDa)}')`)
+      await sleep(300)
+      await r.shot('plugin-riga-da-completare-1440-chiaro.png')
 
-    // ============ il foglio del server (M6.2) in chiaro e scuro ============
-      // la riga del server apre il foglio sul modulo
-      await r.pageEval(`document.querySelector('[data-testid^="server-row-"]')?.click(); return 'riga'`)
-      check('oauth: M6.2 il foglio si apre: nome umano, «Server MCP · Pubblicato da mattermost», stato «Da completare»',
-        await r.waitDom(`!!document.querySelector('[data-testid="server-sheet"]')`, 8000) &&
-        (await r.pageEval(`return document.querySelector('[data-testid="server-sheet"]').textContent`)).includes('Pubblicato da mattermost') &&
-        (await r.pageEval(`return !!document.querySelector('[data-testid="server-sheet-setup"]')`)))
-      const sheetNoBadge = await r.pageEval(`return document.querySelector('[data-testid="server-sheet"]').textContent`)
-      check('oauth: M6.2 via il badge REGISTRY, il pallino e «salva cifrato»',
-        !/REGISTRY/.test(sheetNoBadge) && !sheetNoBadge.includes('salva cifrato') && !sheetNoBadge.includes('Server del registro pubblico. Chiavi'))
-      await scrollIntoView(r.pageEval, `document.querySelector('[data-testid="server-sheet"]')`)
-      await sheetToTop(r.pageEval)
+    // ============ la scheda del server «da completare» (M6.2) in chiaro e scuro ============
+      // il clic sulla riga apre la scheda (PL2); PP4: testata con logo, nome,
+      // riga grigia e — perché non va — lo stato in parole
+      await r.pageEval(`document.querySelector('${rowSel(idDa)}')?.click(); return 'riga'`)
+      const headDa = await r.waitDom(`!!document.querySelector('${PLUGIN_CARD} [data-testid="plugin-card-head"] h1')`, 8000)
+      const nomeDa = headDa ? await r.pageEval(`return document.querySelector('[data-testid="plugin-card-head"] h1')?.textContent.trim() ?? null`) : null
+      const grayDa = await r.pageEval(`return document.querySelector('[data-testid="plugin-card-gray"]')?.textContent.trim() ?? null`)
+      const stateDa = await r.pageEval(`return document.querySelector('[data-testid="plugin-card-state"]')?.textContent.trim() ?? null`)
+      check('oauth: M6.2 la scheda si apre dalla riga: nome umano, riga grigia «Server MCP · registro MCP · <nome tecnico>», stato «da completare»',
+        nomeDa === 'Mattermost' && grayDa === `Server MCP · registro MCP · ${MATTERMOST_NAME}` && stateDa === 'da completare', JSON.stringify({ nome: nomeDa, gray: grayDa, state: stateDa }))
+      // M6.2, la parte del MODULO: nel foglio il server «da completare» si
+      // completava (server-sheet-setup con il campo dell'indirizzo). Riportata
+      // al dettaglio di oggi — la scheda del plugin — con il selettore di oggi,
+      // questa parte è ROSSA: la scheda non monta il modulo (C0, 16cd3811e, ha
+      // cancellato ServerSheet: «il modulo di configurazione — che è VIVO: lo
+      // usa la card MCP in chat»; il modulo si prova sulla card: M3, M4.2). Dalla
+      // riga «da completare · Completa» si apre «Account e bot», senza il campo
+      // dell'indirizzo. Dove si completa un server DALLA PAGINA non lo dice
+      // nessuna decisione scritta: tappa 2d (4/12), FERMATA — il controllo
+      // resta rosso finché il revisore non decide (difetto da correggere, o
+      // controllo da togliere con una decisione)
+      check('oauth: M6.2 dalla scheda del server «da completare» si può completare: il modulo col campo dell\'indirizzo',
+        await r.waitDom(`!!document.querySelector('${PLUGIN_CARD} [data-testid="setup-field-mattermost_host"]')`, 5000))
+      const schedaNoBadge = await cardText(r)
+      check('oauth: M6.2 nella scheda niente badge REGISTRY, pallino né «salva cifrato»',
+        !/REGISTRY/.test(schedaNoBadge) && !schedaNoBadge.includes('salva cifrato') && !schedaNoBadge.includes('Server del registro pubblico. Chiavi'), schedaNoBadge.slice(0, 120))
+      await cardToTop(r)
       await sleep(400)
-      await r.shot('foglio-da-completare-1440-chiaro.png')
+      await r.shot('scheda-da-completare-1440-chiaro.png')
       await setDark(r.pageEval, true)
-      // il tema scuro deve ASSESTARSI (finestra e foglio): 250 ms possono
-      // bastare a metà transizione — cattura con la finestra ancora chiara
+      // il tema scuro deve ASSESTARSI (pagina e scheda): 250 ms possono
+      // bastare a metà transizione — cattura con la scheda ancora chiara
       await sleep(900)
-      await sheetToTop(r.pageEval)
-      await r.shot('foglio-da-completare-1440-scuro.png')
+      await cardToTop(r)
+      await r.shot('scheda-da-completare-1440-scuro.png')
       await setDark(r.pageEval, false)
-      await closeAppWindow(r)
+      await closePluginCard(r)
+      await closePluginPage(r, bot.name)
+      // tornando alla chat il transcript si ricarica: la card già «installata»
+      // torna modulo finché il collegamento non riesce (M4.4) — si aspetta il
+      // campo, non un tempo
+      check('oauth: M4.4 tornando dalla pagina Plugin alla chat, la card è ancora il modulo (il campo dell\'indirizzo c\'è)',
+        await r.waitDom(`!!document.querySelector('[data-testid="mcp-card-setup"] [data-testid="setup-field-mattermost_host"]')`, 20_000))
     }
 
     // ============ l'indirizzo e il collegamento (M3/M4.3) ============
@@ -826,8 +968,8 @@ async function corsa(mode, dataDir, debugPort) {
     check(`${mode}: M3.3 l'esito di mezzo «Provo a collegarmi…»`,
       await r.waitDom(`!!document.querySelector('[data-testid="setup-connecting"]')`, 6000))
     check(`${mode}: M4.3 la card si chiude in «✓ Mattermost collegato · 2 strumenti»`,
-      await r.waitDom(`!!document.querySelector('[data-testid="mcp-card-connected"]')`, 40_000))
-    const doneText = await r.pageEval(`return document.querySelector('[data-testid="mcp-card-connected"]').textContent`)
+      await r.waitDom(`!!(${CLOSED_CARD})`, 40_000))
+    const doneText = await r.pageEval(`return (${CLOSED_CARD})?.textContent ?? ''`)
     check(`${mode}: M4.3 la riga dice 2 strumenti`, doneText.includes('2 strumenti'), doneText)
     if (mode === 'oauth') {
       for (const [w, dark] of [[1440, false], [1440, true], [900, false], [900, true]]) {
@@ -835,7 +977,7 @@ async function corsa(mode, dataDir, debugPort) {
         await closeBotPanel(r)
         await setDark(r.pageEval, dark)
         await closeBotPanel(r)
-        await scrollIntoView(r.pageEval, `document.querySelector('[data-testid="mcp-card-connected"]')`)
+        await scrollIntoView(r.pageEval, CLOSED_CARD)
         await sleep(300)
         await r.shot(`card-collegato-${w}-${dark ? 'scuro' : 'chiaro'}.png`)
       }
@@ -866,67 +1008,93 @@ async function corsa(mode, dataDir, debugPort) {
       Boolean(gotNotify) && /mcp__mattermost__\*/.test(String(gotNotify?.content ?? '')),
       String(gotNotify?.content ?? '').slice(0, 120))
 
-    // ============ la finestra App: «Connessa» DOPO + il foglio (M6) ============
-    const opened = await openAppWindow(r)
-    const connessa = opened && (await r.waitDom(`[...document.querySelectorAll('[data-testid^="server-row-"]')].some((el) => el.textContent.trim().endsWith('Connessa'))`, 10_000))
-    const rowDump = connessa ? '' : String(await r.pageEval(`return [...document.querySelectorAll('[data-testid^="server-row-"]')].map((el) => el.textContent.trim()).join(' || ')`)) +
-      ' || RPC: ' + JSON.stringify((await r.rpc('connectorsInstalled()').catch((e) => 'ERR ' + e.message))).slice(0, 400)
-    check(`${mode}: M6.1 la riga dice «Connessa»`, connessa, rowDump.slice(0, 200))
+    // ============ la pagina Plugin: il server COLLEGATO (M6) ============
+    // PP4 (fase plugin-pulita): «quando tutto va: nessuna parola di stato
+    // (niente «attivo» verde); l'interruttore resta» — la riga non dice più
+    // «Connessa». Lo stato giusto si legge due volte: in «I tuoi» (nessuna
+    // parola, interruttore acceso) e nella tabella «Collegati», dove la colonna
+    // «Stato» c'è (PL3: «stato (attivo / non parte / accesso scaduto…)»)
+    const idCon = ((await r.rpc('mcpList()')) ?? []).find((s) => s.name === 'Mattermost')?.id ?? null
+    const openedCon = idCon !== null && await openPluginPage(r) && await r.waitDom(`!!document.querySelector('${rowSel(idCon)}')`, 10_000)
+    const rowCon = openedCon ? await readServerRow(r, idCon) : { found: false }
+    check(`${mode}: M6.1 in «I tuoi» la riga del server è senza parole di stato e con l'interruttore ACCESO (PP4: quando tutto va, nessuna parola — è la «Connessa» di prima)`,
+      rowCon.found === true && rowCon.state === null && rowCon.action === null && rowCon.toggle === 'true', JSON.stringify(rowCon).slice(0, 200))
     if (mode === 'oauth') {
       await sleep(400)
-      // R4 anche sulla riga CONNESSA: iniziale «M» e badge «Server MCP»
-      const rowCon = await r.pageEval(`return (() => {
-        const row = document.querySelector('[data-testid^="server-row-"]')
-        if (!row) return { found: false }
-        const icon = [...row.querySelectorAll('span')].find((s) => s.className.includes('bg-muted') && s.textContent.trim().length <= 2)
-        return { found: true, icon: icon ? icon.textContent.trim() : null, badge: row.querySelector('[data-testid="server-row-mcp-tag"]')?.textContent.trim() ?? null, text: row.textContent.trim().slice(0, 80) }
-      })()`)
-      check('oauth: R4 la riga CONNESSA ha l\'iniziale «M» e il badge «Server MCP»',
-        rowCon.icon === 'M' && rowCon.badge === 'Server MCP' && !String(rowCon.text).includes('Diretta'), JSON.stringify(rowCon).slice(0, 160))
-      await r.shot('app-riga-connessa-1440-chiaro.png')
-      // il foglio dopo il collegamento: Avanzate con l'indirizzo RISOLTO
-      await r.pageEval(`document.querySelector('[data-testid^="server-row-"]')?.click(); return 'riga'`)
-      check('oauth: M6.2 il foglio del server collegato: gruppo «Bot che lo usano» con «Tutti i bot»',
-        await r.waitDom(`!!document.querySelector('[data-testid="server-sheet"]')`, 8000) &&
-        (await r.pageEval(`return document.querySelector('[data-testid="server-sheet"]').textContent`)).includes('Bot che lo usano'))
-      // R5: nel foglio collegato NON c'è più «Nessuna configurazione in attesa.»
-      // (lo stato in alto dice già «Connessa»)
-      const sheetText0 = await r.pageEval(`return document.querySelector('[data-testid="server-sheet"]').textContent`)
-      check('oauth: R5 il foglio collegato NON dice «Nessuna configurazione in attesa.»', !sheetText0.includes('Nessuna configurazione in attesa'), sheetText0.slice(0, 80))
-      // Avanzate: l'indirizzo RISOLTO (senza graffe), il nome tecnico, «Rimuovi»
-      await clickText(r.pageEval, 'Avanzate', '[data-testid="server-sheet"] button')
-      await sleep(400)
-      const advText = await r.pageEval(`return document.querySelector('[data-testid="server-sheet"]').textContent`)
-      check('oauth: M6.2 Avanzate: indirizzo RISOLTO senza graffe + nome tecnico + Rimuovi',
-        advText.includes(`127.0.0.1:${mcpPort}/plugins/mattermost-ai/mcp-server/mcp`) && !advText.includes('{mattermost_host}') &&
-        advText.includes(MATTERMOST_NAME) && advText.includes('Rimuovi') && advText.includes('I token stanno cifrati'), '')
-      // «Rimuovi» con conferma (il bottone rosso non disinstalla subito)
+      // R4 anche sulla riga CONNESSA: logo o iniziale «M» e la riga grigia
+      // «Server MCP · …» (mai «Diretta»)
+      check('oauth: R4 la riga del server COLLEGATO ha il logo o l\'iniziale «M» e la riga grigia «Server MCP · registro MCP · <nome tecnico>» (mai «Diretta»)',
+        rowCon.found === true && identityOk(rowCon) && rowCon.gray === `Server MCP · registro MCP · ${MATTERMOST_NAME}` && !rowCon.text.includes('Diretta'), JSON.stringify(rowCon).slice(0, 200))
+      await scrollIntoView(r.pageEval, `document.querySelector('${rowSel(idCon)}')`)
+      await sleep(300)
+      await r.shot('plugin-riga-collegata-1440-chiaro.png')
+      // la scheda del server collegato (PL2), «Account e bot»: «quali bot lo
+      // usano, con un interruttore per bot (enabledFor)»; PP4: «prima riga
+      // «Tutti i bot» con l'interruttore, poi un bot per riga»
+      await r.pageEval(`document.querySelector('${rowSel(idCon)}')?.click(); return 'riga'`)
+      const schedaAperta = await r.waitDom(`!!document.querySelector('${PLUGIN_CARD}')`, 8000) && await pluginCardTab(r, 'Account e bot') &&
+        await r.waitDom(`!!document.querySelector('${PLUGIN_CARD} [data-testid="plugin-card-bots"] button[role="switch"][aria-label="Tutti i bot"]')`, 8000)
+      const accountText = await r.pageEval(`return document.querySelector('${PLUGIN_CARD} [data-testid="plugin-accounts"]')?.textContent ?? ''`)
+      check('oauth: M6.2 la scheda del server collegato, «Account e bot»: il gruppo «Bot che lo usano» con «Tutti i bot»',
+        schedaAperta === true && accountText.includes('Bot che lo usano') && accountText.includes('Tutti i bot'), JSON.stringify({ schedaAperta, account: accountText.slice(0, 160) }))
+      // R5: nella scheda collegata NON c'è «Nessuna configurazione in attesa.»
+      // (lo diceva quando era già collegato) — e, com'è la lista, lo stato in
+      // parole solo quando non va (PP4)
+      const schedaText0 = await cardText(r)
+      const statoInParole = await r.pageEval(`return !!document.querySelector('${PLUGIN_CARD} [data-testid="plugin-card-state"], ${PLUGIN_CARD} [data-testid="plugin-card-why"]')`)
+      check('oauth: R5 la scheda collegata NON dice «Nessuna configurazione in attesa.» (né altre parole di stato: PP4)',
+        !schedaText0.includes('Nessuna configurazione in attesa') && statoInParole === false, schedaText0.slice(0, 80))
+      // Ciò che stava in «Avanzate» oggi sono i fatti della Panoramica (PL2:
+      // «SOLO i fatti» — la strada «col comando o l'indirizzo», «i segreti
+      // stanno cifrati sul tuo Mac»): l'indirizzo RISOLTO, senza graffe; il
+      // nome tecnico sta nella riga grigia della testata (controllato sopra)
+      await pluginCardTab(r, 'Panoramica')
+      const overview = await r.pageEval(`return document.querySelector('${PLUGIN_CARD} [data-testid="plugin-overview"]')?.textContent ?? ''`)
+      check('oauth: M6.2 la Panoramica mostra l\'indirizzo RISOLTO senza graffe e «i segreti stanno cifrati sul tuo Mac»',
+        overview.includes(`127.0.0.1:${mcpPort}/plugins/mattermost-ai/mcp-server/mcp`) && !overview.includes('{mattermost_host}') &&
+        overview.includes('i segreti stanno cifrati sul tuo Mac'), overview.slice(0, 200))
+      // «Rimuovi» con conferma (il bottone rosso non disinstalla subito): il
+      // menu ⋯ della testata (PP4: «Rimuovi/Scollega con conferma») e, in
+      // fondo ad «Account e bot», lo stesso testo rosso (PP2, punto 4)
       const confirmShown = await r.pageEval(`
-        const btn = [...document.querySelectorAll('[data-testid="server-sheet"] button')].find((b) => b.textContent.trim() === 'Rimuovi')
+        const voci = () => [...document.querySelectorAll('[data-testid="plugin-card-menu"] [role="menuitem"]')]
+        document.querySelector('[data-testid="plugin-card-menu-trigger"]')?.click()
+        await new Promise((res) => setTimeout(res, 250))
+        const btn = voci().find((b) => b.textContent.trim() === 'Rimuovi')
         if (!btn) return 'no bottone'
         btn.click(); await new Promise((res) => setTimeout(res, 300))
-        return [...document.querySelectorAll('[data-testid="server-sheet"] button')].some((b) => b.textContent.trim() === 'Rimuovi davvero') ? 'conferma' : 'subito'
+        const conferma = document.querySelector('[data-testid="plugin-card-remove-confirm"]')?.textContent.trim() === 'Rimuovi davvero'
+        const inFondo = document.querySelector('[data-testid="plugin-card-remove-bottom"]')?.textContent.trim() === 'Rimuovi davvero'
+        return conferma ? (inFondo ? 'conferma+in fondo' : 'conferma') : 'subito'
       `)
-      check('oauth: M6.2 «Rimuovi» chiede conferma («Rimuovi davvero»)', confirmShown === 'conferma', confirmShown)
-      // la matrice del foglio: si RIAPRE pulito (Avanzate CHIUSO e «Rimuovi»
-      // normale, com'è all'apertura) — chiaro e scuro, 1440 e 900, con la
-      // MISURA R2 dell'interruttore (stessa riga del nome) a OGNI larghezza
-      await closeSheetOverlay(r)
-      await r.pageEval(`document.querySelector('[data-testid^="server-row-"]')?.click(); return 'riga'`)
-      await r.waitDom(`!!document.querySelector('[data-testid="server-sheet"]')`, 8000)
+      check('oauth: M6.2 «Rimuovi» chiede conferma («Rimuovi davvero»: nel menu ⋯ e in fondo alla scheda)', confirmShown === 'conferma+in fondo', confirmShown)
+      // si annulla (il server resta) e la scheda torna com'era all'apertura
+      await r.pageEval(`document.querySelector('[data-testid="plugin-card-remove-cancel"]')?.click(); return 'annullato'`)
+      await sleep(300)
+      // la matrice della scheda: «Account e bot», chiaro e scuro, 1440 e 900,
+      // con la MISURA R2 dell'interruttore (stessa riga del nome) a OGNI
+      // larghezza chiara
+      await pluginCardTab(r, 'Account e bot')
       for (const [w, dark] of [[1440, false], [1440, true], [900, false], [900, true]]) {
         await r.setWindowWidth(w)
         await setDark(r.pageEval, dark)
-        await scrollIntoView(r.pageEval, `document.querySelector('[data-testid="server-sheet"]')`)
-        await sheetToTop(r.pageEval)
+        await cardToTop(r)
         await sleep(350)
-        await r.shot(`foglio-collegato-${w}-${dark ? 'scuro' : 'chiaro'}.png`)
-        if (!dark) await toggleSameRowCheck(r)
+        await r.shot(`scheda-collegata-${w}-${dark ? 'scuro' : 'chiaro'}.png`)
+        if (!dark) await toggleSameRowCheck(r, w)
       }
       await setDark(r.pageEval, false)
       await r.setWindowWidth(1440)
+      await closePluginCard(r)
     }
-    await closeAppWindow(r)
+    // la tabella «Collegati» (PL3): la colonna «Stato» del server
+    let statoCell = null
+    if (openedCon) {
+      await r.pageEval(`[...document.querySelectorAll('[data-testid="plugin-segments"] [role="tab"]')].find((x) => x.textContent.trim().startsWith('Collegati'))?.click(); return 'segmento'`)
+      if (await r.waitDom(`!!document.querySelector('[data-testid="plugin-connected-row-server:${idCon}"]')`, 8000)) statoCell = await connectedCell(r, idCon, 'Stato')
+    }
+    check(`${mode}: M6.1 la tabella «Collegati» dice «attivo» nella colonna Stato del server`, statoCell === 'attivo', String(statoCell))
+    await closePluginPage(r, bot.name)
     return { r, main, bot }
   } catch (e) {
     failures++
@@ -1004,8 +1172,9 @@ try {
       await n.waitDom(`${CARD}.textContent.includes('Aggiungi server MCP: Notion')`, 30_000))
     await clickText(n.pageEval, 'Aggiungi', 'button', true)
     // niente variabili: il server parte SUBITO e la card si chiude collegata
+    // (K2, 06998fec8: la card chiusa è `mcp-server-card`)
     check('R1 la voce del registro si installa e collega (card collegata)',
-      await n.waitDom(`!!document.querySelector('[data-testid="mcp-card-connected"]')`, 30_000))
+      await n.waitDom(`!!(${CLOSED_CARD})`, 30_000))
     // il bot riceve CONNECTOR_CONNECTED col prefisso notion-2
     const notify = await (async () => {
       for (let i = 0; i < 40; i++) {
@@ -1105,37 +1274,70 @@ try {
         }
         return false
       })())
-    // la riga della finestra App: «Da completare» (arancione), MAI «Connessa»
-    check('M7/M6.1 la riga della fixture dice «Da completare», non «Connessa»',
-      await openAppWindow(f) && await f.waitDom(`!!document.querySelector('[data-testid="server-status-setup"]')`, 10_000))
+    // la riga della fixture nella pagina Plugin (PL7: la finestra App non c'è
+    // più; PL1 «I tuoi»; PP4: la parola con la sua azione quando non va — e
+    // quando tutto va nessuna parola, con l'interruttore): «da completare ·
+    // Completa», mai una riga collegata
+    const openedFx = (await openPluginPage(f)) && await f.waitDom(`!!document.querySelector('${rowSel(oldServer.id)}')`, 10_000)
+    const rowFx = openedFx ? await readServerRow(f, oldServer.id) : { found: false }
+    check('M7/M6.1 la riga della fixture in «I tuoi» dice «da completare · Completa», non è una riga collegata (PP4)',
+      rowFx.found === true && rowFx.state === 'da completare · Completa' && rowFx.action === 'Completa' && rowFx.toggle === null, JSON.stringify(rowFx).slice(0, 200))
+    // la fixture DOPO la migrazione, aperta e mostrata (M7): la sua scheda
+    // (PL2), com'era prima della connessione — il nome tecnico e lo stato
+    // «da completare» — in chiaro e scuro
+    await f.pageEval(`document.querySelector('${rowSel(oldServer.id)}')?.click(); return 'riga'`)
+    const apertaFx = await f.waitDom(`!!document.querySelector('${PLUGIN_CARD} [data-testid="plugin-card-head"] h1')`, 8000)
+    const nomeFx = apertaFx ? await f.pageEval(`return document.querySelector('[data-testid="plugin-card-head"] h1')?.textContent.trim() ?? null`) : null
+    const statoFx = await f.pageEval(`return document.querySelector('[data-testid="plugin-card-state"]')?.textContent.trim() ?? null`)
+    check('M7 la scheda della fixture si apre dalla riga, com\'era prima della connessione: il nome tecnico e lo stato «da completare»',
+      nomeFx === oldServer.name && statoFx === 'da completare', JSON.stringify({ nome: nomeFx, stato: statoFx }))
+    await cardToTop(f)
     await sleep(400)
-    // il foglio: le variabili si rileggono dalla voce del registro (descrizione VERA)
-    await f.pageEval(`document.querySelector('[data-testid^="server-row-"]')?.click(); return 'riga'`)
-    check('M7/M3 il foglio della fixture rilegge le variabili dal registro (descrizione e placeholder veri)',
-      await f.waitDom(`!!document.querySelector('[data-testid="server-sheet-setup"] [data-testid="setup-field-mattermost_host"][placeholder="chat.example.com"]')`, 15_000) &&
-      (await f.pageEval(`return document.querySelector('[data-testid="server-sheet"]').textContent`)).includes('Hostname of your own Mattermost server'))
-    await scrollIntoView(f.pageEval, `document.querySelector('[data-testid="server-sheet"]')`)
-    await sheetToTop(f.pageEval)
-    await sleep(400)
-    await f.shot('m7-fixture-foglio-1440-chiaro.png')
+    await f.shot('m7-fixture-scheda-1440-chiaro.png')
     await setDark(f.pageEval, true)
-    await sheetToTop(f.pageEval)
-    await f.shot('m7-fixture-foglio-1440-scuro.png')
+    // il tema scuro deve ASSESTARSI: 250 ms possono bastare a metà transizione
+    await sleep(900)
+    await cardToTop(f)
+    await f.shot('m7-fixture-scheda-1440-scuro.png')
     await setDark(f.pageEval, false)
+    await closePluginCard(f)
+    // ---- FERMATI QUI (tappa 2d, 4/12). I controlli qui sotto guardavano il FOGLIO
+    // del server col suo modulo e sono RIPORTATI al dettaglio di oggi — la scheda
+    // del plugin — con i selettori di oggi: per questo sono ROSSI. La scheda non
+    // monta il modulo: dalla riga «da completare · Completa» si apre «Account e
+    // bot», senza il campo dell'indirizzo; il foglio non c'è più (PL7, 0e34fab1f;
+    // C0, 16cd3811e: «il modulo di configurazione — che è VIVO: lo usa la card MCP
+    // in chat») e il modulo vive solo nella card in chat. Dove si completa un
+    // server DALLA PAGINA non lo dice nessuna decisione scritta: è il revisore a
+    // decidere (difetto da correggere, oppure controlli da togliere con una
+    // decisione). Fino ad allora restano qui, com'erano nel significato. ----
+    // il dettaglio della fixture: le variabili si rileggono dalla voce del registro (descrizione VERA)
+    await f.pageEval(`document.querySelector('${rowSel(oldServer.id)}')?.click(); return 'riga'`)
+    check('M7/M3 la scheda della fixture rilegge le variabili dal registro (descrizione e placeholder veri)',
+      await f.waitDom(`!!document.querySelector('${PLUGIN_CARD} [data-testid="setup-field-mattermost_host"][placeholder="chat.example.com"]')`, 15_000) &&
+      (await f.pageEval(`return document.querySelector('${PLUGIN_CARD}').textContent`)).includes('Hostname of your own Mattermost server'))
     // ============ R1 alla prova VIVA: la migrazione congela lo slug di oggi
     // (44 caratteri, NON tagliato) e la rinomina M7.3 (nome tecnico → titolo
     // «Mattermost») NON cambia i nomi degli strumenti ============
-    await setInput(f.pageEval, '[data-testid="server-sheet"] [data-testid="setup-field-mattermost_host"]', `127.0.0.1:${mcpPort}`)
-    await sleep(300)
-    // il server della fixture aveva scelto il token (auth headers): il modulo
-    // lo chiede subito (l'header si rilegge dalla voce del registro, il server
-    // di prima di M1 non ha headerTemplates) — l'utente scrive SOLO il valore
-    await setInput(f.pageEval, '[data-testid="server-sheet"] [data-testid="setup-token-authorization"]', STATIC_TOKEN)
-    await sleep(300)
-    await clickText(f.pageEval, 'Collega', '[data-testid="server-sheet"] [data-testid="setup-connect"]', true)
-    check('R1/M7 la fixture si collega dal foglio (stato «Connessa», header «Bearer <token>» al finto)',
-      await f.waitDom(`!!document.querySelector('[data-testid="server-sheet-connected"]')`, 40_000) &&
-      mcpState.authorizations.some((a) => a === `Bearer ${STATIC_TOKEN}`))
+    // il gesto dell'utente sul modulo, se la scheda lo mostra: l'indirizzo e il
+    // token (il server della fixture aveva scelto il token: auth headers — il
+    // modulo lo chiede subito, l'utente scrive SOLO il valore), poi «Collega».
+    // L'header si cerca fra quelli arrivati DOPO: nella corsa intera anche la
+    // corsa token ne manda uno uguale al finto
+    const authsFx = mcpState.authorizations.length
+    const moduloFx = await f.pageEval(`return !!document.querySelector('${PLUGIN_CARD} [data-testid="setup-connect"]')`)
+    if (moduloFx) {
+      await setInput(f.pageEval, `${PLUGIN_CARD} [data-testid="setup-field-mattermost_host"]`, `127.0.0.1:${mcpPort}`)
+      await sleep(300)
+      await setInput(f.pageEval, `${PLUGIN_CARD} [data-testid="setup-token-authorization"]`, STATIC_TOKEN)
+      await sleep(300)
+      await clickText(f.pageEval, 'Collega', `${PLUGIN_CARD} [data-testid="setup-connect"]`, true)
+    }
+    // lo stato «Connessa» di prima, nella scheda di oggi: nessuna parola di stato (PP4: lo stato in parole solo quando non va)
+    check('R1/M7 la fixture si collega dalla scheda (nessuna parola di stato, header «Bearer <token>» al finto)',
+      moduloFx === true && await f.waitDom(`!!document.querySelector('${PLUGIN_CARD}') && !document.querySelector('${PLUGIN_CARD} [data-testid="plugin-card-state"]')`, 40_000) &&
+      mcpState.authorizations.slice(authsFx).some((a) => a === `Bearer ${STATIC_TOKEN}`),
+      JSON.stringify({ modulo: moduloFx, header: mcpState.authorizations.slice(authsFx) }).slice(0, 200))
     const afterFix = await (async () => {
       for (let i = 0; i < 20; i++) {
         const servers = await f.rpc('mcpList()')
@@ -1152,6 +1354,8 @@ try {
       Boolean(fixTest?.tools?.some((t) => t === 'mcp__io-github-mattermost-mattermost-plugin-agents__mattermost_search')) &&
       !(fixTest?.tools ?? []).some((t) => t.startsWith('mcp__mattermost__')),
         JSON.stringify(fixTest?.tools ?? fixTest).slice(0, 160))
+    await closePluginCard(f)
+    await closePluginPage(f, bot.name)
   } catch (e) {
     failures++
     console.error('\n[sonda] ERRORE (fixture):', e.message ?? e)
