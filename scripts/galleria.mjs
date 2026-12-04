@@ -27,6 +27,11 @@
 //   · la scala del dispositivo forzata a 1 (--force-device-scale-factor=1, in
 //     lib/galleria-interruttori.mjs): la cattura non dipende dallo schermo
 //     collegato (fase prove-rilascio, tappa 1c);
+//   · le barre di scorrimento CLASSICHE sempre (--disable-features=
+//     OverlayScrollbar, nella stessa lista), verificate nella pagina prima
+//     della prima scena: una textarea senza larghezza riserva alla barra 15 px
+//     con le classiche e 16 con quelle a sovrapposizione, e lo stile lo decide
+//     macOS dal mouse collegato (fase prove-rilascio, tappa 1e);
 //   · se un pezzo resta variabile si MASCHERA (MASCHERE qui sotto) — un
 //     selettore coperto da un rettangolo pieno prima del confronto, col
 //     motivo scritto accanto; le maschere sono elencate nel REPORT.
@@ -63,7 +68,7 @@ import { mkdirSync, writeFileSync, existsSync, copyFileSync, readFileSync, readd
 import { join, resolve } from 'node:path'
 import { avviaSonda, ROOT, messaggioTentativiLocali } from './lib/sonda.mjs'
 import { applicaApprovazione, pianoApprovazione } from './lib/galleria-approva.mjs'
-import { INTERRUTTORI_GALLERIA } from './lib/galleria-interruttori.mjs'
+import { INTERRUTTORI_GALLERIA, SPESSORE_BARRA_CLASSICA, controlloBarreClassiche, leggiSpessoreBarra } from './lib/galleria-interruttori.mjs'
 import { confrontaPng, scriviPng, testoEsito } from './lib/galleria-confronto.mjs'
 import { ENTRO_FERMA, ENTRO_FUOCO, TENTATIVI_SCATTO, attendiFuocoFermo, attendiScenaFerma, azzeraFuoco, esitoFuoco, esitoScatto, leggiFirma, leggiFuoco, riproduttoreFocus } from './lib/galleria-ferma.mjs'
 import { PAGES, GALLERIA_PAGES, NOMI, preparaDeterministica, closeOverlays, openPage, openOverlay, ISTANTE_FERMO } from './lib/scene.mjs'
@@ -761,6 +766,20 @@ try {
     await s.eval(`(() => { if (document.getElementById('galleria-modulo-css')) return true; const st = document.createElement('style'); st.id = 'galleria-modulo-css'; st.textContent = ${JSON.stringify('CSS_PLACEHOLDER')}; document.head.appendChild(st); return true })()`)
   }
   log('pagina su; orologio fermo, animazioni spente' + (RIPRODUCI_FOCUS ? ' · RIPRODUTTORE della corsa del focus ACCESO (--riproduci-focus)' : ''))
+  // fase prove-rilascio (tappa 1e): le barre di scorrimento CLASSICHE, verificate
+  // NELLA PAGINA prima della prima scena. Il 4/12 componenti-modulo è uscita
+  // diversa con lo stesso codice e la stessa build: alle 13:11:27 il mouse si è
+  // scollegato e macOS è passato dalle barre classiche a quelle a
+  // sovrapposizione — Blink riserva alla barra, nella larghezza che dà a una
+  // textarea dai cols, 15 px con le classiche e 16 con le altre (181 → 182).
+  // L'interruttore è in lib/galleria-interruttori.mjs; qui si VERIFICA che
+  // abbia fatto effetto (la lista può restare giusta mentre un Electron nuovo
+  // smette di onorarla): con le barre sbagliate non si cattura niente
+  {
+    const barre = controlloBarreClassiche(await leggiSpessoreBarra(s))
+    if (barre) throw new Error(barre)
+    log(`barre di scorrimento classiche: verificate nella pagina (una barra vera occupa ${SPESSORE_BARRA_CLASSICA} px)`)
+  }
 
   // I1: da qui in poi OGNI momento della corsa ha un nome — il registro dell'app
   // lo allega a una connessione verso i servizi locali veri
