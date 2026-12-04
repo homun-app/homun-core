@@ -7,7 +7,7 @@
 // design, in scripts/lib/scene.mjs, più la pagina dei componenti di F2), le
 // cattura via CDP e le confronta con le immagini approvate.
 //
-//   node scripts/galleria.mjs [--solo id1,id2] [--approva id1,id2|tutte] [--esatto]
+//   node scripts/galleria.mjs [--solo id1,id2] [--approva id1,id2|tutte] [--esatto] [--riproduci-focus]
 //
 // Determinismo (la condizione perché il confronto abbia senso):
 //   · orologio fermo nel renderer (Date e Date.now fissati a 2026-11-20T10:00:00Z);
@@ -34,6 +34,11 @@
 // .diff/index.html; la riga dice «diversa N px (+M di antialiasing)».
 // --esatto: il confronto di prima (magick compare -metric AE -fuzz 1%),
 // invariato, per chi lo vuole.
+// --riproduci-focus: il RIPRODUTTORE della corsa del focus (lib/galleria-ferma.mjs):
+//   in ogni documento nuovo il main si intasa quando la chat monta, così il
+//   clic del setup («Chiudi il pannello») cade mentre l'init del renderer sta
+//   ancora leggendo ui.rightPanel — e il pannello si riapre sempre (il 4/12,
+//   senza: 0 su 24; con: 10 su 10 chat-chiaro diversa, l'anello sul bottone).
 // Esce con 1 se una scena è diversa, manca, o è nuova senza immagine approvata.
 // NON si approva mai in automatico: --approva copia e STAMPA l'elenco delle
 // scene, che va in un commit con il motivo.
@@ -52,7 +57,7 @@ import { avviaSonda, ROOT, messaggioTentativiLocali } from './lib/sonda.mjs'
 import { applicaApprovazione, pianoApprovazione } from './lib/galleria-approva.mjs'
 import { INTERRUTTORI_GALLERIA } from './lib/galleria-interruttori.mjs'
 import { confrontaPng, scriviPng, testoEsito } from './lib/galleria-confronto.mjs'
-import { ENTRO_FERMA, TENTATIVI_SCATTO, attendiScenaFerma, esitoScatto, leggiFirma } from './lib/galleria-ferma.mjs'
+import { ENTRO_FERMA, TENTATIVI_SCATTO, attendiScenaFerma, esitoScatto, leggiFirma, riproduttoreFocus } from './lib/galleria-ferma.mjs'
 import { PAGES, GALLERIA_PAGES, NOMI, preparaDeterministica, closeOverlays, openPage, openOverlay, ISTANTE_FERMO } from './lib/scene.mjs'
 import { modelloFinto } from './lib/modello-finto.mjs'
 import { MODELLI_OLLAMA_FINTO, ollamaFinto } from './lib/servizio-locale-finto.mjs'
@@ -75,6 +80,9 @@ const APPROVA = argValue('--approva')
 const approvaSet = APPROVA === 'tutte' ? 'tutte' : APPROVA?.split(',').map((x) => x.trim()).filter(Boolean) ?? null
 // --esatto: il confronto di PRIMA (magick compare -metric AE -fuzz 1%) al posto di quello nuovo
 const ESATTO = argv.includes('--esatto')
+// il RIPRODUTTORE della corsa del focus (lib/galleria-ferma.mjs): l'init del
+// renderer riapre il pannello che il setup ha appena chiuso, sempre
+const RIPRODUCI_FOCUS = argv.includes('--riproduci-focus')
 
 // --foglio: il FOGLIO DI CONTROLLO delle approvate — tutte in miniatura a
 // gruppi (coi nomi), il click apre l'immagine intera. Serve a GUARDARSELE
@@ -715,14 +723,14 @@ try {
     interruttoriChromium: INTERRUTTORI_GALLERIA,
     foglioGalleria: true,
     // il nome del modulo lo sa SOLO chi avvia la galleria: il bundle resta senza marcatore
-    scriptAvvio: [`window.__galleriaUrl = 'homun://app/${MODULO}'`],
+    scriptAvvio: [...(RIPRODUCI_FOCUS ? [`(${riproduttoreFocus.toString()})()`] : []), `window.__galleriaUrl = 'homun://app/${MODULO}'`],
     log
   })
   await s.avvia()
   if (cssModulo) {
     await s.eval(`(() => { if (document.getElementById('galleria-modulo-css')) return true; const st = document.createElement('style'); st.id = 'galleria-modulo-css'; st.textContent = ${JSON.stringify('CSS_PLACEHOLDER')}; document.head.appendChild(st); return true })()`)
   }
-  log('pagina su; orologio fermo, animazioni spente')
+  log('pagina su; orologio fermo, animazioni spente' + (RIPRODUCI_FOCUS ? ' · RIPRODUTTORE della corsa del focus ACCESO (--riproduci-focus)' : ''))
 
   // I1: da qui in poi OGNI momento della corsa ha un nome — il registro dell'app
   // lo allega a una connessione verso i servizi locali veri

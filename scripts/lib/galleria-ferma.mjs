@@ -35,6 +35,39 @@
 // Le due funzioni che girano NELLA PAGINA (firmaFerma, attendiFermaInPagina)
 // vi entrano con toString(): non chiamano niente di questo modulo.
 
+// ---- IL RIPRODUTTORE della corsa del focus (fase prove-rilascio, tappa 1d) ----
+//
+// Il difetto, intermittente nella galleria intera (171 uguali · 1 diversa:
+// chat-chiaro con l'anello di :focus-visible sul bottone «Mostra il pannello
+// del bot»), lo dà una CORSA tra il setup deterministico e l'init del
+// renderer, non il focus azzerato troppo presto. All'avvio il pannello del
+// bot è APERTO (ui.rightPanel non è mai stato scritto: vale il default true)
+// e l'init lo RILEGGE dal main (store.ts, init: settingsGet('ui.rightPanel')
+// → set) poco DOPO che la chat è montata. Il setup, appena il compositore
+// compare, clicca «Chiudi il pannello»: se il clic cade mentre quella lettura
+// è in volo, l'init riapplica il valore vecchio e il pannello si RIAPRE. La
+// scena dopo lo trova aperto: lo chiude closeOverlays, DOPO l'azzero del
+// focus, e requestPanelFocusRestore mette il fuoco sul suo bottone — l'anello
+// entra nella cattura. Con un main ozioso la finestra dura meno di un
+// millisecondo (0 su 24 il 4/12: 20 con --solo attivita,chat e 4 con --solo
+// chat); col Mac carico si allarga e la corsa si perde una volta su pochi.
+//
+// Con --riproduci-focus questo foglio entra in OGNI documento nuovo: quando la
+// chat monta, manda al main quattromila letture degli agenti tutte in volo.
+// Ristrette in quell'istante, le risposte del main arrivano così: la lettura
+// di ui.rightPanel è partita (dietro le quattromila) PRIMA del clic del setup,
+// e la sua risposta arriva DOPO. L'init riapre il pannello sempre: il 4/12,
+// `node scripts/galleria.mjs --solo chat --riproduci-focus` ha dato chat-chiaro
+// diversa 10 volte su 10 (l'anello, 233 px veri) prima della correzione.
+export function riproduttoreFocus() {
+  const o = new MutationObserver(() => {
+    if (!document.querySelector('form textarea')) return
+    o.disconnect()
+    for (let i = 0; i < 4000; i++) window.sandbot?.listAgents?.()?.catch(() => {})
+  })
+  o.observe(document, { childList: true, subtree: true })
+}
+
 export const ENTRO_FERMA = 4_000
 export const TENTATIVI_SCATTO = 3
 
