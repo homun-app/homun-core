@@ -59,10 +59,13 @@ describe('font-metriche: i woff2 VERI del pacchetto (valori letti a mano)', () =
     expect(tabelle.get('glyf')?.length).toBeGreaterThan(0)
   })
 
-  it('overrideFont: le percentuali di unitsPerEm del CSS Fonts 4, da hhea o da OS/2 typo', () => {
+  it('overrideFont: le percentuali di unitsPerEm del CSS Fonts 4, da hhea o da OS/2 typo — il discendente POSITIVO, come vuole il CSS', () => {
     const figtree = leggiMetricheFont(vero('figtree', 'figtree-latin-wght-normal.woff2'))
-    expect(overrideFont(figtree, 'hhea')).toEqual({ ascent: 95, descent: -25, lineGap: 0 })
-    expect(overrideFont(figtree, 'typo')).toEqual({ ascent: 95, descent: -25, lineGap: 0 })
+    expect(overrideFont(figtree, 'hhea')).toEqual({ ascent: 95, descent: 25, lineGap: 0 })
+    expect(overrideFont(figtree, 'typo')).toEqual({ ascent: 95, descent: 25, lineGap: 0 })
+    // nel font il discendente è negativo; «descent-override: -25%» non è valido e il sistema lo scarta
+    expect(figtree.hhea.descender).toBe(-250)
+    expect(overrideFont(leggiMetricheFont(vero('bricolage-grotesque', 'bricolage-grotesque-latin-wght-normal.woff2')))).toEqual({ ascent: 93, descent: 27, lineGap: 0 })
     expect(() => overrideFont(figtree, 'win' as never)).toThrow(/hhea|typo/)
   })
 })
