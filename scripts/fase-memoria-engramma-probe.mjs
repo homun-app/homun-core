@@ -20,6 +20,7 @@ import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync, readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { saltaGuida } from './lib/primo-avvio.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const TMP = mkdtempSync('/var/folders/nb/r6fbsdsn3z58bkbb9w55nn780000gn/T/sandbot-fase-memoria-engramma-')
@@ -240,6 +241,8 @@ try {
   const bot = agents0[0]
   if (!bot) throw new Error('nessun bot (onboarding?)')
   await rpc(`updateAgent(${JSON.stringify(bot.id)}, ${JSON.stringify({ providerId: 'finto', model: 'finto' })})`)
+  // la GUIDA del primo avvio si chiude saltando i passi. PR2 (fase prove-rilascio, 4/12): dal 12/11 (OA2, fase onboarding-a, commit 060c89ccb: «Prepariamo Homun») la guida è un flusso a passi che COPRE l'app — sotto non c'è compositore — e la sonda (del 9/11) si fermava al primo invio con «compositore non trovato»: la guida era ancora al passo «Tu». Il ciclo è quello di closeGuide (lib/primo-avvio.mjs): si usa, non si copia
+  if (!(await saltaGuida(page))) throw new Error('la guida non si è chiusa: la chat (il compositore) non compare')
 
   // ---- 1. migrazione di una cartella copiata ----
   log('M8.1 migrazione: scrivo i file della memoria a file (fase 4) e riavvio il demone')

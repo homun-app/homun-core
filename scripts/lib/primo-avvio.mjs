@@ -407,20 +407,44 @@ export async function rpcOn(cdp, callExpr) {
 /** True quando la chat è a schermo (il campo di scrittura): la guida è chiusa. */
 export const chatIsUp = (cdp) => pageEval(cdp, 'return !!document.querySelector(\'form textarea\')').catch(() => false)
 
+/** I passi della guida iniziale, nell'ordine in cui si saltano. */
+export const PASSI_GUIDA = ['welcome', 'model', 'computer', 'approvals']
+
+/**
+ * Chiude la guida del primo avvio saltando i passi via RPC, finché la chat
+ * non compare. Lo stato (provider, modello, computer) lo prepara chi chiama:
+ * la guida non controlla nulla. `cdp` è un client CDP qualsiasi con `send`
+ * (l'openCdp di questo modulo o quello di una sonda). Fino a `passate`
+ * passate dei quattro passi: la prima può arrivare prima che lo stato
+ * dell'onboarding sia pronto. Torna true con la chat a schermo, false dopo
+ * l'ultima passata (decide chi chiama: di solito è l'errore della corsa).
+ *
+ * PR2 (fase prove-rilascio, 4/12): il ciclo stava solo dentro closeGuide.
+ * Dal 12/11 (OA2, fase onboarding-a, commit 060c89ccb: «Prepariamo Homun», un
+ * flusso a passi che COPRE l'app) sotto la guida non c'è compositore, e le
+ * sonde che preparano l'app solo via RPC (fase-memoria-engramma,
+ * fase-memoria-engramma-correzioni, fase-mcp-setup: scritte il 5/11 e il 9/11)
+ * si fermavano con «compositore non trovato» — la guida era ancora al passo
+ * «Tu». Da qui lo usano, senza una copia del ciclo per sonda.
+ */
+export async function saltaGuida(cdp, { passate = 5, pausaMs = 500 } = {}) {
+  for (let round = 0; round < passate; round++) {
+    for (const step of PASSI_GUIDA) {
+      await rpcOn(cdp, `onboardingAdvance(${JSON.stringify(step)}, 'skipped')`).catch(() => undefined)
+      await sleep(pausaMs)
+    }
+    if (await chatIsUp(cdp)) return true
+  }
+  return false
+}
+
 /**
  * Chiude la guida del primo avvio dal renderer (provider finto, un bot):
- * RPC con retry, finché la chat non compare.
+ * RPC con retry, poi la guida saltata (saltaGuida) finché la chat non compare.
  */
 export async function closeGuide(cdp, providerPort) {
   await rpcOn(cdp, `saveProvider(${JSON.stringify({ id: 'finto', name: 'Finto locale', kind: 'openai-compatible', baseUrl: `http://127.0.0.1:${providerPort}/v1`, enabled: true })})`)
   await rpcOn(cdp, `settingsSet(${JSON.stringify('models.main')}, ${JSON.stringify({ providerId: 'finto', model: 'finto', thinking: null })})`)
   await rpcOn(cdp, `settingsSet(${JSON.stringify('sandbox.mode')}, ${JSON.stringify('host')})`).catch(() => undefined)
-  for (let round = 0; round < 5; round++) {
-    for (const step of ['welcome', 'model', 'computer', 'approvals']) {
-      await rpcOn(cdp, `onboardingAdvance(${JSON.stringify(step)}, 'skipped')`).catch(() => undefined)
-      await sleep(500)
-    }
-    if (await chatIsUp(cdp)) return true
-  }
-  return false
+  return saltaGuida(cdp)
 }

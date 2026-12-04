@@ -58,6 +58,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { mkdtempSync, rmSync, readFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { findProbeDaemons, stopProbeDaemons } from './lib/probe-daemons.mjs'
+import { saltaGuida } from './lib/primo-avvio.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
 // Vincoli della fase: temporanei SOLO con mkdtemp nella cartella indicata
@@ -524,8 +525,13 @@ const setupBot = async (r) => {
   if (!bot) throw new Error('nessun bot (onboarding?)')
   await r.rpc(`updateAgent(${JSON.stringify(bot.id)}, ${JSON.stringify({ providerId: 'finto', model: 'finto' })})`)
   await r.rpc(`settingsSet(${JSON.stringify('models.main')}, ${JSON.stringify({ providerId: 'finto', model: 'finto', thinking: null })})`)
+  // la GUIDA del primo avvio si chiude saltando i passi. PR2 (fase prove-rilascio, 4/12): dal 12/11 (OA2, fase onboarding-a, commit 060c89ccb: «Prepariamo Homun») la guida è un flusso a passi che COPRE l'app — sotto non c'è compositore — e la sonda (del 5/11) cadeva al primo invio con «compositore non trovato» (e nel reload l'attesa qui sotto scadeva in silenzio): la guida era ancora al passo «Tu». Il ciclo è quello di closeGuide (lib/primo-avvio.mjs): si usa, non si copia
+  if (!(await saltaGuida(r.page))) throw new Error('la guida non si è chiusa: la chat (il compositore) non compare')
   await r.page.send('Page.reload')
-  await r.waitDom(`typeof window.sandbot !== 'undefined' && !!document.querySelector('form textarea')`, 30_000)
+  // l'attesa del compositore dopo il reload ora si CONTROLLA: senza, un rosso qui arrivava come «compositore non trovato» al primo invio
+  if (!(await r.waitDom(`typeof window.sandbot !== 'undefined' && !!document.querySelector('form textarea')`, 30_000))) {
+    throw new Error('la chat (il compositore) non compare dopo il reload')
+  }
   await r.setWindowWidth(1440)
   return bot
 }
