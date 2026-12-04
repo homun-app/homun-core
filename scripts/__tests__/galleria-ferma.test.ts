@@ -5,8 +5,9 @@
 // CORPO (fermo per costruzione: è la finestra) per due frame, e non vedeva una
 // scena che si muoveva dopo. Qui la regola è PURA (scripts/lib/galleria-ferma.mjs)
 // e si prova con elementi, frame e orologio FINTI: niente app, niente cattura.
+// Tappa 1d (fase prove-rilascio): nella firma entra anche l'ELEMENTO A FUOCO.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { attendiFermaInPagina, esitoScatto, firmaFerma } from '../lib/galleria-ferma.mjs'
+import { attendiFermaInPagina, esitoScatto, firmaFerma, leggiFirma } from '../lib/galleria-ferma.mjs'
 
 // ---- gli elementi FINTI: quel poco che il lettore della firma tocca ----
 type Finto = {
@@ -115,6 +116,52 @@ describe('la firma di una scena che legge', () => {
     expect(leggi()).toMatch(/^radice 0,52,720,748 \| scorre 0,52,720,648 /)
     expect(leggi()).toContain('1200/648')
     expect(leggi()).toContain('ancora 100,600,400,80')
+  })
+})
+
+// ---- tappa 1d: l'ELEMENTO A FUOCO entra nella firma che la galleria legge ----
+// Il documento finto ha un CORPO (che non è mai «a fuoco») e un elemento a fuoco
+const CorpoAFC = (function A() {}) as unknown as Element
+type FintoConFuoco = Finto & { tagName: string; getAttribute: (n: string) => string | null; blur: () => void }
+const nome = (el: Finto, tagName: string, attrs: Record<string, string> = {}) => {
+  const f = el as FintoConFuoco
+  f.tagName = tagName
+  f.getAttribute = (n) => attrs[n] ?? null
+  f.blur = () => {}
+  return f
+}
+const documentoVero = Object.getOwnPropertyDescriptor(globalThis, 'document')
+// il documento finto: il corpo, l'elemento a fuoco, e la radice della scena per `querySelector('main')`
+const conDocumento = (aFuoco: Finto | null, radice: Finto | null = null) => {
+  Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: { body: CorpoAFC, activeElement: aFuoco ?? CorpoAFC, querySelector: (q: string) => (q === 'main' ? radice : null) } })
+}
+// la pagina finta valuta l'espressione come fa il motore (Runtime.evaluate: il corpo di una funzione async)
+const pagina = (): { eval: (expr: string) => Promise<unknown> } => ({ eval: (expr) => new Function(`return (async () => { ${expr} })()`)() as Promise<unknown> })
+const chat = { root: 'document.querySelector("main")', focus: 'document.querySelector("aside button[title]")' }
+afterEach(() => { if (documentoVero) Object.defineProperty(globalThis, 'document', documentoVero); else delete (globalThis as Record<string, unknown>).document })
+
+describe('la firma con l\'elemento a fuoco', () => {
+  it('finisce con «fuoco nessuno» quando nessun elemento è a fuoco (o lo è il corpo)', async () => {
+    conDocumento(null, scena().radice)
+    expect(await leggiFirma(pagina(), chat)).toMatch(/^radice 0,52,720,748 \| scorre .* \| fuoco nessuno$/)
+    conDocumento(CorpoAFC as unknown as Finto, scena().radice)
+    expect(await leggiFirma(pagina(), chat)).toMatch(/ \| fuoco nessuno$/)
+  })
+
+  it('dice QUALE elemento è a fuoco: un focus arrivato cambia la firma a geometria ferma', async () => {
+    const bottone = nome(elemento(), 'BUTTON', { 'aria-label': 'Mostra il pannello del bot' })
+    conDocumento(null, scena().radice)
+    const senza = String(await leggiFirma(pagina(), chat))
+    conDocumento(bottone, scena().radice)
+    const con = String(await leggiFirma(pagina(), chat))
+    expect(con).toMatch(/ \| fuoco button\[Mostra il pannello del bot\]$/)
+    expect(con.split(' | fuoco ')[0]).toBe(senza.split(' | fuoco ')[0])
+    expect(con).not.toBe(senza)
+  })
+
+  it('senza radice la firma resta null (mai «ferma»), focus o no', async () => {
+    conDocumento(nome(elemento(), 'BUTTON', { 'aria-label': 'x' }), null)
+    expect(await leggiFirma(pagina(), { root: 'null' })).toBeNull()
   })
 })
 

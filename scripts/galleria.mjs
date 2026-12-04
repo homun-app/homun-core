@@ -18,6 +18,12 @@
 //   · la SCENA FERMA prima dello scatto per le scene che leggono (fase
 //     cartelle-mac, tappa 7: lib/galleria-ferma.mjs) — la firma della scena
 //     uguale per due frame consecutivi, e uguale ancora SUBITO DOPO;
+//   · il FOCUS (fase prove-rilascio, tappa 1d): quello della scena passata si
+//     toglie a focus FERMO, dopo la chiusura di ciò che aveva aperto e prima
+//     di aprire la scena nuova — il fuoco lo decide la scena che si apre; e
+//     l'elemento a fuoco entra nella firma di OGNI scena, letta prima e dopo
+//     lo scatto; --riproduci-focus dà sempre la corsa che metteva l'anello
+//     di focus in chat-chiaro;
 //   · la scala del dispositivo forzata a 1 (--force-device-scale-factor=1, in
 //     lib/galleria-interruttori.mjs): la cattura non dipende dallo schermo
 //     collegato (fase prove-rilascio, tappa 1c);
@@ -39,6 +45,8 @@
 //   clic del setup («Chiudi il pannello») cade mentre l'init del renderer sta
 //   ancora leggendo ui.rightPanel — e il pannello si riapre sempre (il 4/12,
 //   senza: 0 su 24; con: 10 su 10 chat-chiaro diversa, l'anello sul bottone).
+//   Col focus tolto dopo la chiusura della scena passata (tappa 1d) lo stesso
+//   comando dà 10 su 10 uguali: la corsa c'è ancora, l'anello non entra più.
 // Esce con 1 se una scena è diversa, manca, o è nuova senza immagine approvata.
 // NON si approva mai in automatico: --approva copia e STAMPA l'elenco delle
 // scene, che va in un commit con il motivo.
@@ -57,7 +65,7 @@ import { avviaSonda, ROOT, messaggioTentativiLocali } from './lib/sonda.mjs'
 import { applicaApprovazione, pianoApprovazione } from './lib/galleria-approva.mjs'
 import { INTERRUTTORI_GALLERIA } from './lib/galleria-interruttori.mjs'
 import { confrontaPng, scriviPng, testoEsito } from './lib/galleria-confronto.mjs'
-import { ENTRO_FERMA, TENTATIVI_SCATTO, attendiScenaFerma, esitoScatto, leggiFirma, riproduttoreFocus } from './lib/galleria-ferma.mjs'
+import { ENTRO_FERMA, ENTRO_FUOCO, TENTATIVI_SCATTO, attendiFuocoFermo, attendiScenaFerma, azzeraFuoco, esitoFuoco, esitoScatto, leggiFirma, leggiFuoco, riproduttoreFocus } from './lib/galleria-ferma.mjs'
 import { PAGES, GALLERIA_PAGES, NOMI, preparaDeterministica, closeOverlays, openPage, openOverlay, ISTANTE_FERMO } from './lib/scene.mjs'
 import { modelloFinto } from './lib/modello-finto.mjs'
 import { MODELLI_OLLAMA_FINTO, ollamaFinto } from './lib/servizio-locale-finto.mjs'
@@ -361,11 +369,13 @@ const T0 = Date.now()
 const log = (...a) => console.log('[galleria]', `+${((Date.now() - T0) / 1000).toFixed(1)}s`, ...a)
 
 /**
- * La cattura di UNA combinazione: viewport, il focus azzerato (variante A,
- * sotto), tema, apertura della scena,
- * preparazione, maschere, screenshot + strip. I controlli delle maschere e
- * i tre controlli di fase linguaggio-ritocchi (controlliScena) riempiono
- * `errori`: una scena col vaso rotto è ROSSA, non catturata.
+ * La cattura di UNA combinazione: viewport; nella passata delle foto, tema e
+ * CHIUSURA di ciò che la scena passata aveva aperto; il focus azzerato
+ * (variante A, dentro cattura: a focus fermo, dopo la chiusura, prima di
+ * aprire); apertura della scena, preparazione, maschere, screenshot + strip.
+ * I controlli delle maschere e i tre controlli di fase linguaggio-ritocchi
+ * (controlliScena) riempiono `errori`: una scena col vaso rotto è ROSSA, non
+ * catturata.
  * Con tema 'solo-controllo' (R3, la passata a 900 delle scene senza cattura):
  * apre la scena, fa i controlli e basta — niente tema, maschere né foto.
  */
@@ -386,6 +396,17 @@ const attendiLayout = (s) => s.attendi(`(() => new Promise((ok) => {
   setTimeout(() => ok(leggi() === prima), 180)
 }))()`, { entro: 6_000, motivo: 'il layout della finestra nuova sia applicato (il resize dell\'app è debounced)' })
 
+/**
+ * Il FOCUS tolto prima di aprire la scena (azzeraFuoco, lib/galleria-ferma.mjs):
+ * il log dice quale; se non si è fermato nel tempo massimo lo si toglie
+ * com'è e lo si dice; ciò che resta dopo il blur → la scena è ROSSA.
+ */
+const focusTolto = (page, w, tema, { ferma, mosse, ms, perso, errore, prima, resta }, errori) => {
+  if (!ferma) log(`il focus non si è fermato prima di ${page.id} ${w}/${tema} (${perso ? `attesa persa: ${errore}` : `${mosse} letture diverse in ${ms} ms`}): lo si toglie com'è`)
+  if (prima) log(`focus tolto prima di ${page.id} ${w}/${tema}: ${prima}`)
+  if (resta) errori.push(`il focus non si è azzerato prima della scena: ${resta}`)
+}
+
 const cattura = async (s, page, ctx, w, tema, errori = []) => {
   const solo = tema === 'solo-controllo'
   // I1: la scena corrente, per il registro delle connessioni verso i servizi locali veri — un rosso dice QUALE scena li ha toccati
@@ -400,21 +421,15 @@ const cattura = async (s, page, ctx, w, tema, errori = []) => {
   // dopo il reload di una scena seminata — e finiva nelle approvate di scene
   // che quel bottone non toccano (chat, chat-avvisi, chat-bot,
   // card-cartella-permesso). Il fuoco lo decide la scena che SI APRE, non
-  // quella passata: si toglie PRIMA di aprirla (un dialogo che mette il fuoco
-  // sul suo campo resta la verità della scena); il log dice quale. Un elemento
-  // ancora a fuoco dopo il blur, o un :focus-visible rimasto → scena ROSSA
-  const fuoco = await s.eval(`return (() => {
-    const descrivi = (el) => el.tagName.toLowerCase() + (el.getAttribute('data-testid') ? '[' + el.getAttribute('data-testid') + ']' : el.getAttribute('aria-label') ? '[' + el.getAttribute('aria-label') + ']' : '') + (el.matches(':focus-visible') ? ' (:focus-visible)' : '')
-    const prima = document.activeElement
-    const primaDi = prima && prima !== document.body ? descrivi(prima) : null
-    if (prima && prima !== document.body && typeof prima.blur === 'function') prima.blur()
-    const a = document.activeElement
-    const anelli = document.querySelectorAll(':focus-visible')
-    const resta = (a && a !== document.body) || anelli.length ? (a && a !== document.body ? descrivi(a) : 'nessun elemento a fuoco') + (anelli.length ? ' · :focus-visible × ' + anelli.length : '') : null
-    return { prima: primaDi, resta }
-  })()`)
-  if (fuoco.prima) log(`focus tolto prima di ${page.id} ${w}/${tema}: ${fuoco.prima}`)
-  if (fuoco.resta) errori.push(`il focus non si è azzerato prima della scena: ${fuoco.resta}`)
+  // quella passata (un dialogo che mette il fuoco sul suo campo resta la
+  // verità della scena); il log dice quale. Un elemento ancora a fuoco dopo il
+  // blur, o un :focus-visible rimasto → scena ROSSA.
+  // fase prove-rilascio (tappa 1d): DOVE si toglie — dopo la CHIUSURA di ciò
+  // che la scena passata aveva aperto, prima di aprire quella nuova, e solo
+  // quando il focus è FERMO (azzeraFuoco in lib/galleria-ferma.mjs). Prima
+  // si toglieva per primo: il pannello del bot lo chiudeva closeOverlays
+  // DOPO, e il fuoco che l'app rimette al suo bottone arrivava tardi —
+  // l'anello su chat-chiaro (--riproduci-focus lo dà sempre).
   if (solo) {
     // R3: la passata di SOLO CONTROLLO a 900. Le PAGINE restano aperte al
     // cambio di misura (le aveva aperte la cattura a 1280): riaprirle
@@ -424,7 +439,10 @@ const cattura = async (s, page, ctx, w, tema, errori = []) => {
     // l'app. Si riapre solo quel che il cambio di misura chiude da sé: i
     // dialoghi, i menu, i fogli (openOverlay rifà lui le sue condizioni)
     if (!(await attendiLayout(s).catch(() => false))) errori.push('il layout non si è assestato dopo il cambio di misura')
-    if (page.overlay) { await closeOverlays(s); await openOverlay(s, page) }
+    // la stessa regola: si chiude ciò che era aperto, si toglie il fuoco, si riapre
+    if (page.overlay) await closeOverlays(s)
+    focusTolto(page, w, tema, await azzeraFuoco(s), errori)
+    if (page.overlay) await openOverlay(s, page)
     await s.attendiRete({ quieta: 300, entro: 8_000 }).catch(() => undefined)
     await s.attendiStabile('body', { entro: 4_000 }).catch(() => undefined)
     await controlliScena(s, errori)
@@ -432,6 +450,7 @@ const cattura = async (s, page, ctx, w, tema, errori = []) => {
   }
   await s.tema(tema)
   await closeOverlays(s)
+  focusTolto(page, w, tema, await azzeraFuoco(s), errori)
   // R1: le traduzioni mancanti si contano da QUI in poi. La scena di prima,
   // ri-renderizzata dal cambio di misura, ha potuto rendere di nuovo i suoi id
   // (l'evento «missing» scatta a ogni chiamata): senza questo scarto finivano
@@ -581,6 +600,11 @@ const cattura = async (s, page, ctx, w, tema, errori = []) => {
         // i controlli di sopra guardavano un layout che si è mosso: si rifanno sullo stato che si fotografa
         if (ferma.ferma) await controlliScena(s, errori)
       }
+    } else if (scatto > 1) {
+      // fase prove-rilascio (tappa 1d): si riprende perché il FOCUS è cambiato
+      // durante lo scatto — si scatta di nuovo solo a focus fermo
+      const fermo = await attendiFuocoFermo(s).catch(() => null)
+      if (fermo && !fermo.fermo) log(`il focus non si ferma prima di riprendere ${page.id} ${w}/${tema}: ${fermo.mosse} letture diverse in ${fermo.ms} ms — si scatta com'è`)
     }
     if (scatto > 1) await s.togliMaschere()
     // G1: il CONTROLLO a ogni cattura — PRIMA delle maschere di questa scena,
@@ -609,11 +633,17 @@ const cattura = async (s, page, ctx, w, tema, errori = []) => {
     // allora non è più il fondo — e l'ancora dev'essere l'ULTIMO scrittore
     // prima dello screenshot
     if (page.prepare === 'chat-md') await riAncora()
+    // fase prove-rilascio (tappa 1d): l'elemento a fuoco si legge per ULTIMO
+    // prima dello scatto e per PRIMO dopo — per OGNI scena (le scene che
+    // leggono lo hanno già nella firma dell'attesa). Un focus arrivato nel
+    // frattempo fa ripetere lo scatto, poi la scena è ROSSA col suo nome
+    const fuocoPrima = lettura ? null : await leggiFuoco(s)
     await s.cattura(percorso)
-    const esito = ferma ? esitoScatto({ ferma, dopo: await leggiFirma(s, page), scatto }) : { esito: 'ok' }
+    const esito = ferma ? esitoScatto({ ferma, dopo: await leggiFirma(s, page), scatto }) : esitoFuoco({ prima: fuocoPrima, dopo: await leggiFuoco(s), scatto })
     if (esito.esito === 'riprova') {
       attese.riprese++
-      log(`mossa tra l'attesa e lo scatto ${page.id} ${w}/${tema} (scatto ${scatto} di ${TENTATIVI_SCATTO}): ${esito.motivo}`)
+      if (esito.fuoco) { attese.fuoco++; attese.perFuoco.add(`${page.id} ${w}/${tema}`) }
+      log(`${esito.fuoco ? 'focus cambiato' : 'mossa'} tra l'attesa e lo scatto ${page.id} ${w}/${tema} (scatto ${scatto} di ${TENTATIVI_SCATTO}): ${esito.motivo}`)
       continue
     }
     if (esito.esito === 'rossa') errori.push(esito.motivo)
@@ -675,7 +705,7 @@ const pannelli = (approvata, nuova, diff, e) =>
 // ---- la corsa ----
 const esiti = []
 // fase cartelle-mac (tappa 7): le attese sulla scena ferma, contate per il riepilogo
-const attese = { letture: 0, mosse: 0, riprese: 0 }
+const attese = { letture: 0, mosse: 0, riprese: 0, fuoco: 0, perFuoco: new Set() }
 // I1: il servizio locale FINTO — fuori dal try, così la via FATAL lo spegne lo stesso
 let servizio = null
 try {
@@ -856,7 +886,7 @@ try {
   const antialiasingAssorbito = esiti.reduce((somma, e) => somma + (e.antialiasing ?? 0), 0)
   log(`scene: ${esiti.length} · uguali ${esiti.length - diverse.length - nuove.length - errs.length - rosse.length} · diverse ${diverse.length} · ROSSE ${rosse.length} · nuove senza approvata ${nuove.length} · errori ${errs.length}${ESATTO ? ' · CONFRONTO ESATTO (magick compare -metric AE -fuzz 1%)' : ` · antialiasing non contato ${antialiasingAssorbito} px`}${turniDalVivo ? ` · TURNI DAL VIVO ${turniDalVivo}` : ''}`)
   log(`peso di galleria/approvate/: ${(peso / 1024 / 1024).toFixed(1)} MB (limite 15 MB)`)
-  log(`scena ferma (attesa su condizione, scene che leggono): ${attese.letture} attese · ${attese.mosse} scene che si sono mosse prima dello scatto · ${attese.riprese} riprese (mossa tra l'attesa e lo scatto) · massimo ${ENTRO_FERMA} ms, ${TENTATIVI_SCATTO} scatti`)
+  log(`scena ferma (attesa su condizione, scene che leggono): ${attese.letture} attese · ${attese.mosse} scene che si sono mosse prima dello scatto · ${attese.riprese} riprese (mossa tra l'attesa e lo scatto) · massimo ${ENTRO_FERMA} ms, ${TENTATIVI_SCATTO} scatti · il focus: ${attese.fuoco} riprese (l'elemento a fuoco si legge prima e dopo OGNI scatto)${attese.perFuoco.size ? ` — ${[...attese.perFuoco].join(', ')}` : ''} · massimo ${ENTRO_FUOCO} ms perché sia fermo prima di toglierlo`)
   if (rosse.length) for (const e of rosse) log('  ✗', e.nome, 'ROSSA —', e.dettaglio ?? '')
   if (diverse.length || nuove.length || errs.length) {
     for (const e of [...errs, ...nuove, ...diverse]) log('  ✗', e.nome, testoEsito(e))
