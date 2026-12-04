@@ -5,6 +5,16 @@ pubblicata finisce nel corpo della GitHub Release (da cui l'app mostra il
 «cosa cambia» quando propone un aggiornamento). Formato: `## [x.y.z] — data`,
 sezioni H2 e un punto per riga.
 
+## [Non rilasciato]
+
+### Correzioni
+
+- **I dati dimenticati spariscono dai file di lavoro del database.** Quando
+  un bot eliminato viene dimenticato, i suoi messaggi spariscono subito anche
+  dai file di lavoro del database. Lo stesso vale per le chiavi dei modelli
+  dopo la cifratura: se in quel momento il database era occupato, la pulizia
+  si ripete al prossimo avvio finché non riesce.
+
 ## [0.3.1001-beta.26] — 2026-12-04
 
 Una versione di manutenzione: aggiorna le librerie su cui Homun si appoggia.

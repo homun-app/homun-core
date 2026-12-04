@@ -3,6 +3,8 @@
 // posizionale (stessa firma degli ipcMain.handle), così preload e renderer
 // non cambiano. chat:send accoda un job invece di girare il turno in linea.
 import { cancelAgentJobs, cancelTaskJobs } from '../main/store/jobs'
+// fase prove-rilascio (A): il checkpoint del WAL con l'esito letto (dopo l'oblio)
+import { checkpointTruncate, type CheckpointResult } from '../main/store/checkpoint'
 import * as store from '../main/store/db'
 import { db, dataDir } from '../main/store/db'
 // PL3 (fase plugin): l'indice dell'uso degli strumenti (tabella «Collegati»)
@@ -262,7 +264,44 @@ export async function purgeRemoved(opts: {
   }
   if (agents) opts.emit({ type: 'agents' })
   if (groups) opts.emit({ type: 'groups' })
+  // fase prove-rilascio (A — decisione di Fabio del 4/12): «dimenticato» vale
+  // anche per i FILE di SQLite. Dopo le DELETE le immagini vecchie delle pagine
+  // (i messaggi del bot, i testi del team) restano nel WAL: checkpoint TRUNCATE
+  // sulla connessione di questo processo. VACUUM non serve: secure_delete ha
+  // già azzerato le pagine nel file principale. Se il WAL era occupato e il
+  // checkpoint è rimasto in sospeso, si riprova QUI a ogni pulizia finché riesce.
+  if (agents || groups || store.getSetting<boolean>(FORGET_CHECKPOINT_PENDING, false)) checkpointAfterForget()
   return { agents, groups }
+}
+
+/** Il flag persistente «checkpoint dopo l'oblio in sospeso» (database occupato: si riprova). */
+export const FORGET_CHECKPOINT_PENDING = 'removed.forgetCheckpointPending'
+
+/**
+ * Il checkpoint del WAL dopo l'oblio, con l'esito letto: SQLite NON lancia se
+ * un altro processo (il main) tiene aperta una lettura — risponde busy = 1 e
+ * il WAL NON è troncato. Allora il flag resta acceso e si riprova alla
+ * prossima pulizia e all'avvio del demone (retryForgetCheckpoint), finché
+ * riesce. Il flag si spegne PRIMA del tentativo: così la riga del setting
+ * «fatto» non riscrive niente nel WAL dopo il troncamento. Nel log solo
+ * l'esito e i numeri: nessun testo, nessun id di bot.
+ */
+export function checkpointAfterForget(): CheckpointResult {
+  if (store.getSetting<boolean>(FORGET_CHECKPOINT_PENDING, false)) store.setSetting(FORGET_CHECKPOINT_PENDING, false)
+  const r = checkpointTruncate(db())
+  if (r.ok) {
+    console.log(`[sandbotd] checkpoint dopo l'oblio: fatto (busy ${r.busy}, log ${r.log}, checkpointed ${r.checkpointed})`)
+    return r
+  }
+  store.setSetting(FORGET_CHECKPOINT_PENDING, true)
+  console.warn(`[sandbotd] checkpoint dopo l'oblio in sospeso: database occupato (busy ${r.busy}, log ${r.log}, checkpointed ${r.checkpointed}), riprovo alla prossima pulizia`)
+  return r
+}
+
+/** All'avvio del demone: un checkpoint rimasto in sospeso si riprova subito (idempotente). */
+export function retryForgetCheckpoint(): void {
+  if (!store.getSetting<boolean>(FORGET_CHECKPOINT_PENDING, false)) return
+  checkpointAfterForget()
 }
 
 export function buildApiMethods(

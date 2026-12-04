@@ -11,6 +11,8 @@
 // memoria nel daemon (`plainKeys`), da dove lo legge getProvider() per llm,
 // test e catalogo. Verso il renderer si usa publicProviders(): mai la chiave.
 import { getSetting, setSetting } from '../store/db'
+// fase prove-rilascio (A): il checkpoint del WAL con l'esito letto (R2.1)
+import { checkpointTruncate, type CheckpointDb } from '../store/checkpoint'
 import { join as joinPath } from 'node:path'
 // fase 17c (C3): gli errori del check dei tool si mostrano in impostazioni e
 // onboarding — testo del catalogo UI
@@ -137,14 +139,18 @@ export async function migrateProviderKeys(): Promise<boolean> {
  * riscrive il file e toglie anche i resti nelle pagine libere. Se fallisce
  * (database occupato) si logga SENZA dati e si riprova al prossimo avvio:
  * il flag resta spento finché la pulizia non è riuscita.
+ * Fase prove-rilascio (A): l'esito del checkpoint si LEGGE dalla riga di
+ * SQLite (busy | log | checkpointed) — con exec() un «occupato» passava per
+ * riuscito e il flag si accendeva senza che il WAL fosse troncato.
  */
-export function vacuumAfterKeyMigration(db: { exec(sql: string): unknown }, changed: boolean): void {
+export function vacuumAfterKeyMigration(db: { exec(sql: string): unknown } & CheckpointDb, changed: boolean): void {
   if (getSetting<boolean>('providers.migrationVacuumed', false)) return
   // niente di cambiato e nessuna chiave sigillata nella memoria: non c'è mai
   // stato un chiaro da ripulire (il flag scatta solo quando serve davvero)
   if (!changed && !storedProviders().some((p) => isSealedKey(p.apiKeySealed))) return
   try {
-    db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
+    const cp = checkpointTruncate(db)
+    if (!cp.ok) throw new Error(`database occupato (busy ${cp.busy}, checkpointed ${cp.checkpointed}/${cp.log})`)
     db.exec('VACUUM')
     setSetting('providers.migrationVacuumed', true)
   } catch (e) {

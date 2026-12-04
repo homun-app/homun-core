@@ -23,7 +23,7 @@
 //   6. CORREZIONI C2 dal vivo: un bot con 1500 messaggi indicizzati e
 //      memorie a lapide, ELIMINATO (recuperabile per 30 giorni, K2; poi la
 //      pulizia dei rimossi lo dimentica) → le sue celle spariscono e NESSUNA radice
-//      dei testi resta nei file.
+//      dei testi resta nei file — nemmeno in quelli di SQLite (sandbot.db*).
 // Tutto ciò che la sonda stampa finisce nel REPORT. A fine sonda app e
 // demone si fermano e la cartella temporanea si rimuove.
 import { spawn, execFileSync } from 'node:child_process'
@@ -289,15 +289,18 @@ const rootsOf = (text) => text.split(/\s+/).flatMap((w) => {
   return [w.toLowerCase(), base]
 }).filter((n) => n.length >= 6)
 /** needles: SOLO parole inventate (una parola comune come «codice» sta legittimamente nella storia di un altro bot) */
-const leakScan = (needles) => {
+const rootsInFiles = (needles, files) => {
   const roots = [...new Set(needles.flatMap(rootsOf))]
   const leaks = []
-  for (const f of walk(join(DATA, 'data', 'memory'))) {
+  for (const f of files) {
     const raw = readFileSync(f)
     for (const needle of roots) if (raw.includes(Buffer.from(needle))) leaks.push(`${basename(f)}: ${needle}`)
   }
   return leaks
 }
+const leakScan = (needles) => rootsInFiles(needles, walk(join(DATA, 'data', 'memory')))
+/** i file di SQLite (sandbot.db, -wal, -shm) sotto <dataDir>/data, byte grezzi */
+const leakScanDb = (needles) => rootsInFiles(needles, readdirSync(join(DATA, 'data')).filter((n) => n.startsWith('sandbot.db')).map((n) => join(DATA, 'data', n)))
 
 try {
   if (!(await waitDom(`typeof window.sandbot !== 'undefined' && !!window.sandbot.saveProvider`, 40_000))) {
@@ -541,6 +544,25 @@ try {
   }
   const forgetLine = (daemonLogText().match(new RegExp(`bot ${bot2.id} dimenticato: .*`), 'g') ?? []).join(' | ')
   check('C2: il log dell\'oblio porta i NUMERI del DropView', forgotten, forgetLine)
+  // fase prove-rilascio (A — decisione di Fabio del 4/12): «dimenticato» vale
+  // anche per i FILE di SQLite. Il controllo si allarga a sandbot.db* sotto
+  // <dataDir>/data (file principale, WAL e il suo indice), DOPO l'oblio e
+  // SENZA fermare app né demone: alla chiusura SQLite fa il checkpoint da
+  // solo, e un verde letto a demone fermo sarebbe falso. secure_delete pulisce
+  // il file principale, ma le immagini VECCHIE delle pagine restavano nel WAL
+  // (diagnosi della tappa 2b: 48 pagine di `entries` coi messaggi del bot,
+  // leggibili con una lettura grezza). Oggi purgeRemoved fa
+  // wal_checkpoint(TRUNCATE) (api.ts checkpointAfterForget); se il WAL era
+  // occupato il checkpoint resta «in sospeso» e ci riprova alla prossima
+  // pulizia (il tick: 30 s) → attesa SU CONDIZIONE, fino a 120 s come per la
+  // riga dell'oblio.
+  const cpLine = (daemonLogText().match(/checkpoint dopo l'oblio[^\n]*/g) ?? []).at(-1)?.slice(0, 110) ?? 'riga del checkpoint non trovata'
+  let leaksDb = leakScanDb(['sfogliascelto', 'ciliegiamara'])
+  for (let i = 0; i < 60 && leaksDb.length > 0; i++) {
+    await sleep(2000)
+    leaksDb = leakScanDb(['sfogliascelto', 'ciliegiamara'])
+  }
+  check('C2: NESSUNA radice dei testi nei file di SQLite (sandbot.db*, dopo l\'oblio, app e demone accesi)', leaksDb.length === 0, `${leaksDb.slice(0, 3).join(' | ')} · ${cpLine}`)
   await stopDaemon()
   const leaks6 = leakScan(['sfogliascelto', 'ciliegiamara'])
   check('C2: NESSUNA radice dei testi (storia e memorie, lapidi comprese) nei file', leaks6.length === 0, leaks6.slice(0, 3).join(' | '))

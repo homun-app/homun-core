@@ -10,7 +10,8 @@
 //  · groups:delete con alsoDeleteMembers true segna SOLO i bot creati per
 //    quel team (createdBy di un membro), non quelli dell'utente.
 import { describe, expect, it, beforeAll, beforeEach, afterAll, vi } from 'vitest'
-import { mkdtempSync, rmSync, existsSync } from 'node:fs'
+import { mkdtempSync, rmSync, existsSync, readFileSync, statSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 
 const TMP_ROOT = TEST_TMP_BASE + '/'
@@ -39,10 +40,10 @@ vi.mock('../../main/agent/providers', () => ({
 
 const {
   setDataDir, dataDir, db, createAgent, createRoutine, appendEntry, getEntries,
-  listAgentsIncludingRemoved, listRoutines, setSetting
+  listAgentsIncludingRemoved, listRoutines, setSetting, getSetting
 } = await import('../../main/store/db')
 const storeGroups = await import('../../main/store/groups')
-const { buildApiMethods, purgeRemoved, REMOVED_RETENTION_MS } = await import('../api')
+const { buildApiMethods, purgeRemoved, retryForgetCheckpoint, REMOVED_RETENTION_MS } = await import('../api')
 import type { JobWorker } from '../worker'
 import type { SandbotEvent, Agent } from '../../shared/types'
 import { TEST_TMP_BASE } from '../../test-tmp'
@@ -130,6 +131,85 @@ describe('K2: agents:delete morbido + restore + pulizia dopo 30 giorni', () => {
     expect(agentById(a.id)).toBeUndefined()
     expect(getEntries(a.id)).toEqual([])
     expect(existsSync(join(dataDir(), 'agents', a.id))).toBe(false)
+  })
+
+  // ---- fase prove-rilascio (A — decisione di Fabio del 4/12): «dimenticato» vale
+  // anche per i FILE di SQLite, come R2.1 per le chiavi. secure_delete pulisce il
+  // file principale e le pagine libere, ma le immagini VECCHIE delle pagine restano
+  // nel WAL fino al checkpoint (diagnosi della tappa 2b: 48 pagine di `entries`
+  // con i messaggi del bot, leggibili con una lettura grezza).
+  /** i file di SQLite di questa cartella dati che contengono la radice (byte grezzi) */
+  const rootInDbFiles = (root: string): string[] => {
+    const hits: string[] = []
+    for (const f of ['sandbot.db', 'sandbot.db-wal', 'sandbot.db-shm']) {
+      const p = join(dataDir(), f)
+      if (existsSync(p) && readFileSync(p).includes(Buffer.from(root))) hits.push(f)
+    }
+    return hits
+  }
+  /** un bot eliminato con una radice distintiva nei messaggi: { id, deletedAt } */
+  const botWithRoot = async (root: string): Promise<{ id: string; deletedAt: number }> => {
+    const a = createAgent('Da dimenticare', '')
+    for (let i = 0; i < 80; i++) {
+      appendEntry({ agentId: a.id, kind: 'message', role: i % 2 === 0 ? 'user' : 'assistant', content: `${root} messaggio ${i} ${'testo a caso '.repeat(8)}` })
+    }
+    await call('agents:delete', a.id)
+    return { id: a.id, deletedAt: agentById(a.id)!.deletedAt! }
+  }
+  const poke = { poke: () => undefined }
+
+  it('oblio: dopo la pulizia la radice dei messaggi non è nei BYTE di sandbot.db né di sandbot.db-wal', async () => {
+    const ROOT = 'radiceoblio-7f3a9c'
+    const { deletedAt } = await botWithRoot(ROOT)
+    // SANITY: prima dell'oblio la radice è nei file (è il problema vero)
+    expect(rootInDbFiles(ROOT)).toContain('sandbot.db-wal')
+    const purged = await purgeRemoved({ emit, worker: poke, now: deletedAt + REMOVED_RETENTION_MS + DAY })
+    expect(purged.agents).toBe(1)
+    expect(rootInDbFiles(ROOT)).toEqual([])
+    expect(getSetting<boolean>('removed.forgetCheckpointPending', false)).toBe(false)
+  })
+
+  it('oblio con un lettore che tiene lo snapshot: il checkpoint resta «in sospeso» (flag acceso), la prossima pulizia lo rifà e riesce', async () => {
+    const ROOT = 'radiceoblio-occupato-5d2e'
+    const { id, deletedAt } = await botWithRoot(ROOT)
+    expect(rootInDbFiles(ROOT)).toContain('sandbot.db-wal')
+    // un SECONDO processo (main o demone) con una lettura aperta: SQLite NON
+    // tronca il WAL e NON lancia — risponde busy = 1
+    const reader = new DatabaseSync(join(dataDir(), 'sandbot.db'))
+    reader.exec('BEGIN')
+    reader.prepare('SELECT count(*) FROM entries').get()
+    try {
+      const purged = await purgeRemoved({ emit, worker: poke, now: deletedAt + REMOVED_RETENTION_MS + DAY })
+      expect(purged.agents).toBe(1)
+      // le righe sono andate, ma il WAL NON è troncato: non si segna «fatto»
+      expect(getEntries(id)).toEqual([])
+      expect(rootInDbFiles(ROOT)).toContain('sandbot.db-wal')
+      expect(getSetting<boolean>('removed.forgetCheckpointPending', false)).toBe(true)
+    } finally {
+      reader.exec('COMMIT')
+      reader.close()
+    }
+    // la pulizia dopo (anche senza niente da cancellare) riprova: riesce, il flag si spegne
+    const again = await purgeRemoved({ emit, worker: poke, now: deletedAt + REMOVED_RETENTION_MS + 2 * DAY })
+    expect(again.agents).toBe(0)
+    expect(getSetting<boolean>('removed.forgetCheckpointPending', false)).toBe(false)
+    expect(rootInDbFiles(ROOT)).toEqual([])
+  }, 40_000)
+
+  it('all\'avvio del demone: il flag in sospeso si riprova subito; senza flag il WAL non si tocca', () => {
+    const walSize = () => statSync(join(dataDir(), 'sandbot.db-wal')).size
+    const a = createAgent('Restato', '')
+    appendEntry({ agentId: a.id, kind: 'message', role: 'user', content: 'una riga qualunque' })
+    const before = walSize()
+    expect(before).toBeGreaterThan(0)
+    // senza il flag l'avvio non tronca niente (non c'era nessun oblio)
+    retryForgetCheckpoint()
+    expect(walSize()).toBe(before)
+    // col flag (oblio rimasto in sospeso) ci riprova e riesce: WAL a 0, flag spento
+    setSetting('removed.forgetCheckpointPending', true)
+    retryForgetCheckpoint()
+    expect(walSize()).toBe(0)
+    expect(getSetting<boolean>('removed.forgetCheckpointPending', false)).toBe(false)
   })
 })
 

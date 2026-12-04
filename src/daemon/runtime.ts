@@ -178,6 +178,18 @@ export async function runDaemonRuntime(opts: DaemonRuntimeOptions): Promise<void
     }
   }
 
+  // fase prove-rilascio (A — decisione di Fabio del 4/12): un checkpoint del WAL
+  // rimasto IN SOSPESO dopo l'oblio di un bot (database occupato al momento
+  // della pulizia: il main teneva una lettura) si riprova all'avvio, finché
+  // riesce. Idempotente: senza il flag non fa niente. Il log porta solo esito
+  // e numeri.
+  try {
+    const { retryForgetCheckpoint } = await import('./api')
+    retryForgetCheckpoint()
+  } catch (e) {
+    console.error('[sandbotd] checkpoint dopo l\'oblio rimandato alla prossima pulizia:', e instanceof Error ? e.message : e)
+  }
+
   // fase 16c (C5): lo storico delle routine si pota all'avvio (90 giorni)
   {
     const { pruneRoutineRuns } = await import('../main/store/routine-runs')

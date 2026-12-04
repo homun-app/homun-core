@@ -5,6 +5,7 @@
 // providers:probe — controlla l'header Authorization.
 import { describe, expect, it, beforeAll, afterAll, beforeEach } from 'vitest'
 import { mkdtempSync, rmSync, existsSync, readFileSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import { createServer, type Server } from 'node:http'
 import { setDataDir, dataDir, db, setSetting, getSetting } from '../../main/store/db'
@@ -243,12 +244,12 @@ describe('R2.1 — i byte della chiave non restano nei file di SQLite', () => {
 
   it('senza migrazione né chiavi sigillate non tocca il database (flag spento)', () => {
     setSetting('providers', [])
-    const broken = { exec: () => { throw new Error('must not run') } }
+    const broken = { exec: () => { throw new Error('must not run') }, prepare: () => { throw new Error('must not run') } }
     vacuumAfterKeyMigration(broken, false) // non lancia: non c'è niente da pulire
     expect(getSetting<boolean>('providers.migrationVacuumed', false)).toBe(false)
   })
 
-  it('se il VACUUM fallisce si logga SENZA dati e si riprova al prossimo avvio', async () => {
+  it('se il database è occupato (busy = 1) si logga SENZA dati e si riprova al prossimo avvio', async () => {
     const KEY = 'sk-finta-vacuum-fail-7'
     setSetting('providers', [{
       id: 'vac2', name: 'Vecchio 2', kind: 'openai', baseUrl: 'https://api.example.com',
@@ -256,12 +257,12 @@ describe('R2.1 — i byte della chiave non restano nei file di SQLite', () => {
     }])
     await migrateProviderKeys()
     setSetting('providers.migrationVacuumed', false)
-    // un DB «occupato»: il checkpoint fallisce
+    // un DB «occupato»: SQLite NON lancia — il checkpoint risponde busy = 1
+    // e il WAL resta com'era (fase prove-rilascio, A: l'esito si LEGGE dalla
+    // riga). Con un checkpoint non riuscito il VACUUM non si tocca nemmeno.
     const busy = {
-      exec: (sql: string) => {
-        if (sql.includes('checkpoint') || sql.includes('VACUUM')) throw new Error('database is locked')
-        return undefined
-      }
+      exec: () => { throw new Error('must not run') },
+      prepare: () => ({ get: () => ({ busy: 1, log: 4, checkpointed: 4 }) })
     }
     const errors: string[] = []
     const orig = console.error
@@ -279,6 +280,39 @@ describe('R2.1 — i byte della chiave non restano nei file di SQLite', () => {
     expect(keyInDbFiles(KEY)).toEqual([])
     expect(getSetting<boolean>('providers.migrationVacuumed', false)).toBe(true)
   })
+
+  // fase prove-rilascio (A — decisione di Fabio del 4/12): exec() legge la riga
+  // (busy | log | checkpointed) e con busy = 1 il WAL NON è troncato — il flag
+  // NON deve accendersi. Il lettore è una SECONDA connessione vera sul file.
+  it('R2.1 con un lettore che tiene lo snapshot: il flag NON si accende (la pulizia si ripete al prossimo avvio)', async () => {
+    const KEY = 'sk-finta-vacuum-occupato-9'
+    setSetting('providers', [{
+      id: 'vac3', name: 'Vecchio 3', kind: 'openai', baseUrl: 'https://api.example.com',
+      apiKey: KEY, enabled: true
+    }])
+    await migrateProviderKeys()
+    const reader = new DatabaseSync(join(dir, 'sandbot.db'))
+    reader.exec('BEGIN')
+    reader.prepare('SELECT count(*) FROM settings').get()
+    const errors: string[] = []
+    const orig = console.error
+    console.error = (...args: unknown[]) => { errors.push(args.join(' ')) }
+    try {
+      vacuumAfterKeyMigration(db(), true)
+    } finally {
+      console.error = orig
+      reader.exec('COMMIT')
+      reader.close()
+    }
+    expect(getSetting<boolean>('providers.migrationVacuumed', false)).toBe(false)
+    // onestà: col WAL non troncato la chiave è ancora lì — per questo si riprova
+    expect(keyInDbFiles(KEY)).toContain('sandbot.db-wal')
+    expect(errors.join('\n')).not.toContain(KEY)
+    // il «prossimo avvio», senza il lettore: riesce
+    vacuumAfterKeyMigration(db(), false)
+    expect(getSetting<boolean>('providers.migrationVacuumed', false)).toBe(true)
+    expect(keyInDbFiles(KEY)).toEqual([])
+  }, 40_000)
 })
 
 describe('R2.2 — saveProvider non butta il chiaro non ancora migrato', () => {
