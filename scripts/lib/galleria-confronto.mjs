@@ -36,6 +36,8 @@
 // costanti e passaggi quelli di pixelmatch, uno per uno — si provano in
 // scripts/__tests__/galleria-confronto.test.ts, su immagini SINTETICHE.
 
+import { spawnSync } from 'node:child_process'
+
 /** Il massimo del quadrato della distanza in YIQ fra due colori: con soglia 1 nessun pixel è diverso. */
 export const MASSIMO_DELTA = 35215
 /** La soglia di pixelmatch: quanto deve essere diverso un pixel per contare (0 = ogni pixel non identico). */
@@ -221,4 +223,132 @@ function esito(classe, larghezza, altezza) {
  */
 export function confronta(a, b, larghezza, altezza, { soglia = SOGLIA } = {}) {
   return esito(classifica(a, b, larghezza, altezza, soglia), larghezza, altezza)
+}
+
+// ---- i FILE della galleria: PNG letti e scritti col magick che usava già ----
+
+/** Il magick della galleria (Homebrew). */
+export const MAGICK = '/opt/homebrew/bin/magick'
+
+const causa = (r) => String(r.stderr ?? r.error ?? `uscita ${r.status}`).trim().slice(0, 200)
+
+/**
+ * Un PNG letto col magick: le dimensioni con `magick identify -format '%w %h'`,
+ * i pixel con `magick <file> -depth 8 rgba:-` (stdout binario). Niente librerie nuove.
+ *
+ * @returns {{ larghezza: number, altezza: number, rgba: Buffer }}
+ */
+export function leggiPng(percorso, { magick = MAGICK } = {}) {
+  const dim = spawnSync(magick, ['identify', '-format', '%w %h', percorso], { encoding: 'utf8' })
+  const [larghezza, altezza] = String(dim.stdout ?? '').trim().split(/\s+/).map(Number)
+  if (dim.status !== 0 || !Number.isInteger(larghezza) || !Number.isInteger(altezza)) throw new Error(`magick identify è fallito su ${percorso}: ${causa(dim)}`)
+  const raw = spawnSync(magick, [percorso, '-depth', '8', 'rgba:-'], { maxBuffer: 256 * 1024 * 1024 })
+  if (raw.status !== 0 || raw.stdout?.length !== larghezza * altezza * 4) throw new Error(`magick rgba:- è fallito su ${percorso}: ${causa(raw)}`)
+  return { larghezza, altezza, rgba: raw.stdout }
+}
+
+/** Un buffer RGBA scritto come PNG: `magick -size WxH -depth 8 rgba:- <file>`, i pixel per stdin (niente file intermedi). */
+export function scriviPng(rgba, larghezza, altezza, percorso, { magick = MAGICK } = {}) {
+  const r = spawnSync(magick, ['-size', `${larghezza}x${altezza}`, '-depth', '8', 'rgba:-', percorso], { input: rgba })
+  if (r.status !== 0) throw new Error(`magick non ha scritto ${percorso}: ${causa(r)}`)
+  return percorso
+}
+
+// ---- la figura della differenza e la decisione su due file ----
+
+/** I pixel VERI diversi, in rosso. */
+export const ROSSO = [255, 0, 0]
+/** I pixel di antialiasing (non contati), in giallo tenue. */
+export const GIALLO_TENUE = [229, 195, 95]
+/** Il resto: l'approvata spenta al 40%, perché rosso e giallo si vedano su un pannello scuro. */
+const SPENTA = 0.4
+
+/** Un'immagine RGBA di un colore solo. */
+function piena(larghezza, altezza, [r, g, b]) {
+  const out = Buffer.alloc(larghezza * altezza * 4)
+  for (let j = 0; j < out.length; j += 4) {
+    out[j] = r
+    out[j + 1] = g
+    out[j + 2] = b
+    out[j + 3] = 255
+  }
+  return out
+}
+
+function disegna(classe, approvata, larghezza, altezza) {
+  const out = Buffer.alloc(larghezza * altezza * 4)
+  for (let i = 0; i < classe.length; i++) {
+    const j = i * 4
+    out[j + 3] = 255
+    if (classe[i] === VERO) {
+      out[j] = ROSSO[0]
+      out[j + 1] = ROSSO[1]
+      out[j + 2] = ROSSO[2]
+    } else if (classe[i] === ANTIALIASING) {
+      out[j] = GIALLO_TENUE[0]
+      out[j + 1] = GIALLO_TENUE[1]
+      out[j + 2] = GIALLO_TENUE[2]
+    } else {
+      const grigio = Math.round((approvata[j] * LUCE[0] + approvata[j + 1] * LUCE[1] + approvata[j + 2] * LUCE[2]) * SPENTA)
+      out[j] = grigio
+      out[j + 1] = grigio
+      out[j + 2] = grigio
+    }
+  }
+  return out
+}
+
+/**
+ * Due PNG a confronto (l'approvata e la cattura nuova). LA REGOLA: la scena è
+ * UGUALE se e solo se `diversi === 0`. Dimensioni diverse = diversa.
+ * Per una scena diversa c'è anche la `figura` (buffer RGBA della misura della
+ * scena): i pixel VERI in rosso, quelli di antialiasing in giallo tenue.
+ *
+ * @returns {{ esito: 'uguale' | 'diversa', larghezza: number, altezza: number, diversi: number, antialiasing: number,
+ *   riquadro: object | null, dettaglio?: string, figura?: Buffer }}
+ */
+export function confrontaPng(approvata, nuova, { soglia = SOGLIA, magick = MAGICK } = {}) {
+  const a = leggiPng(approvata, { magick })
+  const b = leggiPng(nuova, { magick })
+  const { larghezza, altezza } = b
+  if (a.larghezza !== larghezza || a.altezza !== altezza) {
+    // ogni pixel della nuova non ha il suo corrispondente nell'approvata: la figura è tutta rossa
+    return {
+      esito: 'diversa',
+      larghezza,
+      altezza,
+      dettaglio: `dimensioni diverse: approvata ${a.larghezza}×${a.altezza}, nuova ${larghezza}×${altezza}`,
+      diversi: larghezza * altezza,
+      antialiasing: 0,
+      riquadro: { x: 0, y: 0, larghezza, altezza },
+      figura: piena(larghezza, altezza, ROSSO)
+    }
+  }
+  const classe = classifica(a.rgba, b.rgba, larghezza, altezza, soglia)
+  const r = esito(classe, larghezza, altezza)
+  if (r.diversi === 0) return { esito: 'uguale', larghezza, altezza, ...r }
+  return { esito: 'diversa', larghezza, altezza, ...r, figura: disegna(classe, a.rgba, larghezza, altezza) }
+}
+
+/** La figura della differenza da due buffer RGBA (il terzo pannello), da sola. */
+export function figuraDifferenza(a, b, larghezza, altezza, { soglia = SOGLIA } = {}) {
+  return disegna(classifica(a, b, larghezza, altezza, soglia), a, larghezza, altezza)
+}
+
+/**
+ * Il testo di un esito nei riepiloghi della galleria (la riga di una scena,
+ * l'indice, l'etichetta della figura): «diversa N px (+M di antialiasing)».
+ * Con `esatto` il numero è quello di magick compare, che NON è un conteggio di
+ * pixel: lo si dice.
+ */
+export function testoEsito(e) {
+  if (e.esito === 'diversa') {
+    if (e.esatto) return `diversa — confronto esatto (magick compare -metric AE -fuzz 1%), AE ${e.ae}`
+    const px = `diversa ${e.diversi} px`
+    // con un motivo accanto (le dimensioni diverse) l'antialiasing non c'entra: non si cita
+    return e.dettaglio ? `${px} — ${e.dettaglio}` : `${px} (+${e.antialiasing} di antialiasing)`
+  }
+  if (e.esito === 'uguale') return e.antialiasing > 0 ? `uguale (+${e.antialiasing} di antialiasing)` : 'uguale'
+  if (e.esito === 'nuova') return 'nuova senza approvata'
+  return e.dettaglio ? `${e.esito} — ${e.dettaglio}` : e.esito
 }

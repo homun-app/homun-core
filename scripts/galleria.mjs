@@ -7,7 +7,7 @@
 // design, in scripts/lib/scene.mjs, più la pagina dei componenti di F2), le
 // cattura via CDP e le confronta con le immagini approvate.
 //
-//   node scripts/galleria.mjs [--solo id1,id2] [--approva id1,id2|tutte]
+//   node scripts/galleria.mjs [--solo id1,id2] [--approva id1,id2|tutte] [--esatto]
 //
 // Determinismo (la condizione perché il confronto abbia senso):
 //   · orologio fermo nel renderer (Date e Date.now fissati a 2026-11-20T10:00:00Z);
@@ -22,9 +22,15 @@
 //     selettore coperto da un rettangolo pieno prima del confronto, col
 //     motivo scritto accanto; le maschere sono elencate nel REPORT.
 //
-// Il confronto: magick compare -metric AE -fuzz 1% — una scena passa solo con
-// 0 pixel diversi. Per ogni scena diversa: galleria/.diff/<nome>.png con tre
-// pannelli (approvata | nuova | differenza in rosso) e .diff/index.html.
+// Il confronto (fase prove-rilascio, PR1): come un occhio, non come cmp —
+// lib/galleria-confronto.mjs (l'algoritmo di pixelmatch, portato a mano): una
+// scena passa solo con 0 pixel VERI diversi; i pixel che cambiano per
+// l'antialiasing NON contano. Dimensioni diverse = diversa. Per ogni scena
+// diversa: galleria/.diff/<nome>.png con tre pannelli (approvata | nuova |
+// differenza: i VERI in rosso, l'antialiasing in giallo tenue) e
+// .diff/index.html; la riga dice «diversa N px (+M di antialiasing)».
+// --esatto: il confronto di prima (magick compare -metric AE -fuzz 1%),
+// invariato, per chi lo vuole.
 // Esce con 1 se una scena è diversa, manca, o è nuova senza immagine approvata.
 // NON si approva mai in automatico: --approva copia e STAMPA l'elenco delle
 // scene, che va in un commit con il motivo.
@@ -41,12 +47,15 @@ import { mkdirSync, writeFileSync, existsSync, copyFileSync, readFileSync, readd
 import { join, resolve } from 'node:path'
 import { avviaSonda, ROOT, messaggioTentativiLocali } from './lib/sonda.mjs'
 import { applicaApprovazione, pianoApprovazione } from './lib/galleria-approva.mjs'
+import { confrontaPng, scriviPng, testoEsito } from './lib/galleria-confronto.mjs'
 import { ENTRO_FERMA, TENTATIVI_SCATTO, attendiScenaFerma, esitoScatto, leggiFirma } from './lib/galleria-ferma.mjs'
 import { PAGES, GALLERIA_PAGES, NOMI, preparaDeterministica, closeOverlays, openPage, openOverlay, ISTANTE_FERMO } from './lib/scene.mjs'
 import { modelloFinto } from './lib/modello-finto.mjs'
 import { MODELLI_OLLAMA_FINTO, ollamaFinto } from './lib/servizio-locale-finto.mjs'
 
 const MAGICK = '/opt/homebrew/bin/magick'
+/** Il carattere delle etichette dei pannelli (un carattere di sistema: magick qui non ne ha uno configurato). */
+const CARATTERE = '/System/Library/Fonts/Helvetica.ttc'
 const GALLERIA = join(ROOT, 'galleria')
 const APPROVATE = join(GALLERIA, 'approvate')
 const CATTURE = join(GALLERIA, '.catture')
@@ -60,6 +69,8 @@ const APP_DIR = resolve(argValue('--app') ?? ROOT)
 const SOLO = argValue('--solo')?.split(',').map((x) => x.trim()).filter(Boolean) ?? null
 const APPROVA = argValue('--approva')
 const approvaSet = APPROVA === 'tutte' ? 'tutte' : APPROVA?.split(',').map((x) => x.trim()).filter(Boolean) ?? null
+// --esatto: il confronto di PRIMA (magick compare -metric AE -fuzz 1%) al posto di quello nuovo
+const ESATTO = argv.includes('--esatto')
 
 // --foglio: il FOGLIO DI CONTROLLO delle approvate — tutte in miniatura a
 // gruppi (coi nomi), il click apre l'immagine intera. Serve a GUARDARSELE
@@ -602,20 +613,52 @@ const cattura = async (s, page, ctx, w, tema, errori = []) => {
   return percorso
 }
 
-/** Il confronto di UNA cattura con l'approvata: AE con fuzz 1%, 0 pixel diversi per passare. */
+/**
+ * Il confronto di UNA cattura con l'approvata — come un occhio
+ * (lib/galleria-confronto.mjs): una scena passa solo con 0 pixel VERI diversi.
+ * --esatto: AE con fuzz 1%, com'era. Per una scena diversa i tre pannelli in
+ * .diff/<nome>.png (approvata | nuova | differenza); per una uguale la figura
+ * di una corsa precedente si toglie, così .diff/ racconta QUESTA corsa.
+ */
 const confronta = (page, tema, w) => {
   const nome = nomeCattura(page, tema, w)
   const approvata = join(APPROVATE, nome)
   if (!existsSync(approvata)) return { nome, scena: page.id, esito: 'nuova' }
+  const nuova = join(CATTURE, nome)
   const diff = join(DIFF, nome)
-  const r = spawnSync(MAGICK, ['compare', '-metric', 'AE', '-fuzz', '1%', approvata, join(CATTURE, nome), diff], { encoding: 'utf8' })
-  const ae = Number(String(r.stderr ?? '').trim().split(/\s/)[0])
-  if (Number.isNaN(ae)) return { nome, scena: page.id, esito: 'errore', dettaglio: String(r.stderr ?? r.error).slice(0, 200) }
-  if (ae === 0) return { nome, scena: page.id, esito: 'uguale' }
-  // tre pannelli: approvata | nuova | differenza in rosso
-  spawnSync(MAGICK, ['montage', approvata, join(CATTURE, nome), diff, '-tile', '3x1', '-geometry', '+2+2', '-background', '#26262b', '-fill', '#fff', '-pointsize', '16', '-label', `${nome} · ${ae} px`, diff])
-  return { nome, scena: page.id, esito: 'diversa', ae }
+  try {
+    if (ESATTO) {
+      const r = spawnSync(MAGICK, ['compare', '-metric', 'AE', '-fuzz', '1%', approvata, nuova, diff], { encoding: 'utf8' })
+      const ae = Number(String(r.stderr ?? '').trim().split(/\s/)[0])
+      if (Number.isNaN(ae)) return { nome, scena: page.id, esito: 'errore', dettaglio: String(r.stderr ?? r.error).slice(0, 200) }
+      if (ae === 0) return { nome, scena: page.id, esito: 'uguale', esatto: true }
+      const esatta = { nome, scena: page.id, esito: 'diversa', esatto: true, ae }
+      pannelli(approvata, nuova, diff, esatta)
+      return esatta
+    }
+    const r = confrontaPng(approvata, nuova)
+    if (r.esito === 'uguale') {
+      rmSync(diff, { force: true })
+      return { nome, scena: page.id, esito: 'uguale', diversi: 0, antialiasing: r.antialiasing }
+    }
+    scriviPng(r.figura, r.larghezza, r.altezza, diff)
+    const e = { nome, scena: page.id, esito: 'diversa', diversi: r.diversi, antialiasing: r.antialiasing, ...(r.dettaglio ? { dettaglio: r.dettaglio } : {}) }
+    pannelli(approvata, nuova, diff, e)
+    return e
+  } catch (err) {
+    return { nome, scena: page.id, esito: 'errore', dettaglio: String(err?.message ?? err).slice(0, 200) }
+  }
 }
+
+/**
+ * I tre pannelli di una scena diversa: approvata | nuova | differenza, con
+ * l'etichetta del riepilogo sotto. Il carattere va detto (magick -list font è
+ * vuoto su questa installazione) e -label viene PRIMA delle immagini: senza
+ * l'uno e l'altro l'etichetta non si disegnava mai — montage usciva con 1 e
+ * nessuno lo guardava.
+ */
+const pannelli = (approvata, nuova, diff, e) =>
+  spawnSync(MAGICK, ['montage', '-font', CARATTERE, '-pointsize', '16', '-fill', '#fff', '-background', '#26262b', '-label', `${e.nome} · ${testoEsito(e)}`, approvata, nuova, diff, '-tile', '3x1', '-geometry', '+2+2', diff])
 
 // ---- la corsa ----
 const esiti = []
@@ -748,7 +791,7 @@ try {
       if (tema !== 'solo-controllo') esiti.push(confronta(page, tema, w))
     }
     if (page.unseed) { await page.unseed(s, ctx); await ricaricaRenderer(s) }
-    log(page.id, '→', esiti.filter((e) => e.scena === page.id).map((e) => `${e.esito}${e.ae ? ` (${e.ae} px)` : ''}`).join(', '))
+    log(page.id, '→', esiti.filter((e) => e.scena === page.id).map(testoEsito).join(', '))
   }
 
   // index.html delle differenze (da aprire nel browser)
@@ -765,7 +808,7 @@ try {
     '<!doctype html><meta charset="utf-8"><title>galleria — le scene diverse</title>',
     '<style>body{background:#141419;color:#eee;font:14px -apple-system,Helvetica,sans-serif;margin:24px}img{display:block;max-width:100%;margin:8px 0 32px;border:1px solid #444}h2{margin:32px 0 8px}</style>',
     '<h1>Le scene diverse (' + diverse.length + ')</h1>',
-    ...(diverse.length === 0 ? ['<p>Nessuna differenza: le catture sono identiche alle approvate.</p>'] : diverse.map((e) => `<h2>${e.nome} — ${e.ae} px</h2><img src="./${e.nome}">`)),
+    ...(diverse.length === 0 ? ['<p>Nessuna differenza: le catture sono identiche alle approvate.</p>'] : diverse.map((e) => `<h2>${e.nome} — ${testoEsito(e)}</h2><img src="./${e.nome}">`)),
     ''
   ].join('\n'))
 
@@ -795,12 +838,14 @@ try {
   const nuove = esiti.filter((e) => e.esito === 'nuova')
   const errs = esiti.filter((e) => e.esito === 'errore')
   const peso = readdirSync(APPROVATE).reduce((a, f) => a + statSync(join(APPROVATE, f)).size, 0)
-  log(`scene: ${esiti.length} · uguali ${esiti.length - diverse.length - nuove.length - errs.length - rosse.length} · diverse ${diverse.length} · ROSSE ${rosse.length} · nuove senza approvata ${nuove.length} · errori ${errs.length}${turniDalVivo ? ` · TURNI DAL VIVO ${turniDalVivo}` : ''}`)
+  // quanto antialiasing il confronto ha assorbito in questa corsa (NON contato): si stampa, così non si nasconde
+  const antialiasingAssorbito = esiti.reduce((somma, e) => somma + (e.antialiasing ?? 0), 0)
+  log(`scene: ${esiti.length} · uguali ${esiti.length - diverse.length - nuove.length - errs.length - rosse.length} · diverse ${diverse.length} · ROSSE ${rosse.length} · nuove senza approvata ${nuove.length} · errori ${errs.length}${ESATTO ? ' · CONFRONTO ESATTO (magick compare -metric AE -fuzz 1%)' : ` · antialiasing non contato ${antialiasingAssorbito} px`}${turniDalVivo ? ` · TURNI DAL VIVO ${turniDalVivo}` : ''}`)
   log(`peso di galleria/approvate/: ${(peso / 1024 / 1024).toFixed(1)} MB (limite 15 MB)`)
   log(`scena ferma (attesa su condizione, scene che leggono): ${attese.letture} attese · ${attese.mosse} scene che si sono mosse prima dello scatto · ${attese.riprese} riprese (mossa tra l'attesa e lo scatto) · massimo ${ENTRO_FERMA} ms, ${TENTATIVI_SCATTO} scatti`)
   if (rosse.length) for (const e of rosse) log('  ✗', e.nome, 'ROSSA —', e.dettaglio ?? '')
   if (diverse.length || nuove.length || errs.length) {
-    for (const e of [...errs, ...nuove, ...diverse]) log('  ✗', e.nome, e.esito, e.ae ? `${e.ae} px` : e.dettaglio ?? '')
+    for (const e of [...errs, ...nuove, ...diverse]) log('  ✗', e.nome, testoEsito(e))
     log('le differenze sono in', DIFF, '(apri index.html)')
   }
   modello.chiudi()
