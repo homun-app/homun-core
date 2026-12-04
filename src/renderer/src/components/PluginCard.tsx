@@ -27,17 +27,15 @@ import { useLingui, Trans } from '@lingui/react/macro'
 import { Lock, MoreHorizontal } from 'lucide-react'
 import { api, useStore, type PluginCardTab } from '../store'
 import { i18n } from '../lib/i18n'
-import type { McpServerInfo, PermissionsConfig, ConnectorInfo } from '../../../shared/types'
+import type { McpServerInfo, McpServerSetupSpec, PermissionsConfig, ConnectorInfo } from '../../../shared/types'
 import type { CatalogRowView } from '../lib/apps-view'
 import { stateLabelOf, stradaOfServer, stradaLabel, pluginStateOfServer, cardGrayLineOf } from '../lib/plugins-view'
 import { classifyPluginTool, type FixedAskKind, type ToolGroup } from '../../../shared/tool-classify'
 import { toolRuleOf, withToolRule } from '../../../shared/permissions-tools'
 import { serverCommandLine } from '../lib/mcp-row'
-// il prefisso STABILE degli strumenti (mcp__<toolSlug>__…): lo stesso punto
-// che legge il sistema (modulo puro di main/mcp)
+// il prefisso STABILE degli strumenti (mcp__<toolSlug>__…): lo stesso punto che legge il sistema (modulo puro di main/mcp)
 import { toolSlugOf } from '../../../main/mcp/slug'
-// A4 (fase approvazioni-chiare): il nome e la descrizione senza il prefisso
-// interno [MCP:<nome>] (mcpToolPresentation, la funzione unica della UI)
+// A4 (fase approvazioni-chiare): il nome e la descrizione senza il prefisso interno [MCP:<nome>] (mcpToolPresentation, la funzione unica della UI)
 import { mcpToolPresentation } from '../../../shared/tool-names'
 import { logoUrlForName, LOGO_CLASS } from '../lib/app-logos'
 // Fase design (DS2): il guscio di ogni pagina a tutta area e la sua testata — «Rimuovi» e le autorizzazioni lunghe si raggiungono scorrendo
@@ -45,6 +43,7 @@ import { PageShell } from './ui/page-shell'
 import { PageHeader } from './ui/page-header'
 // PP2 (fase plugin-pulita): il segreto si cambia dove vive il server — le righe «Account» e «variabili segrete»
 import { ServerAccountRow } from './plugin/ServerSecretRows'
+import { ServerSetupAccount } from './plugin/server-setup-account'
 import { SECRET_EDIT_INITIAL, secretEditReducer, type SecretEditState, type ServerSecretNames } from '../lib/plugin-secret'
 import { Toggle } from './Settings'
 import { AppLogo } from './ui/app-logo'
@@ -85,6 +84,7 @@ export interface PluginCardInitial {
   tab?: PluginCardTab
   /** PP4: la conferma di Rimuovi già aperta (per rendere «Rimuovi davvero» nei test) */
   confirmRemove?: boolean
+  setupSpec?: McpServerSetupSpec | null
 }
 
 /** Le voci del menu ⋯ della testata: il raggio è quello delle celle selezionate (8 px), il testo di riga — come il menu «Aggiungi» della pagina. */
@@ -113,7 +113,7 @@ export function PluginCard({ app, server, initial, initialTab, directEnabledFor,
   const connectors = useStore((s) => s.connectors)
   const composio = useStore((s) => s.composio)
   const composioGateway = useStore((s) => s.composioGateway)
-  const [tab, setTab] = useState<PluginCardTab>(initialTab ?? initial?.tab ?? 'overview')
+  const [tab, setTab] = useState<PluginCardTab>(initialTab ?? initial?.tab ?? (server && pluginStateOfServer(server) === 'setup' ? 'accounts' : 'overview')) // PL7: «da completare» si apre dove si completa («Account e bot»)
   const [tools, setTools] = useState<CardTool[] | null>(initial?.tools ? toolsOf(initial.tools, server) : null)
   const [perms, setPerms] = useState<PermissionsConfig | null>(initial?.permissions ?? null)
   const [confirmRemove, setConfirmRemove] = useState(initial?.confirmRemove ?? false)
@@ -146,7 +146,7 @@ export function PluginCard({ app, server, initial, initialTab, directEnabledFor,
     }
     return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [server?.id, server?.needsAuth]) // PL7: gli strumenti si rileggono quando il server si collega («Completa»)
 
   // PP2: i NOMI dei segreti (mai i valori) arrivano dal daemon; se non arrivano la riga si affida alla config
   const reloadSecretNames = (): void => {
@@ -460,13 +460,13 @@ export function PluginCard({ app, server, initial, initialTab, directEnabledFor,
       {/* --- ACCOUNT E BOT: riga Account (con PP2), poi i bot a filo --- */}
       <div className="flex flex-col gap-block" hidden={tab !== 'accounts'} data-testid="plugin-accounts">
         {isServer ? (
-          <ServerAccountRow
-            server={server}
-            names={secretNames?.[server.id] ?? null}
-            state={secretEdit}
-            onAction={dispatchSecret}
-            onChanged={() => { onChanged(); reloadSecretNames() }}
-          />
+          // PL7 (4/12): «da completare» → IL modulo della card al posto della riga Account (plugin/server-setup-account)
+          <ServerSetupAccount server={server} initialSpec={initial?.setupSpec} onChanged={onChanged}
+            onConnected={(r) => { setLastTest({ ok: true, tools: r.tools }); reloadSecretNames() }}>
+            <ServerAccountRow
+              server={server} names={secretNames?.[server.id] ?? null} state={secretEdit}
+              onAction={dispatchSecret} onChanged={() => { onChanged(); reloadSecretNames() }} />
+          </ServerSetupAccount>
         ) : (
           <Section title={<Trans>Account</Trans>}>
             {gatewayApp === null && (

@@ -14,6 +14,9 @@ sezioni H2 e un punto per riga.
   dai file di lavoro del database. Lo stesso vale per le chiavi dei modelli
   dopo la cifratura: se in quel momento il database era occupato, la pulizia
   si ripete al prossimo avvio finché non riesce.
+- **Un server MCP da completare ora si completa anche dalla pagina Plugin.**
+  «Completa» apre la scheda del server col modulo per inserire indirizzo e
+  accesso, lo stesso della chat: prima quella scheda non aveva campi.
 
 ## [0.3.1001-beta.26] — 2026-12-04
 
