@@ -399,9 +399,26 @@ try {
   const by = Object.fromEntries((rows ?? []).map((r) => [r.id, r]))
   const daemonTail = () => { try { return readFileSync(join(app.dataDir, 'data', 'daemon.log'), 'utf8').slice(-1500) } catch { return '(niente daemon.log)' } }
   check('BX5 Spazio su disco: le CINQUE righe ci sono', (rows ?? []).length === 5, JSON.stringify((rows ?? []).map((r) => r.id)) + '\ndaemon.log:\n' + daemonTail())
-  check('BAV5 le dimensioni del df APPLE (forma vera: oggetto con sizeInBytes): immagine 1.3 GB, file dei bot 120 MB, recuperabile 244 MB',
-    by['box-image']?.size === '1.3 GB' && by['box-files']?.size === '120 MB' && by.reclaimable?.size === '244 MB',
+  // U4 (fase prima-release, 16/11, commit 8f355a9c7, decisione di Fabio in
+  // prompts/fase-prima-release.md «U4 — Libera spazio libera davvero»; DOPO il
+  // 15/11 di questa sonda): la riga «recuperabile» NON è più la somma grezza
+  // del df (images.reclaimable 244 MB + cache + container fermi), è la stima
+  // della pulizia SICURA di Apple — appleCleanupReclaimableBytes in
+  // src/main/sandbox/disk-space.ts: SOLO containers.reclaimable, e SOLO se
+  // TUTTI i container fermi sono builder; le immagini non si contano. Qui
+  // l'unico fermo è il box, che non è un builder → 0 kB (test U4 «con il BOX
+  // fermo … NON si conta: 0»). La CLI finta è già la forma VERA della fixture
+  // system-df-json (images.reclaimable 244289536 e containers.reclaimable 0 in
+  // entrambe): vecchia era l'aspettativa della sonda, non la lettura dell'app.
+  check('BAV5 le dimensioni del df APPLE (forma vera: oggetto con sizeInBytes): immagine 1.3 GB, file dei bot 120 MB, recuperabile 0 kB (U4: l\'unico fermo è il box, non un builder)',
+    by['box-image']?.size === '1.3 GB' && by['box-files']?.size === '120 MB' && by.reclaimable?.size === '0 kB',
     `immagine=${by['box-image']?.size} file=${by['box-files']?.size} recuperabile=${by.reclaimable?.size}`)
+  // lo 0 kB è la DECISIONE presa dall'elenco dei container (applePsArgv: «ls -a
+  // --format json»), non un df non letto: la CLI finta deve aver ricevuto il
+  // df E l'elenco
+  check('BAV5/U4 la stima nasce dal df e dall\'elenco dei container: la CLI finta ha ricevuto «system df --format json» e «ls -a --format json»',
+    (() => { const seen = readCliLog(app.cliLogFile).map((argv) => argv.join(' ')); return seen.includes('system df --format json') && seen.includes('ls -a --format json') })(),
+    JSON.stringify(readCliLog(app.cliLogFile).map((argv) => argv.join(' ')).filter((a) => a.startsWith('ls ') || a.startsWith('system ')).slice(-4)))
   check('BX5 senza modelli installati le righe modello restano senza dimensione (bottone spento)',
     by.model?.size === '—' && by.model?.disabled === true && by['memory-model']?.size === '—' && by['memory-model']?.disabled === true,
     `model=${by.model?.size}/${by.model?.disabled} memoria=${by['memory-model']?.size}/${by['memory-model']?.disabled}`)
