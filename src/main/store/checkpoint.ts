@@ -37,7 +37,7 @@ export function checkpointTruncate(db: CheckpointDb): CheckpointResult {
   if (!row || !esito.every((n) => typeof n === 'number' && Number.isInteger(n))) {
     // senza il verdetto di SQLite non si può dire «fatto»: si lancia, e il
     // chiamante rimanda come per un database occupato
-    throw new Error('wal_checkpoint: nessun esito leggibile')
+    throw new Error('wal_checkpoint: no readable result')
   }
   const [busy, log, checkpointed] = esito as [number, number, number]
   // busy = 1 basta da solo: con un lettore aperto SQLite riporta comunque

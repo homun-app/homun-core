@@ -100,7 +100,7 @@ describe('checkpointTruncate — PRAGMA wal_checkpoint(TRUNCATE) con l\'esito le
   })
 
   it('senza riga d\'esito lancia: mai «fatto» senza aver letto il verdetto di SQLite', () => {
-    expect(() => checkpointTruncate({ prepare: () => ({ get: () => undefined }) })).toThrow(/esito/)
-    expect(() => checkpointTruncate({ prepare: () => ({ get: () => ({ busy: 'x', log: 1, checkpointed: 1 }) }) })).toThrow(/esito/)
+    expect(() => checkpointTruncate({ prepare: () => ({ get: () => undefined }) })).toThrow(/no readable result/)
+    expect(() => checkpointTruncate({ prepare: () => ({ get: () => ({ busy: 'x', log: 1, checkpointed: 1 }) }) })).toThrow(/no readable result/)
   })
 })
