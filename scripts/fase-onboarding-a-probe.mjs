@@ -538,10 +538,48 @@ await clickTestid('guide-continue')
 check('G8-1t il passo Pronto (solo UI): «Tutto pronto.» col riepilogo',
   await waitDom(`!!document.querySelector('[data-testid="guide-step-ready"]') && document.body.innerText.includes('Tutto pronto.')`, 10_000))
 // GC4.3: a «Pronto» i TRE puntini sono fatti e NESSUNO è il corrente (la
-// cattura vecchia li prendeva a metà transizione, col «Permessi» ancora largo)
+// cattura vecchia li prendeva a metà transizione, col «Permessi» ancora largo).
+// Fino al 5/12 la sonda cercava i NOMI delle classi del 12/11 (bg-foreground,
+// w-[22px]): non esistono più — DS4 (23/11, a221e8d7f: w-[22px] → w-6) e «Gli
+// stessi controlli ovunque» (30/11, a3bcde2c5: bg-foreground → bg-primary). Lo
+// stato a «Pronto» è quello di sempre (GuideView.tsx: reachedEnd → tutti
+// fatti, nessun corrente): vecchia era la sonda. Non legge più le classi
+// (mutano a ogni migrazione del tema) ma ciò che si VEDE: la larghezza
+// misurata (il corrente è lungo il triplo — così si aspetta la FINE della
+// transizione) e il colore pieno del tema (--primary), campionato accanto ai
+// puntini. Le classi di oggi restano nella nota, come diagnosi.
+const gc43Fatti = `(() => {
+  const rail = document.querySelector('[data-testid="guide-rail"]')
+  if (!rail) return null
+  const dots = [...rail.querySelectorAll('span[aria-hidden]')]
+  const campione = document.createElement('span')
+  campione.style.cssText = 'position:absolute;visibility:hidden;width:0;height:0;pointer-events:none;background-color:var(--primary)'
+  rail.appendChild(campione)
+  const primary = getComputedStyle(campione).backgroundColor
+  campione.style.backgroundColor = 'var(--border)'
+  const border = getComputedStyle(campione).backgroundColor
+  campione.remove()
+  return {
+    dots: dots.length,
+    labels: rail.innerText.split('\\n').map((s) => s.trim()).filter(Boolean),
+    widths: dots.map((d) => Math.round(d.getBoundingClientRect().width * 100) / 100),
+    colors: dots.map((d) => getComputedStyle(d).backgroundColor),
+    primary,
+    border,
+    pieni: dots.filter((d) => d.classList.contains('bg-primary')).length,
+    correnti: dots.filter((d) => d.classList.contains('w-6')).length
+  }
+})()`
+// tre puntini, stesi (larghezza vera), tutti larghi uguale (nessun corrente) e
+// tutti del pieno del tema, diverso dal colore di chi non è fatto
+const gc43Ok = (f) => !!f && f.dots === 3 && f.labels.length === 3 && f.widths.length === 3 && f.colors.length === 3
+  && Math.min(...f.widths) >= 4 && Math.max(...f.widths) - Math.min(...f.widths) < 0.5
+  && f.colors.every((c) => c === f.primary && c !== f.border)
+const gc43Nota = (f) => !f ? 'niente rail'
+  : `rail=${f.labels.join(' · ')} larghezze=${f.widths.join(',')} colori=${f.colors.join(' | ')} pieno del tema=${f.primary} bordo=${f.border} classi di oggi: bg-primary=${f.pieni} w-6=${f.correnti}`
 check('GC4.3 a «Pronto» l\'avanzamento: tre puntini fatti, NESSUN corrente',
-  await waitDom(`(() => { const rail = document.querySelector('[data-testid="guide-rail"]'); if (!rail) return false; const dots = [...rail.querySelectorAll('span[aria-hidden]')]; return dots.length === 3 && dots.every((d) => d.classList.contains('bg-foreground') && !d.classList.contains('w-[22px]')) })()`, 10_000),
-  `rail=${await pageEval(`return document.querySelector('[data-testid="guide-rail"]')?.innerText ?? null`)}`)
+  await waitDom(`(() => { const ok = (${gc43Ok.toString()}); return ok(${gc43Fatti}) })()`, 10_000),
+  gc43Nota(await pageEval(`return ${gc43Fatti}`)))
 await shot('guida-v2-pronto-1440-chiaro.png')
 await dark(true)
 await shot('guida-v2-pronto-1440-scuro.png')
