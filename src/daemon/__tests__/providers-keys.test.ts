@@ -46,13 +46,25 @@ beforeAll(async () => {
   // master nascono in <dir>/keys.json, come nel daemon (K1)
   setMasterKeyStorage(safeStorageBackendForEnv(null, { SANDBOT_TEST_FAKE_SAFESTORAGE: join(dir, 'fake-safestorage.json') }))
   // il server finto controlla l'header e risponde come OpenAI-compatible
+  // OGNI risposta chiude la connessione (connection: close): il server finto non
+  // lascia connessioni in pool. Con il keep-alive di Node, dopo una risposta il
+  // socket del server ha un timer di 6 s (keepAliveTimeout 5 s + margine 1 s,
+  // _http_server.js resOnFinish → socketOnTimeout → destroy). Il test «R2.1 con
+  // un lettore» tiene fermo il loop per 5 s (il busy_timeout di SQLite) e la
+  // prima fetch di R2.3 ripartiva su quella connessione: partita DOPO i 6 s (su
+  // un runner lento — la CI 47506855132, dove quel test dura 7082 ms — qui
+  // 5250) il timer del server scattava PRIMA che leggesse la richiesta e chiudeva
+  // il socket sotto la richiesta: fetch failed (ECONNRESET), «unreachable». La
+  // chiave non c'entrava (giusta in memoria, la richiesta non arrivava). Robusto
+  // su qualunque macchina: ogni prova parte da una connessione nuova.
+  const RISPOSTA = { 'content-type': 'application/json', connection: 'close' } as const
   server = createServer((req, res) => {
     if (req.headers.authorization !== `Bearer ${GOOD_KEY}`) {
-      res.writeHead(401, { 'content-type': 'application/json' })
+      res.writeHead(401, RISPOSTA)
       res.end(JSON.stringify({ error: 'invalid api key' }))
       return
     }
-    res.writeHead(200, { 'content-type': 'application/json' })
+    res.writeHead(200, RISPOSTA)
     res.end(JSON.stringify({ data: [{ id: 'alpha' }, { id: 'beta' }, { id: 'gamma' }] }))
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
