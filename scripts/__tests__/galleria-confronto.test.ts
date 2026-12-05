@@ -8,7 +8,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { TEST_TMP_BASE } from '../../src/test-tmp'
-import { confronta, confrontaPng, figuraDifferenza, leggiPng, scriviPng, testoEsito } from '../lib/galleria-confronto.mjs'
+import { confronta, confrontaPng, figuraDifferenza, leggiPng, scriviPng, testoEsito, MAGICK } from '../lib/galleria-confronto.mjs'
 
 type Rgba = [number, number, number]
 const BIANCO: Rgba = [255, 255, 255]
@@ -124,7 +124,25 @@ describe('galleria-confronto: la soglia (quanto deve essere diverso un pixel per
 
 // ---- le parti pure che toccano la galleria: i FILE (letti e scritti col magick) e il testo dei riepiloghi ----
 
-const MAGICK = '/opt/homebrew/bin/magick'
+// magick c'è, al percorso che usa la galleria? Sul runner della CI manca (corsa
+// 47506855132: lo spawn fallisce, status null) e i test dei file PNG diventavano
+// rossi. Come `lsofAvailable` in delete-agent.test.ts: se manca si SALTA in modo
+// esplicito (describe.skipIf) e una riga sul log lo dice — mai in silenzio. Il
+// controllo guarda LO STESSO percorso assoluto della lib (MAGICK), non PATH: è
+// quello che la galleria chiama. I test puri (buffer RGBA, testo) girano sempre.
+const magickPresente = (() => {
+  try {
+    return spawnSync(MAGICK, ['-version'], { stdio: 'ignore' }).status === 0
+  } catch {
+    return false
+  }
+})()
+// la riga va dritta su stderr: vitest intercetta i console del corpo del modulo e
+// degli hook, ma col reporter predefinito (quello della CI) li mostra solo per i
+// test — una corsa verde non la direbbe
+if (!magickPresente) {
+  process.stderr.write(`[galleria-confronto] saltati: magick assente (${MAGICK}) — i test dei file PNG; i test puri girano\n`)
+}
 // le cartelle di prova: mkdtemp nell'aiutante, cancellate a fine corsa
 const fatte: string[] = []
 afterAll(() => { for (const d of fatte) rmSync(d, { recursive: true, force: true }) })
@@ -143,7 +161,7 @@ const coppia = () => {
   return { base, approvata, nuova, quadrato }
 }
 
-describe('galleria-confronto: la lettura dei PNG col magick della galleria', () => {
+describe.skipIf(!magickPresente)('galleria-confronto: la lettura dei PNG col magick della galleria', () => {
   it('leggiPng: le dimensioni con magick identify -format e i pixel con magick <file> -depth 8 rgba:-', () => {
     const { approvata } = coppia()
     const img = leggiPng(approvata)
@@ -171,7 +189,7 @@ describe('galleria-confronto: la lettura dei PNG col magick della galleria', () 
   })
 })
 
-describe('galleria-confronto: due file a confronto (confrontaPng)', () => {
+describe.skipIf(!magickPresente)('galleria-confronto: due file a confronto (confrontaPng)', () => {
   it('una regola sola: UGUALE se e solo se diversi === 0 — e allora niente figura', () => {
     const { base, approvata, nuova, quadrato } = coppia()
     const stessa = join(base, 'stessa.png')
